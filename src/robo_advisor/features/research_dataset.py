@@ -96,12 +96,23 @@ def _reframe(archived):
     rows = rows.copy()
     index = rows.index
     date = pd.Series(index, index=index)
-    contiguous = rows["return_start_date"].eq(date.shift())
-    rows["archived_segment_id"] = rows["segment_id"]
-    rows["segment_id"] = (~contiguous).cumsum()
+    starts = pd.to_datetime(rows["return_start_date"], errors="raise")
+    contiguous = starts.eq(date.shift())
+    contiguous.iloc[0] = False
+    segments = (~contiguous).cumsum()
+    positions = segments.groupby(segments).cumcount()
+    archived_segments = rows["segment_id"]
+    archived_boundaries = archived_segments.ne(archived_segments.shift())
+    if not np.array_equal(archived_boundaries, ~contiguous):
+        raise DatasetInputError("Archived segment boundaries disagree with return continuity")
+    if not np.array_equal(rows["segment_row"], positions):
+        raise DatasetInputError("Archived segment positions disagree with recalculated positions")
+
+    rows["archived_segment_id"] = archived_segments
+    rows["segment_id"] = segments
     rows["return_interval_contiguous"] = contiguous
     rows["feature_ready"] = rows["feature_eligible"]
-    rows["warmup_position"] = rows["segment_row"]
+    rows["warmup_position"] = positions
     rows["warmup"] = rows["warmup_position"].lt(WARMUP_ROWS)
     rows["next_date"] = date.shift(-1)
     rows["next_evaluation_at"] = rows["evaluation_at"].shift(-1)

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+from robo_advisor.features.audit import read_audited_research_archive
 from robo_advisor.features.dataset import DatasetInputError, DatasetWindow, TEAM12_ASSETS
 from robo_advisor.features.dataset_io import (
     FeatureDatasetIOError,
@@ -14,6 +15,7 @@ from robo_advisor.features.dataset_io import (
 )
 from robo_advisor.features.ppo_input import convert_ppo_inputs
 from robo_advisor.features import research_dataset
+from robo_advisor.features.scaling import TrainOnlyStandardScaler
 from tests.test_feature_audit import _save, _toy
 
 
@@ -60,7 +62,9 @@ def preparation(tmp_path, monkeypatch):
                 },
             },
         )
-        if mutation == "future":
+        if mutation == "gaps":
+            _add_gaps(frames, lineage)
+        elif mutation == "future":
             rows.loc[rows.index[50], "FX__actual_available_at"] = rows["evaluation_at"].iloc[
                 50
             ] + pd.Timedelta(seconds=1)
@@ -141,3 +145,98 @@ def test_wrong_external_lineage_pin_is_rejected(preparation, tmp_path):
     with pytest.raises(ValueError, match="lineage SHA-256 mismatch"):
         preparation("bad", pin="0" * 64)
     assert not (tmp_path / "derived").exists()
+
+
+def _add_gaps(frames, lineage):
+    rows = frames["rows"]
+    boundaries = (60, 125)
+    ends = tuple(end - 1 for end in boundaries) + (len(rows) - 1,)
+    for start, end, segment in zip((0,) + boundaries, ends, (10, 30, 90)):
+        days = rows.index[start : end + 1]
+        rows.loc[days, "segment_id"] = segment
+        rows.loc[days, "segment_row"] = range(len(days))
+        rows.loc[days[:33], "feature_eligible"] = False
+        rows.loc[days[-1], "reward_known"] = False
+        if start:
+            rows.loc[days[0], "return_start_date"] = rows.index[start - 2]
+    active = rows.index[rows["feature_eligible"]]
+    frames["features"] = frames["features"].loc[active]
+    frames["rewards"] = frames["rewards"].loc[active].where(rows["reward_known"], axis=0)
+    key = "windows/wf-1"
+    labels = frames[f"{key}/splits"].loc[active]
+    scaler = TrainOnlyStandardScaler().fit(frames["features"].loc[labels["split"].eq("train")])
+    lineage["windows"][0]["scaler"] = {
+        "mean": scaler.mean_.tolist(),
+        "scale": scaler.scale_.tolist(),
+    }
+    frames[f"{key}/splits"] = labels
+    frames[f"{key}/features"] = scaler.transform(frames["features"])
+    frames[f"{key}/rewards"] = frames["rewards"].where(
+        labels["split"].eq(labels["split"].shift(-1)), axis=0
+    )
+
+
+@pytest.mark.leakage
+def test_multiple_archive_segments_reset_warmup_rewards_and_mvo_history(preparation):
+    _, checked = preparation("with-gaps", mutation="gaps")
+    frames = checked["frames"]
+    rows = frames["rows"]
+    assert rows.groupby("segment_id").size().tolist() == [60, 65, 55]
+    assert rows.groupby("segment_id")["warmup"].sum().tolist() == [33, 33, 33]
+    assert rows["warmup_position"].iloc[[59, 60, 92, 93, 124, 125, 157, 158]].tolist() == [
+        59,
+        0,
+        32,
+        33,
+        64,
+        0,
+        32,
+        33,
+    ]
+    ends = rows.index[[59, 124, 179]]
+    assert not rows.loc[ends, "reward_known"].any()
+    assert frames["rewards"].loc[ends].isna().all().all()
+    assert frames["features"].loc[rows["warmup"]].isna().all().all()
+    assert rows["feature_ready"].sum() == 81
+
+    window = checked["lineage"]["windows"]["W1"]
+    history = window["mvo_previous_contiguous_rows_at_retained_test_month_starts"]
+    assert history == {
+        rows.index[120].date().isoformat(): 60,
+        rows.index[158].date().isoformat(): 33,
+        rows.index[173].date().isoformat(): 48,
+    }
+    assert window["scaler"]["fit_rows"] == 27
+
+
+@pytest.mark.parametrize(
+    ("field", "message"),
+    [("segment_id", "segment boundaries disagree"), ("segment_row", "segment positions disagree")],
+)
+def test_reframe_itself_rejects_inconsistent_segment_metadata(field, message):
+    frames, lineage, _ = _toy()
+    _add_gaps(frames, lineage)
+    rows = frames["rows"]
+    rows.loc[rows.index[125], field] = 99
+    with pytest.raises(DatasetInputError, match=message):
+        research_dataset._reframe(frames)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "code"),
+    [
+        ("segment_id", 99, "SEGMENT_BOUNDARY_MISMATCH"),
+        ("segment_row", 99, "WARMUP_POSITION_MISMATCH"),
+        ("feature_eligible", True, "WARMUP_ROW_EXPOSED"),
+        ("reward_known", False, "REWARD_CONTINUITY_MISMATCH"),
+    ],
+)
+def test_archive_reader_blocks_inconsistent_segmentation_before_reframing(
+    tmp_path, field, value, code
+):
+    frames, lineage, _ = _toy()
+    lineage["validation_status"] = "unverified"
+    frames["rows"].loc[frames["rows"].index[1], field] = value
+    root, digest = _save(tmp_path / "inconsistent", frames, lineage)
+    with pytest.raises(ValueError, match=code):
+        read_audited_research_archive(root, expected_lineage_sha256=digest)
