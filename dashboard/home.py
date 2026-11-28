@@ -289,7 +289,7 @@ def confirmation(key):
     if key == "loss":
         return f"‘{label}’라고 하셨어요. 하락 폭을 설명할 때 참고할게요."
     if (key, value) in {("compare", "compare"), ("drift", "look")}:
-        return "왼쪽에 현재 비중과 제안 비중을 나란히 펼쳐 뒀어요."
+        return "현재 비중과 제안 비중을 나란히 펼쳐 뒀어요."
     if (key, value) == ("compare", "keep"):
         return "좋아요, 지금 비중을 유지하는 것으로 정리했어요."
     return "알겠어요, 나중에 다시 볼 수 있어요."
@@ -320,7 +320,7 @@ def guide_panel(rows):
                 '<div class="ra-question">필요한 건 다 여쭤봤어요.</div>', unsafe_allow_html=True
             )
             st.markdown(
-                '<p class="ra-muted">조정 이유가 궁금하면 왼쪽 아래 ‘왜 이렇게 제안했나요?’를 '
+                '<p class="ra-muted">조정 이유가 궁금하면 아래 ‘왜 이렇게 제안했나요?’를 '
                 "펼쳐 보세요.</p>",
                 unsafe_allow_html=True,
             )
