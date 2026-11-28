@@ -1,61 +1,92 @@
-"""테마 설정(.streamlit/config.toml)으로 표현할 수 없는 레이아웃·카드 스타일.
+"""테마 설정으로 표현할 수 없는 레이아웃·카드 스타일.
 
-색은 테마 변수(--st-*)를 우선 쓰고, 없을 때만 고정값으로 대체해 라이트/다크 모두에서 읽힌다.
+장식보다 숫자가 먼저 보이도록 여백과 글자 크기로 위계를 만든다.
 key가 있는 컨테이너는 st-key-<key> 클래스로 지정한다.
 """
 
+INK = "#1e2420"
+MUTED = "#6b6a63"
+GREEN = "#2f7a57"
+DOWN = "#b5533c"
+CURRENT = "#a39e93"
+SURFACE = "#fffdf8"
+
 CSS = """
 <style>
-.block-container { padding-top: 4.5rem; padding-bottom: 4rem; max-width: 1280px; }
+.block-container { padding-top: 4.25rem; padding-bottom: 4rem; max-width: 1180px; }
+header[data-testid="stHeader"] { background: #faf7f0; }
 [data-testid="stMetricValue"], .ra-num { font-variant-numeric: tabular-nums; }
-[data-testid="stMetric"] label p { font-size: 0.82rem; opacity: 0.78; }
+h1, h2, h3 { letter-spacing: -0.015em; }
 
-/* 카드: 테두리 컨테이너에 은은한 그림자 */
+/* 카드 */
 [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) {
-  box-shadow: 0 1px 2px rgba(11, 11, 11, 0.04);
+  background: #fffdf8;
 }
+.ra-muted { color: #6b6a63; font-size: 0.88rem; }
+.ra-basis { color: #6b6a63; font-size: 0.82rem; margin-top: 0.25rem; }
+.ra-tag { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.5rem;
+  border-radius: 999px; border: 1px solid #e6e0d3; color: #6b6a63; margin-right: 0.25rem; }
+.ra-tag.demo { border-color: #c08a3e; color: #8a5f22; background: #fbf1df; }
 
-/* 페이지 머리말 */
-.ra-eyebrow { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em;
-  text-transform: uppercase; color: #2a78d6; margin-bottom: 0.15rem; }
-.ra-sub { opacity: 0.72; margin-top: -0.4rem; }
+/* 펼친 분석 안의 제목은 작게 */
+[data-testid="stExpander"] h3 { font-size: 1.02rem; }
+[data-testid="stExpander"] h2 { font-size: 1.15rem; }
 
-/* 로그인 화면 */
-.st-key-auth_hero {
-  background: linear-gradient(150deg, #184f95 0%, #2a78d6 55%, #3987e5 100%);
-  border-radius: 1.25rem; padding: 2.5rem 2.25rem; color: #ffffff; min-height: 560px;
-}
-.st-key-auth_hero * { color: #ffffff !important; }
-.st-key-auth_hero h1 { font-size: 2.1rem; line-height: 1.3; letter-spacing: -0.01em; }
-.ra-feature { display: flex; gap: 0.85rem; align-items: flex-start; margin: 1.1rem 0; }
-.ra-feature .ra-ico { flex: none; width: 2.25rem; height: 2.25rem; border-radius: 0.65rem;
-  background: rgba(255, 255, 255, 0.16); display: grid; place-items: center; font-size: 1.1rem; }
-.ra-feature b { display: block; font-size: 1rem; margin-bottom: 0.1rem; }
-.ra-feature span { opacity: 0.86; font-size: 0.9rem; }
-.ra-legal { font-size: 0.78rem; opacity: 0.75; margin-top: 2rem; }
-.st-key-auth_card { padding: 0.5rem 0.25rem; }
+/* 판단 한 줄 */
+.ra-verdict { font-size: 1.65rem; font-weight: 700; line-height: 1.35; margin: 0.35rem 0 0.2rem; }
+.ra-verdict small { display: block; font-size: 1rem; font-weight: 500; color: #4a4a44;
+  margin-top: 0.35rem; }
 
-/* 투자 성향 결과 */
-.ra-risk { border-radius: 1rem; padding: 1.25rem 1.4rem;
-  background: rgba(42, 120, 214, 0.08); border: 1px solid rgba(42, 120, 214, 0.25); }
-.ra-risk .ra-risk-type { font-size: 1.6rem; font-weight: 700; color: #2a78d6; }
-.ra-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
-  margin: 0.75rem 0 0.25rem; }
-.ra-scale div { height: 8px; border-radius: 4px; background: rgba(137, 135, 129, 0.25); }
-.ra-scale div.on { background: #2a78d6; }
-.ra-scale-labels { display: grid; grid-template-columns: repeat(5, 1fr);
-  font-size: 0.72rem; opacity: 0.7; }
+/* 가이드: 점 하나와 질문 */
+.st-key-guide { position: sticky; top: 4.25rem; }
+.ra-guide-dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%;
+  background: #2f7a57; margin-right: 0.5rem; vertical-align: middle; }
+.ra-guide-label { font-size: 0.8rem; font-weight: 600; color: #2f7a57; }
+.ra-question { font-size: 1.2rem; font-weight: 650; line-height: 1.45; margin: 0.5rem 0 0.25rem; }
+.ra-answer { font-size: 0.86rem; color: #4a4a44; padding: 0.35rem 0;
+  border-top: 1px dashed #e6e0d3; }
+.ra-answer b { color: #1e2420; font-weight: 600; }
 
-/* 위험 구역 */
+/* 비중 비교 표 */
+.ra-rows { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
+  border: none !important; margin: 0; }
+.ra-rows th, .ra-rows td { border-left: none !important; border-right: none !important;
+  border-top: none !important; background: transparent; }
+.ra-rows th { text-align: right; font-size: 0.75rem; font-weight: 600; color: #6b6a63;
+  padding: 0.35rem 0.25rem; border-bottom: 1px solid #e6e0d3; }
+.ra-rows th:first-child, .ra-rows td:first-child { text-align: left; }
+.ra-rows td { text-align: right; padding: 0.5rem 0.25rem; border-bottom: 1px solid #efeadf;
+  font-size: 0.92rem; }
+.ra-rows td .ra-ticker { color: #8b897f; font-size: 0.75rem; margin-left: 0.3rem; }
+.ra-rows tr.focus td { background: #f3efe4; }
+.ra-up { color: #2f7a57; font-weight: 600; }
+.ra-down { color: #b5533c; font-weight: 600; }
+.ra-flat { color: #8b897f; }
+.ra-list { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+.ra-list li { margin: 0.3rem 0; line-height: 1.5; }
+
+/* 로그인 */
+.st-key-auth_intro { padding: 2.5rem 0.5rem 0 0; }
+.ra-hero { font-size: 2.2rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.02em; }
+.ra-steps { list-style: none; padding: 0; margin: 1.75rem 0 0; counter-reset: step; }
+.ra-steps li { counter-increment: step; display: flex; gap: 0.75rem; margin: 0.9rem 0;
+  font-size: 0.98rem; }
+.ra-steps li::before { content: counter(step); flex: none; width: 1.6rem; height: 1.6rem;
+  border-radius: 50%; border: 1px solid #2f7a57; color: #2f7a57; font-size: 0.8rem;
+  font-weight: 700; display: grid; place-items: center; }
+.ra-legal { font-size: 0.78rem; color: #8b897f; margin-top: 2rem; }
+
 .st-key-danger_zone [data-testid="stVerticalBlockBorderWrapper"] {
-  border-color: rgba(208, 59, 59, 0.45); }
+  border-color: rgba(181, 83, 60, 0.45); }
 
 @media (max-width: 640px) {
   .block-container { padding-top: 3.75rem; }
-  .st-key-auth_hero { min-height: auto; padding: 1.75rem 1.5rem; }
-  .st-key-auth_hero h1 { font-size: 1.5rem; }
-  /* 모바일에서는 소개를 줄여 로그인 폼이 첫 화면에 보이게 한다. */
-  .st-key-auth_hero .ra-feature, .st-key-auth_hero .ra-legal { display: none; }
+  /* 모바일에서는 질문을 먼저, 그 아래에 결과 카드를 둔다. */
+  [data-testid="stHorizontalBlock"]:has(.st-key-guide) { flex-direction: column-reverse; }
+  .st-key-guide { position: static; }
+  .ra-verdict { font-size: 1.35rem; }
+  .ra-hero { font-size: 1.6rem; }
+  .st-key-auth_intro { padding-top: 0.5rem; }
 }
 </style>
 """

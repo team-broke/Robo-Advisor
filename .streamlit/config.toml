@@ -1,4 +1,5 @@
 # 대시보드 테마. 컨테이너에서는 WORKDIR(/app)의 .streamlit을 읽는다.
+# 따뜻한 아이보리 배경, 짙은 글자, 차분한 그린 포인트. 밝은 테마 하나로 고정한다.
 [client]
 toolbarMode = "viewer"
 showErrorDetails = "none"
@@ -7,35 +8,20 @@ showErrorDetails = "none"
 gatherUsageStats = false
 
 [theme]
+base = "light"
 font = "Pretendard:https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css, sans-serif"
 headingFont = "Pretendard:https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css, sans-serif"
 headingFontWeights = [700, 700, 650, 600, 600, 600]
 baseFontSize = 15
-baseRadius = "0.75rem"
-buttonRadius = "0.5rem"
-showSidebarBorder = true
+baseRadius = "0.875rem"
+buttonRadius = "0.75rem"
 showWidgetBorder = true
-
-[theme.light]
-primaryColor = "#2a78d6"
-backgroundColor = "#f9f9f7"
-secondaryBackgroundColor = "#f0efec"
-textColor = "#0b0b0b"
-borderColor = "#e1e0d9"
-linkColor = "#1c5cab"
-chartCategoricalColors = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
-
-[theme.light.sidebar]
-backgroundColor = "#f3f2ee"
-
-[theme.dark]
-primaryColor = "#3987e5"
-backgroundColor = "#0d0d0d"
-secondaryBackgroundColor = "#1a1a19"
-textColor = "#f0efec"
-borderColor = "#2c2c2a"
-linkColor = "#86b6ef"
-chartCategoricalColors = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c", "#9085e9", "#e66767"]
-
-[theme.dark.sidebar]
-backgroundColor = "#141413"
+primaryColor = "#2f7a57"
+backgroundColor = "#faf7f0"
+secondaryBackgroundColor = "#f2ede2"
+textColor = "#1e2420"
+borderColor = "#e6e0d3"
+linkColor = "#2f7a57"
+greenColor = "#2f7a57"
+redColor = "#b5533c"
+chartCategoricalColors = ["#2f7a57", "#a39e93", "#c08a3e", "#4f6d8f", "#b5533c", "#7a6aa8"]

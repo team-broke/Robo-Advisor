@@ -5,11 +5,12 @@ from __future__ import annotations
 import pandas as pd
 import plotly.graph_objects as go
 
-# 발산 쌍(파랑↔빨강). 양수 기여는 빨강, 음수 기여는 파랑으로 기존 화면 의미를 유지한다.
-POSITIVE = "#e34948"
-NEGATIVE = "#2a78d6"
-NEUTRAL = "#898781"
-LIMIT = "#d03b3b"
+# 발산 쌍(그린↔테라코타). 범례 문구로도 방향을 알려 색에만 의존하지 않는다.
+POSITIVE = "#2f7a57"
+NEGATIVE = "#b5533c"
+NEUTRAL = "#a39e93"
+LIMIT = "#b5533c"
+BAR = "#2f7a57"
 
 
 def _layout(figure, *, height=340, percent=False, legend=True, x_title=None, y_title=None):
@@ -74,7 +75,7 @@ def drawdown_chart(frame, limit=None):
     negative = not values.empty and (values <= 0).all()
     line = None if limit is None else (-limit if negative else limit)
     figure = line_chart(frame, percent=True, limit=line)
-    figure.update_traces(fill="tozeroy", fillcolor="rgba(42, 120, 214, 0.14)")
+    figure.update_traces(fill="tozeroy", fillcolor="rgba(47, 122, 87, 0.12)")
     return figure
 
 
@@ -89,7 +90,7 @@ def weights_chart(frame):
             text=[f"{value:.1%}" for value in ordered["weight"]],
             textposition="outside",
             cliponaxis=False,
-            marker={"cornerradius": 4},
+            marker={"cornerradius": 4, "color": BAR},
             hovertemplate="%{y}: %{x:.2%}<extra></extra>",
         )
     )
@@ -107,7 +108,7 @@ def importance_chart(frame, *, value="mean_abs_shap", label="feature", top=15):
             x=ordered[value],
             y=ordered[label].astype(str),
             orientation="h",
-            marker={"cornerradius": 4},
+            marker={"cornerradius": 4, "color": BAR},
             hovertemplate="%{y}: %{x:.4g}<extra></extra>",
         )
     )
@@ -141,4 +142,49 @@ def force_chart(rows, base_value, prediction=None, unit=None):
     _layout(figure, height=max(260, 30 * len(labels) + 60), legend=False, x_title=unit)
     figure.update_layout(hovermode="closest")
     figure.update_yaxes(autorange="reversed")
+    return figure
+
+
+def comparison_chart(rows, names):
+    """자산별 현재 → 제안 비중을 점 두 개와 선으로 잇는다. rows는 advisor.Row 목록."""
+    from dashboard.theme import CURRENT, GREEN, MUTED
+
+    ordered = list(reversed(rows))
+    labels = [names(row.asset) for row in ordered]
+    figure = go.Figure()
+    for row, label in zip(ordered, labels):
+        figure.add_trace(
+            go.Scatter(
+                x=[row.current, row.proposed],
+                y=[label, label],
+                mode="lines",
+                line={"color": "#d9d3c5", "width": 3},
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
+    for name, values, color in (
+        ("현재", [row.current for row in ordered], CURRENT),
+        ("제안", [row.proposed for row in ordered], GREEN),
+    ):
+        figure.add_trace(
+            go.Scatter(
+                x=values,
+                y=labels,
+                mode="markers",
+                name=name,
+                marker={"size": 11, "color": color, "line": {"color": "#fffdf8", "width": 2}},
+                hovertemplate=f"%{{y}} {name} %{{x:.1%}}<extra></extra>",
+            )
+        )
+    figure.update_layout(
+        height=max(260, 30 * len(ordered) + 70),
+        margin={"l": 8, "r": 16, "t": 30, "b": 8},
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.0, "x": 0, "title": None},
+        hovermode="closest",
+        font={"color": MUTED},
+    )
+    top = max([row.current for row in rows] + [row.proposed for row in rows] + [0.01])
+    figure.update_xaxes(tickformat=".0%", range=[0, top * 1.15], gridcolor="#efeadf")
+    figure.update_yaxes(showgrid=False)
     return figure
