@@ -66,6 +66,7 @@ class Services:
     research: ResearchService | None = None
     backtests: BacktestStore | None = None
     dashboard: DashboardStore | None = None
+    accounts: Any | None = None
 
     def loaded(self) -> dict[str, bool]:
         return {field.name: getattr(self, field.name) is not None for field in fields(self)}

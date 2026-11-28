@@ -168,7 +168,12 @@ def create_app(services: Services | None = None, *, preload_settings=None, loade
         content, digest = store.plot(section, plot_id)
         return Response(content, media_type="image/png", headers={"ETag": digest})
 
+    from robo_advisor.api.accounts import AccountError
+    from robo_advisor.api.auth import account_error_handler, router as account_router
+
+    app.include_router(account_router)
     install_observability(app)
+    app.add_exception_handler(AccountError, account_error_handler)
     return app
 
 
