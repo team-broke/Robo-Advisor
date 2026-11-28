@@ -224,6 +224,25 @@ def authorize_research(config, preflight_spec):
     }, checked
 
 
+def authorize_training_input(config, *, smoke, preflight_spec=None):
+    """Apply the same input gate for training and completed-run reuse."""
+    if preflight_spec is None:
+        return authorize_synthetic_fixture(config, smoke=smoke)
+    spec = json.loads(Path(preflight_spec).read_text(encoding="utf-8"))
+    if not isinstance(spec, dict):
+        raise ValueError("preflight specification must be a JSON object")
+    if spec.get("kind") == "synthetic":
+        return authorize_synthetic_fixture(config, smoke=smoke, preflight_spec=preflight_spec)
+    return authorize_research(config, preflight_spec)
+
+
+def approval_binding(gate):
+    """Exclude diagnostics added after approval from persisted approval comparisons."""
+    if not isinstance(gate, dict):
+        return gate
+    return {key: value for key, value in gate.items() if key != "coverage"}
+
+
 def validate_research_environments(checked):
     """Run the environment checks only after the native loader confirms the approved bytes."""
     from robo_advisor.ops.ppo_preflight import _check_environments

@@ -124,6 +124,20 @@ def test_reviewed_research_cli_uses_the_same_gate(research, monkeypatch):
         )
 
 
+def test_cli_pytest_environment_cannot_replace_research_spec(research, monkeypatch):
+    config, _, _, _, root = research
+    config_path = root / "cli-config.yaml"
+    config_path.write_text(yaml.safe_dump(config.model_dump(mode="json")))
+    monkeypatch.setenv("PYTEST_CURRENT_TEST", "tests/test_training_gate.py::claimed")
+    monkeypatch.setattr(
+        training, "_make_env", lambda *args, **kwargs: pytest.fail("environment was created")
+    )
+    with pytest.raises(ValueError, match="reviewed repository test"):
+        train.main(["--config", str(config_path), "--smoke", "--run-id", "no-spec"])
+    assert not (root / "models").exists()
+    assert not (root / "artifacts").exists()
+
+
 def test_changed_native_input_is_rejected_before_environment(research, monkeypatch):
     config, spec, _, _, root = research
     original = training.load_training_dataset(config.data)
@@ -241,9 +255,9 @@ def test_smoke_and_cli_cannot_claim_synthetic_fixture(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="reviewed repository test"):
         training.run_training(config, run_id="claimed", smoke=True, preflight_spec=claimed)
     monkeypatch.delenv("PYTEST_CURRENT_TEST")
-    with pytest.raises(SystemExit, match="2"):
+    with pytest.raises(ValueError, match="trusted test fixture"):
         train.main(["--config", str(config_path), "--smoke", "--run-id", "operating"])
-    with pytest.raises(SystemExit, match="2"):
+    with pytest.raises(ValueError, match="trusted test fixture"):
         train.main(
             [
                 "--config",

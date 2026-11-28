@@ -1,10 +1,7 @@
 """PPO 학습 명령행 진입점."""
 
 import argparse
-import json
 import logging
-import os
-from pathlib import Path
 import sys
 
 from robo_advisor.rl.progress import LOGGER
@@ -29,12 +26,6 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.log_interval <= 0:
         parser.error("--log-interval must be positive")
-    if "PYTEST_CURRENT_TEST" not in os.environ:
-        if args.preflight_spec is None:
-            parser.error("--preflight-spec is required for CLI training")
-        spec = json.loads(Path(args.preflight_spec).read_text(encoding="utf-8"))
-        if not isinstance(spec, dict) or spec.get("kind") != "research":
-            parser.error("CLI training requires a research preflight specification")
     console = logging.StreamHandler(sys.stdout)
     console.setFormatter(logging.Formatter("%(asctime)s %(message)s", "%H:%M:%S"))
     console.setLevel(logging.WARNING if args.quiet else logging.INFO)

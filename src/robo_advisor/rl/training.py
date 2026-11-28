@@ -361,24 +361,23 @@ def run_training(
     if model_dir.exists() or artifact_dir.exists():
         raise FileExistsError(f"run_id already exists: {run_id}")
     from robo_advisor.rl.training_gate import (
-        authorize_research,
-        authorize_synthetic_fixture,
+        authorize_training_input,
         validate_research_environments,
     )
 
-    if preflight_spec is not None:
-        spec_head = json.loads(Path(preflight_spec).read_text(encoding="utf-8"))
-        if not isinstance(spec_head, dict):
-            raise ValueError("preflight specification must be a JSON object")
-        kind = spec_head.get("kind")
-        if kind == "synthetic":
-            gate, checked = authorize_synthetic_fixture(
-                requested_config, smoke=smoke, preflight_spec=preflight_spec
-            )
-        else:
-            gate, checked = authorize_research(requested_config, preflight_spec)
-    else:
-        gate, checked = authorize_synthetic_fixture(requested_config, smoke=smoke)
+    spec_sha256 = (
+        None
+        if preflight_spec is None
+        else hashlib.sha256(Path(preflight_spec).read_bytes()).hexdigest()
+    )
+    gate, checked = authorize_training_input(
+        requested_config, smoke=smoke, preflight_spec=preflight_spec
+    )
+    if (
+        preflight_spec is not None
+        and hashlib.sha256(Path(preflight_spec).read_bytes()).hexdigest() != spec_sha256
+    ):
+        raise ValueError("preflight specification changed during authorization")
     dataset = load_training_dataset(config.data)
     if dataset.file_sha256 != gate["file_sha256"]:
         raise ValueError("PPO input files changed after authorization")
@@ -427,6 +426,7 @@ def run_training(
             "assets": list(dataset.returns.columns),
         },
         "data_file_sha256": dataset.file_sha256,
+        "preflight_spec_sha256": spec_sha256,
         "training_approved": False,
         "research_use": gate["kind"] == "research",
         "input_gate": gate,

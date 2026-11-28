@@ -14,6 +14,8 @@ from stable_baselines3 import PPO
 from robo_advisor.backtest import retrain
 from robo_advisor.config import Settings
 from robo_advisor.rl import training
+from robo_advisor.rl import training_gate
+from robo_advisor.ops import ppo_preflight
 from robo_advisor.rl.training_gate import register_synthetic_test_fixture
 
 
@@ -158,6 +160,129 @@ def test_runs_fresh_models_and_resumes(setup, monkeypatch):
     manifest = json.loads(manifest_path.read_text())
     assert calls == []
     assert {job["status"] for job in manifest["jobs"]} == {"skipped_completed"}
+    returns_path = settings.models_dir.parent / "data" / "returns.parquet"
+    returns = pd.read_parquet(returns_path)
+    returns.iloc[0, 0] += 0.01
+    returns.to_parquet(returns_path)
+    with pytest.raises(ValueError, match="bytes changed after registration"):
+        retrain.run_experiment(config, smoke=True, resume=True)
+    assert calls == []
+
+
+def test_retrain_forwards_reviewed_spec_to_training(setup, monkeypatch):
+    path, payload, settings = setup
+    payload["split"]["train_years"] = 1
+    payload["validation_years"] = 0
+    path.write_text(yaml.safe_dump(payload))
+    config = retrain.load_retrain_config(path)
+    job = retrain.build_jobs(config)[0]
+    monkeypatch.setattr(retrain, "build_jobs", lambda _: [job])
+    base = training.load_training_config(config.base_training_config, smoke=True)
+    requested = retrain.job_training_config(base, config, job, smoke=True)
+    dataset = training.load_training_dataset(requested.data)
+    checked_config = requested.model_copy(
+        update={"data": requested.data.model_copy(update={"dataset_dir": Path("data")})}
+    )
+    spec = path.parent / "reviewed.json"
+    spec.write_text(json.dumps({"kind": "research", "dataset_id": "reviewed-retrain"}))
+    registry = path.parent / "research_datasets.yaml"
+    registry.write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "research_datasets": [
+                    {
+                        "dataset_id": "reviewed-retrain",
+                        "file_sha256": dataset.file_sha256,
+                        "allowed_train_start": requested.data.train_start.isoformat(),
+                        "allowed_train_end": requested.data.train_end.isoformat(),
+                        "review_ref": "https://github.com/team-broke/Robo-Advisor/issues/138",
+                        "limitations": ["Synthetic regression input"],
+                    }
+                ],
+            }
+        )
+    )
+    monkeypatch.setattr(training_gate, "RESEARCH_REGISTRY", registry)
+    monkeypatch.setattr(
+        ppo_preflight,
+        "check_inputs",
+        lambda *args, **kwargs: ppo_preflight.CheckedInputs(
+            {"technical_status": "passed", "source_status": "unverified", "reasons": []},
+            checked_config,
+            dataset,
+            [],
+            {},
+            {},
+        ),
+    )
+    config = config.model_copy(update={"preflight_specs": {job.run_id: spec}})
+    forwarded = []
+
+    def stop_training(*args, **kwargs):
+        forwarded.append(kwargs["preflight_spec"])
+        raise RuntimeError("training reached")
+
+    monkeypatch.setattr(retrain, "run_training", stop_training)
+    manifest = json.loads(retrain.run_experiment(config, smoke=True).read_text())
+    assert forwarded == [spec]
+    assert manifest["jobs"][0]["status"] == "failed"
+    assert not (settings.models_dir / job.run_id).exists()
+
+
+def test_retrain_resolves_relative_preflight_spec(setup):
+    path, payload, _ = setup
+    payload["preflight_specs"] = {"wf-test-toy-w1-return-s42": "evidence/reviewed.json"}
+    path.write_text(yaml.safe_dump(payload))
+    config = retrain.load_retrain_config(path)
+    assert (
+        config.preflight_specs["wf-test-toy-w1-return-s42"]
+        == (path.parent / "evidence" / "reviewed.json").resolve()
+    )
+
+
+def test_retrain_missing_spec_is_blocked_outside_pytest(setup, monkeypatch):
+    path, _, settings = setup
+    monkeypatch.delenv("PYTEST_CURRENT_TEST")
+    with pytest.raises(ValueError, match="trusted test fixture"):
+        retrain.run_experiment(retrain.load_retrain_config(path), smoke=True)
+    assert not (settings.artifacts_dir / "backtest").exists()
+    assert not settings.models_dir.exists()
+
+
+def test_resume_accepts_postapproval_coverage_but_checks_binding(tmp_path):
+    job_dir = tmp_path / "job"
+    job_dir.mkdir()
+    model = tmp_path / "final_model.zip"
+    model.write_bytes(b"model")
+    gate = {"kind": "research", "file_sha256": {"returns.parquet": "a" * 64}}
+    evidence = {"input_gate": gate, "preflight_spec_sha256": "b" * 64}
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "status": "completed",
+                "input_gate": {**gate, "coverage": {"train": {"rows": 1}}},
+                "data_file_sha256": gate["file_sha256"],
+                "preflight_spec_sha256": evidence["preflight_spec_sha256"],
+                "training_approved": False,
+            }
+        )
+    )
+    (job_dir / "result.json").write_text(
+        json.dumps(
+            {
+                "run_id": "reviewed",
+                "training_config": {},
+                "training_manifest": str(manifest),
+                "evaluated_model_path": str(model),
+                "preflight_evidence": evidence,
+            }
+        )
+    )
+    assert retrain._completed(job_dir, "reviewed", {}, evidence)
+    with pytest.raises(ValueError, match="changed input approval"):
+        retrain._completed(job_dir, "reviewed", {}, {**evidence, "preflight_spec_sha256": "c" * 64})
 
 
 def test_failure_is_recorded_and_next_job_runs(setup, monkeypatch):
