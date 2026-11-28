@@ -326,6 +326,20 @@ def _load_research(settings):
     )
 
 
+# 서비스별 필수 설정. 모두 비어 있으면 로드를 시도하지 않고 not_configured로 보고한다.
+_REQUIRED_SETTINGS = {
+    "optimizer": ("checkpoint_path", "policy_manifest"),
+    "explainer": ("shap_dir",),
+    "research": ("research_manifest",),
+    "backtests": ("backtest_dir",),
+    "dashboard": ("dashboard_manifest",),
+}
+
+
+def _unconfigured(settings, name):
+    return all(getattr(settings, field) is None for field in _REQUIRED_SETTINGS[name])
+
+
 @dataclass(frozen=True)
 class Preloaded:
     services: Services
@@ -351,8 +365,12 @@ def preload_services(settings=None, *, loaders=None):
         if not set(loaders).issubset(defaults):
             raise ValueError("unknown service loader")
         defaults.update(loaders)
+    injected = set(loaders or ())
     services, reasons = {}, {}
     for name, loader in defaults.items():
+        if name not in injected and _unconfigured(settings, name):
+            services[name], reasons[name] = None, "not_configured"
+            continue
         try:
             services[name] = loader(settings)
             if services[name] is None:

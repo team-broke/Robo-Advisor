@@ -461,3 +461,10 @@ def test_lifespan_shuts_down_owned_research():
         pass
     with pytest.raises(ServiceUnavailableError, match="closed"):
         jobs.submit("SPY", STAMP)
+
+
+def test_unconfigured_services_report_not_configured_without_loading():
+    with TestClient(create_app(preload_settings=PreloadSettings(_env_file=None))) as client:
+        health = client.get("/health").json()
+    assert not any(health["services"].values())
+    assert set(health["reasons"].values()) == {"not_configured"}
