@@ -27,7 +27,7 @@ def run_equal_weight_backtest(returns, *, commission_rate, slippage_rate):
     count = len(returns.columns)
     equal = np.r_[np.full(count, 1 / count), 0.0]
     weights, nav = np.r_[np.zeros(count), 1.0], 1.0
-    daily, navs, records = [], [], []
+    daily, navs, records, allocations = [], [], [], []
     for values, rebalance in zip(returns.to_numpy(dtype=float), trade):
         step = rebalance_step(
             nav, weights, equal if rebalance else weights, values, commission_rate, slippage_rate
@@ -37,6 +37,7 @@ def run_equal_weight_backtest(returns, *, commission_rate, slippage_rate):
         if rebalance:
             records.append({"turnover": step.turnover, "cost": step.cost / nav})
         weights, nav = step.weights, step.nav
+        allocations.append(weights)
     return MVOBacktestResult(
         pd.Series(daily, dates, name="equal_weight"),
         pd.Series(navs, dates, name="nav"),
@@ -44,4 +45,5 @@ def run_equal_weight_backtest(returns, *, commission_rate, slippage_rate):
             np.tile(equal, (len(records), 1)), dates[trade], columns=[*returns.columns, "CASH"]
         ),
         pd.DataFrame(records, index=dates[trade]),
+        pd.DataFrame(allocations, index=dates, columns=[*returns.columns, "CASH"]),
     )
