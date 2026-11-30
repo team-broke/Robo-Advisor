@@ -15,6 +15,9 @@ def main(argv=None):
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"))
     parser.add_argument("--total-timesteps", type=int)
     parser.add_argument("--run-id")
+    parser.add_argument(
+        "--preflight-spec", help="Pinned input evidence; never grants approval by itself"
+    )
     parser.add_argument("--smoke", action="store_true", help="최소 학습 스텝 제한을 우회하고 기록")
     parser.add_argument(
         "--log-interval", type=float, default=30.0, help="진행률 로그 간격(초), 기본 30"
@@ -37,7 +40,11 @@ def main(argv=None):
             smoke=args.smoke,
         )
         result = run_training(
-            config, run_id=args.run_id, smoke=args.smoke, log_interval=args.log_interval
+            config,
+            run_id=args.run_id,
+            smoke=args.smoke,
+            log_interval=args.log_interval,
+            preflight_spec=args.preflight_spec,
         )
     finally:
         LOGGER.removeHandler(console)

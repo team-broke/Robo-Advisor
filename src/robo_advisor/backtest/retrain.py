@@ -39,6 +39,7 @@ from robo_advisor.config import get_settings
 from robo_advisor.rl.evaluation import EvaluationResult, evaluate_policy
 from robo_advisor.rl.progress import LOGGER, format_duration
 from robo_advisor.rl.rewards import RewardVariant
+from robo_advisor.rl.training_gate import approval_binding, authorize_training_input
 from robo_advisor.rl.training import (
     DataConfig,
     TrainingConfig,
@@ -89,6 +90,7 @@ class RetrainConfig(StrictModel):
     base_training_config: Path
     experiment_id: Annotated[str, Field(pattern=f"^{SAFE_NAME}$")]
     datasets: dict[str, Path] = Field(min_length=1)
+    preflight_specs: dict[str, Path] = Field(default_factory=dict)
     split: SplitConfig
     # 각 Window 학습 구간의 마지막 validation_years년을 검증에 쓴다. 0이면 검증하지 않는다.
     validation_years: Annotated[int, Field(ge=0, strict=True)] = 1
@@ -134,6 +136,9 @@ def load_retrain_config(path: str | Path) -> RetrainConfig:
         update={
             "base_training_config": resolve(config.base_training_config),
             "datasets": {name: resolve(value) for name, value in config.datasets.items()},
+            "preflight_specs": {
+                name: resolve(value) for name, value in config.preflight_specs.items()
+            },
         }
     )
 
@@ -331,12 +336,28 @@ def _alive(pid: int) -> bool:
     return True
 
 
-def _completed(job_dir: Path, run_id: str, expected_config: dict) -> bool:
+def _completed(job_dir: Path, run_id: str, expected_config: dict, evidence: dict) -> bool:
     result_path = job_dir / "result.json"
     if not result_path.is_file():
         return False
     result = json.loads(result_path.read_text(encoding="utf-8"))
-    return result.get("run_id") == run_id and result.get("training_config") == expected_config
+    if result.get("run_id") != run_id or result.get("training_config") != expected_config:
+        raise ValueError(f"cannot resume incompatible retrain job: {run_id}")
+    manifest_path = result.get("training_manifest")
+    if not manifest_path or not Path(manifest_path).is_file():
+        raise ValueError(f"cannot resume without training manifest: {run_id}")
+    manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    if (
+        result.get("preflight_evidence") != evidence
+        or manifest.get("status") != "completed"
+        or approval_binding(manifest.get("input_gate")) != evidence["input_gate"]
+        or manifest.get("data_file_sha256") != evidence["input_gate"]["file_sha256"]
+        or manifest.get("preflight_spec_sha256") != evidence["preflight_spec_sha256"]
+        or manifest.get("training_approved") is not False
+        or not Path(result.get("evaluated_model_path", "")).is_file()
+    ):
+        raise ValueError(f"cannot resume with changed input approval: {run_id}")
+    return True
 
 
 def _archive_stale(paths: list[Path]) -> list[str]:
@@ -358,10 +379,15 @@ def run_job(
     job_dir: Path,
     *,
     smoke: bool,
+    preflight_spec: Path | None = None,
+    preflight_evidence: dict | None = None,
 ) -> dict:
     """새 PPO를 학습하고 평가 구간에서 PPO와 동일가중을 같은 환경으로 굴린다."""
     from stable_baselines3 import PPO
 
+    current_gate, _ = authorize_training_input(training, smoke=smoke, preflight_spec=preflight_spec)
+    if preflight_evidence is not None and current_gate != preflight_evidence["input_gate"]:
+        raise ValueError("training approval changed before retrain job")
     settings = get_settings()
     model_dir = settings.models_dir.expanduser().resolve() / job.run_id
     artifact_dir = settings.artifacts_dir.expanduser().resolve() / "training" / job.run_id
@@ -369,8 +395,13 @@ def run_job(
     if stale:
         LOGGER.warning("끝나지 않은 이전 시도를 옮김: %s", ", ".join(stale))
     # 새 run_id 디렉터리에서만 저장하므로 이전 Window 가중치를 읽을 경로가 없다.
-    result = run_training(training, run_id=job.run_id, smoke=smoke)
+    result = run_training(training, run_id=job.run_id, smoke=smoke, preflight_spec=preflight_spec)
     manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+    if preflight_evidence is not None and (
+        approval_binding(manifest.get("input_gate")) != preflight_evidence["input_gate"]
+        or manifest.get("preflight_spec_sha256") != preflight_evidence["preflight_spec_sha256"]
+    ):
+        raise ValueError("training approval changed during retrain job")
     best_path = model_dir / "best_model.zip"
     chosen = "final"
     model_path = result.final_model_path
@@ -408,6 +439,7 @@ def run_job(
         "test_end": job.test_end.isoformat(),
         "training_config": training.model_dump(mode="json"),
         "training_manifest": str(result.manifest_path),
+        "preflight_evidence": preflight_evidence,
         "initial_weights": "cash",
         "evaluated_model": chosen,
         "evaluated_model_path": str(model_path),
@@ -470,17 +502,40 @@ def run_experiment(
     """모든 작업을 순서대로 돌리고 artifacts/backtest/<experiment_id>/에 기록한다."""
     base = load_training_config(config.base_training_config, smoke=smoke)
     jobs = build_jobs(config)
+    unknown = set(config.preflight_specs) - {job.run_id for job in jobs}
+    if unknown:
+        raise ValueError(f"preflight specs contain unknown run_ids: {sorted(unknown)}")
+    trainings = {job.run_id: job_training_config(base, config, job, smoke=smoke) for job in jobs}
+    evidence = {}
+    for job in jobs:
+        spec = config.preflight_specs.get(job.run_id)
+        gate, _ = authorize_training_input(trainings[job.run_id], smoke=smoke, preflight_spec=spec)
+        evidence[job.run_id] = {
+            "preflight_spec_sha256": (
+                None if spec is None else hashlib.sha256(spec.read_bytes()).hexdigest()
+            ),
+            "input_gate": gate,
+        }
     root = get_settings().artifacts_dir.expanduser().resolve() / "backtest" / config.experiment_id
     if root.exists() and not resume:
         raise FileExistsError(f"experiment already exists, use --resume: {root}")
+    if resume and (root / "run_manifest.json").is_file():
+        previous = json.loads((root / "run_manifest.json").read_text(encoding="utf-8"))
+        if (
+            previous.get("config_sha256") != _sha(config.model_dump(mode="json"))
+            or previous.get("base_training_config_sha256") != _sha(base.model_dump(mode="json"))
+            or previous.get("preflight_evidence") != evidence
+            or previous.get("smoke") != smoke
+        ):
+            raise ValueError("cannot resume with changed retrain configuration or approval")
     (root / "jobs").mkdir(parents=True, exist_ok=True)
     manifest_path = root / "run_manifest.json"
-    trainings = {job.run_id: job_training_config(base, config, job, smoke=smoke) for job in jobs}
     manifest = {
         "experiment_id": config.experiment_id,
         "config": config.model_dump(mode="json"),
         "config_sha256": _sha(config.model_dump(mode="json")),
         "base_training_config_sha256": _sha(base.model_dump(mode="json")),
+        "preflight_evidence": evidence,
         "smoke": smoke,
         "started_at": _utc_now(),
         "updated_at": _utc_now(),
@@ -540,7 +595,7 @@ def run_experiment(
             for job in jobs:
                 job_dir = root / "jobs" / job.run_id
                 expected = trainings[job.run_id].model_dump(mode="json")
-                if resume and _completed(job_dir, job.run_id, expected):
+                if resume and _completed(job_dir, job.run_id, expected, evidence[job.run_id]):
                     entries[job.run_id]["status"] = "skipped_completed"
             save()
             pending = [job for job in jobs if entries[job.run_id]["status"] == "pending"]
@@ -581,6 +636,8 @@ def run_experiment(
                         config,
                         root / "jobs" / job.run_id,
                         smoke=smoke,
+                        preflight_spec=config.preflight_specs.get(job.run_id),
+                        preflight_evidence=evidence[job.run_id],
                     )
                     entry["status"] = "completed"
                     ppo = record["ppo"]["metrics"]

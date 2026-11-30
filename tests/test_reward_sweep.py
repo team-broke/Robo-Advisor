@@ -1,6 +1,7 @@
 """두 단계 실험의 선별·재개·컷오프 차단 계약 검증."""
 
 import json
+import hashlib
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,7 +13,13 @@ from pydantic import ValidationError
 
 from robo_advisor.config import Settings
 from robo_advisor.experiments import reward_sweep as sweep
+from robo_advisor.ops import ppo_preflight
 from robo_advisor.rl import training
+from robo_advisor.rl import training_gate
+from robo_advisor.rl.training_gate import (
+    authorize_training_input,
+    register_synthetic_test_fixture,
+)
 from robo_advisor.rl.evaluation import EvaluationResult
 
 
@@ -24,6 +31,7 @@ def setup(tmp_path, monkeypatch):
     returns = pd.DataFrame(0.001, index=dates, columns=["A", "B"])
     for name, frame in (("returns", returns), ("rsi", returns * 0 + 50), ("macd", returns * 0)):
         frame.to_parquet(directory / f"{name}.parquet")
+    register_synthetic_test_fixture(directory)
     settings = Settings(
         _env_file=None,
         models_dir=tmp_path / "models",
@@ -62,9 +70,10 @@ def setup(tmp_path, monkeypatch):
     )
     config = sweep.load_sweep_config(config_path)
     calls = []
+    specs = []
     loads = []
 
-    def run(cfg, *, run_id, smoke):
+    def run(cfg, *, run_id, smoke, preflight_spec):
         assert smoke
         model_dir = settings.models_dir / run_id
         artifact_dir = settings.artifacts_dir / "training" / run_id
@@ -80,9 +89,22 @@ def setup(tmp_path, monkeypatch):
             "smoke": smoke,
             "requested_device": cfg.device,
             "config": cfg.model_dump(mode="json"),
+            "input_gate": authorize_training_input(cfg, smoke=smoke, preflight_spec=preflight_spec)[
+                0
+            ],
+            "preflight_spec_sha256": (
+                None
+                if preflight_spec is None
+                else hashlib.sha256(Path(preflight_spec).read_bytes()).hexdigest()
+            ),
+            "training_approved": False,
         }
+        manifest["data_file_sha256"] = manifest["input_gate"]["file_sha256"]
+        if preflight_spec is not None:
+            manifest["input_gate"]["coverage"] = {"train": {"rows": 1}}
         (artifact_dir / "manifest.json").write_text(json.dumps(manifest))
         calls.append((run_id, cfg))
+        specs.append(preflight_spec)
         return SimpleNamespace(model=SimpleNamespace(run_id=run_id))
 
     def load(path, device):
@@ -101,6 +123,7 @@ def setup(tmp_path, monkeypatch):
     return SimpleNamespace(
         config=config,
         calls=calls,
+        specs=specs,
         loads=loads,
         settings=settings,
         dataset_dir=directory,
@@ -203,6 +226,104 @@ def test_resume_skips_completed_runs_and_refuses_implicit_overwrite(setup):
     assert len(setup.loads) == 25
 
 
+def _reviewed_spec(setup, monkeypatch, requested):
+    dataset = training.load_training_dataset(requested.data)
+    checked_config = requested.model_copy(
+        update={"data": requested.data.model_copy(update={"dataset_dir": Path("data")})}
+    )
+    spec = setup.config_path.parent / "reviewed.json"
+    spec.write_text(json.dumps({"kind": "research", "dataset_id": "reviewed-sweep"}))
+    registry = setup.config_path.parent / "research_datasets.yaml"
+    registry.write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "research_datasets": [
+                    {
+                        "dataset_id": "reviewed-sweep",
+                        "file_sha256": dataset.file_sha256,
+                        "allowed_train_start": requested.data.train_start.isoformat(),
+                        "allowed_train_end": requested.data.train_end.isoformat(),
+                        "review_ref": "https://github.com/team-broke/Robo-Advisor/issues/138",
+                        "limitations": ["Synthetic regression input"],
+                    }
+                ],
+            }
+        )
+    )
+    monkeypatch.setattr(training_gate, "RESEARCH_REGISTRY", registry)
+    monkeypatch.setattr(
+        ppo_preflight,
+        "check_inputs",
+        lambda *args, **kwargs: ppo_preflight.CheckedInputs(
+            {"technical_status": "passed", "source_status": "unverified", "reasons": []},
+            checked_config,
+            dataset,
+            [],
+            {},
+            {},
+        ),
+    )
+    return spec, registry
+
+
+def test_sweep_forwards_reviewed_spec_and_rejects_changed_approval(setup, monkeypatch):
+    config = setup.config
+    run_id = sweep.experiment_run_id(config.sweep_id, 1, "mdd_penalty", 42, 0.5)
+    base = training.load_training_config(setup.base_path, smoke=True)
+    requested = sweep._job_config(base, "mdd_penalty", 42, 0.5, True)
+    spec, registry = _reviewed_spec(setup, monkeypatch, requested)
+    config.preflight_specs = {run_id: spec}
+    sweep.run_stage1(config, smoke=True)
+    assert setup.specs[0] == spec
+    assert setup.specs[1:] == [None] * 4
+    assert sweep.run_stage1(config, smoke=True, resume=True).is_file()
+    spec.write_text(
+        json.dumps({"kind": "research", "dataset_id": "reviewed-sweep", "note": "changed"})
+    )
+    with pytest.raises(ValueError, match="sweep manifest"):
+        sweep.run_stage1(config, smoke=True, resume=True)
+    assert len(setup.calls) == 5
+    spec.write_text(json.dumps({"kind": "research", "dataset_id": "reviewed-sweep"}))
+    registry.write_text(yaml.safe_dump({"schema_version": 1, "research_datasets": []}))
+    with pytest.raises(ValueError, match="absent from the reviewed research registry"):
+        sweep.run_stage1(config, smoke=True, resume=True)
+    assert len(setup.calls) == 5
+
+
+def test_stage2_forwards_reviewed_spec(setup, monkeypatch):
+    config = setup.config
+    run_id = sweep.experiment_run_id(config.sweep_id, 2, "return", 42)
+    base = training.load_training_config(setup.base_path, smoke=True)
+    requested = sweep._job_config(base, "return", 42, None, True)
+    spec, _ = _reviewed_spec(setup, monkeypatch, requested)
+    config.preflight_specs = {run_id: spec}
+    selection = sweep.run_stage1(config, smoke=True)
+    assert setup.specs == [None] * 5
+    sweep.run_stage2(config, selection, smoke=True)
+    assert setup.specs[5] == spec
+    assert setup.specs[6:] == [None] * 19
+
+
+def test_sweep_missing_spec_is_blocked_outside_pytest(setup, monkeypatch):
+    monkeypatch.delenv("PYTEST_CURRENT_TEST")
+    with pytest.raises(ValueError, match="trusted test fixture"):
+        sweep.run_stage1(setup.config, smoke=True)
+    assert not (setup.settings.artifacts_dir / "experiments").exists()
+    assert not setup.settings.models_dir.exists()
+
+
+def test_sweep_resolves_relative_preflight_spec(setup):
+    payload = yaml.safe_load(setup.config_path.read_text())
+    payload["preflight_specs"] = {"test-sweep-s1-mdd_penalty-lam0p5-seed42": "reviewed.json"}
+    setup.config_path.write_text(yaml.safe_dump(payload))
+    config = sweep.load_sweep_config(setup.config_path)
+    assert (
+        config.preflight_specs["test-sweep-s1-mdd_penalty-lam0p5-seed42"]
+        == (setup.config_path.parent / "reviewed.json").resolve()
+    )
+
+
 @pytest.mark.parametrize("change", ["failed", "wrong_config", "missing_model"])
 def test_resume_rejects_incomplete_or_incompatible_run(setup, change):
     sweep.run_stage1(setup.config, smoke=True)
@@ -229,11 +350,18 @@ def test_future_poisoning_keeps_selection_and_training_fingerprint(setup):
         frame = pd.read_parquet(path)
         frame.loc[frame.index > setup.dates[7]] = 1e9
         frame.to_parquet(path)
-    # 같은 실행을 명시적으로 재개해 미래 파일 내용만 바뀐 경우도 확인한다.
-    second = json.loads(sweep.run_stage1(setup.config, smoke=True, resume=True).read_text())
-    assert first["selected_lambdas"] == second["selected_lambdas"]
-    assert first["training_data_sha256"] == second["training_data_sha256"]
-    assert first["runs"] == second["runs"]
+    # 학습 구간 밖의 행도 승인된 원본 파일 해시에 포함되므로 변경 후 재개는 차단한다.
+    with pytest.raises(ValueError, match="bytes changed after registration"):
+        sweep.run_stage1(setup.config, smoke=True, resume=True)
+    second = json.loads(
+        (
+            setup.settings.artifacts_dir
+            / "experiments"
+            / setup.config.sweep_id
+            / "stage1_selection.json"
+        ).read_text()
+    )
+    assert first == second
 
 
 @pytest.mark.leakage
