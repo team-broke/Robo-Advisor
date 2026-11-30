@@ -53,6 +53,8 @@ def _require(service: Any, name: str) -> Any:
 
 
 def _finite_or_none(value: Any) -> float | None:
+    if value is None:  # 스키마·저장소가 허용하는 정의되지 않은 지표
+        return None
     number = float(value)
     return number if math.isfinite(number) else None
 
@@ -173,7 +175,11 @@ def create_app(services: Services | None = None, *, preload_settings=None, loade
     from robo_advisor.api.accounts import AccountError
     from robo_advisor.api.auth import account_error_handler, router as account_router
 
+    from robo_advisor.api.chat import RateLimiter, router as chat_router
+
     app.include_router(account_router)
+    app.include_router(chat_router)
+    app.state.chat_limiter = RateLimiter()
     install_observability(app)
     app.add_exception_handler(AccountError, account_error_handler)
     return app

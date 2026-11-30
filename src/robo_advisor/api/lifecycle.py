@@ -14,7 +14,7 @@ from uuid import uuid4
 
 import numpy as np
 import pandas as pd
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from robo_advisor.api.cache import ResearchCache, ResearchJobs
@@ -61,6 +61,11 @@ class PreloadSettings(BaseSettings):
     dashboard_manifest_sha256: str | None = Field(default=None, pattern=_DIGEST)
     # 계정 DB. sqlite:///경로 또는 Railway Postgres의 DATABASE_URL.
     database_url: str | None = Field(default=None, repr=False)
+    # 대화(POST /chat)용 LLM 게이트웨이. API_ 접두사 없이 연구용과 같은 LLM_* 변수를 읽는다.
+    llm_provider: str | None = Field(default=None, validation_alias="LLM_PROVIDER")
+    llm_model: str | None = Field(default=None, validation_alias="LLM_MODEL")
+    llm_api_key: SecretStr | None = Field(default=None, validation_alias="LLM_API_KEY", repr=False)
+    llm_base_url: str | None = Field(default=None, validation_alias="LLM_BASE_URL")
 
 
 def _manifest(path, expected):
@@ -345,6 +350,7 @@ _REQUIRED_SETTINGS = {
     "backtests": ("backtest_dir",),
     "dashboard": ("dashboard_manifest",),
     "accounts": ("database_url",),
+    "chat": ("llm_api_key",),
 }
 
 
@@ -373,6 +379,7 @@ def preload_services(settings=None, *, loaders=None):
         "backtests": _load_backtests,
         "dashboard": _load_dashboard,
         "accounts": _load_accounts,
+        "chat": _load_chat,
     }
     if loaders:
         if not set(loaders).issubset(defaults):
@@ -404,7 +411,12 @@ def make_lifespan(injected=None, *, settings=None, loaders=None):
             yield
         finally:
             if injected is None:
-                for owned in (app.state.services.research, app.state.services.accounts):
+                owned_services = app.state.services
+                for owned in (
+                    owned_services.research,
+                    owned_services.accounts,
+                    owned_services.chat,
+                ):
                     if owned is not None and hasattr(owned, "close"):
                         owned.close()
 
@@ -421,3 +433,9 @@ def _load_accounts(settings):
     from robo_advisor.api.accounts import AccountStore
 
     return AccountStore(settings.database_url)
+
+
+def _load_chat(settings):
+    from robo_advisor.api.chat import AdvisorChat
+
+    return AdvisorChat(settings)

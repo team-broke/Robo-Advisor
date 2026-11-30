@@ -6,6 +6,7 @@
 #
 # - 루트 .env가 섞이지 않게 API는 artifacts/dev에서 실행하고 필요한 API_* 값만 넘긴다.
 # - 계정 DB는 artifacts/dev/accounts.db에 남아 재시작해도 유지된다(artifacts/는 Git 제외).
+# - 루트 .env의 LLM_* 값(대화용 게이트웨이)만 API에 넘긴다.
 # - 합성 산출물(모델·SHAP·백테스트·대시보드)은 #61 통합 후 `fixtures` 모드로 추가한다.
 #   그 전까지 api 모드에서 계정 외 서비스는 503(not_configured)이고 화면은 '준비 중'을 보여준다.
 # - Ctrl-C 한 번이면 띄운 프로세스를 모두 정리한다.
@@ -50,10 +51,20 @@ start_api() {
   [[ -x "$PYTHON" ]] || die "Python 가상환경이 없어요: $PYTHON (README의 설치 단계를 먼저 실행하세요)"
   port_free "$API_PORT" || die "포트 $API_PORT 이 이미 사용 중이에요. API_PORT=8001 처럼 바꿔 실행하세요."
   mkdir -p "$DEV_DIR"
-  say "API  → http://127.0.0.1:$API_PORT  (계정 DB: artifacts/dev/accounts.db)"
+  # 루트 .env에서 대화용 LLM_* 값만 가져온다(키는 출력하지 않는다).
+  local llm_env=()
+  if [[ -f "$ROOT/.env" ]]; then
+    while IFS='=' read -r key value; do
+      case "$key" in
+        LLM_PROVIDER|LLM_MODEL|LLM_API_KEY|LLM_BASE_URL) [[ -n "$value" ]] && llm_env+=("$key=$value") ;;
+      esac
+    done < "$ROOT/.env"
+  fi
+  say "API  → http://127.0.0.1:$API_PORT  (계정 DB: artifacts/dev/accounts.db, LLM 설정 ${#llm_env[@]}개)"
   (
     cd "$DEV_DIR"
     exec env -i PATH="$PATH" HOME="$HOME" LANG="${LANG:-en_US.UTF-8}" \
+      ${llm_env[@]+"${llm_env[@]}"} \
       API_DATABASE_URL="sqlite:///$DEV_DIR/accounts.db" \
       "$PYTHON" -m uvicorn robo_advisor.api.app:app \
       --host 127.0.0.1 --port "$API_PORT" --reload --reload-dir "$ROOT/src" --log-level warning

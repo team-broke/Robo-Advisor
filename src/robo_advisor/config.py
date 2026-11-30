@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = Field(default=None, repr=False)
     llm_model: str | None = None
     llm_provider: str | None = None
+    # OpenAI 호환 또는 Anthropic 게이트웨이 주소(예: https://copa.codyssey.kr/v1). 비우면 공식 API.
+    llm_base_url: str | None = None
 
 
 @lru_cache(maxsize=1)

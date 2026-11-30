@@ -111,6 +111,7 @@ def test_health_reports_which_services_are_loaded():
             "backtests": False,
             "dashboard": False,
             "accounts": False,
+            "chat": False,
         },
     }
 
@@ -267,7 +268,9 @@ def test_openapi_documents_examples_for_every_endpoint():
         "/me",
         "/me/password",
         "/me/profile",
+        "/me/portfolio",
         "/profile/questions",
+        "/chat",
     }
     for path, method in [("/optimize", "post"), ("/explain", "post"), ("/research", "post")]:
         body = paths[path][method]["requestBody"]["content"]["application/json"]
@@ -334,3 +337,16 @@ def test_module_app_serves_swagger_with_no_services_loaded():
     with TestClient(app) as test_client:
         assert test_client.get("/docs").status_code == 200
         assert test_client.get("/health").json()["services"]["optimizer"] is False
+
+
+def test_backtest_none_metric_is_null_not_500():
+    class NoneMetrics(FakeBacktests):
+        def get(self, strategy, window):
+            summary = super().get("mvo", window)
+            return {**summary, "metrics": {**summary["metrics"], "sharpe": None}}
+
+    response = client(backtests=NoneMetrics()).get(
+        "/backtest", params={"strategy": "mvo", "window": "2024"}
+    )
+    assert response.status_code == 200
+    assert response.json()["metrics"]["sharpe"] is None
