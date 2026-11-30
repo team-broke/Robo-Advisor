@@ -1,6 +1,7 @@
 """모의 HTTP 클라이언트로 모든 화면과 비동기 리서치 흐름을 검증한다."""
 
 from copy import deepcopy
+from datetime import date, time
 from io import BytesIO
 from pathlib import Path
 import socket
@@ -15,8 +16,32 @@ from dashboard.api_client import APIError, ResearchReply
 from dashboard import ui
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = [ROOT / "dashboard/app.py", *sorted((ROOT / "dashboard/views").glob("*.py"))]
 STAMP = "2025-01-01T00:00:00Z"
+BACKTEST = {
+    "strategy": "ppo",
+    "window": "2024",
+    "start": STAMP,
+    "end": STAMP,
+    "metrics": {"sharpe": 1.2, "mdd": 0.1},
+}
+PAGES = sorted((ROOT / "dashboard/views").glob("*.py"))
+APP = ROOT / "dashboard/app.py"
+USER = {
+    "id": "u-1",
+    "email": "user@example.com",
+    "name": "홍길동",
+    "created_at": STAMP,
+    "profile": {
+        "answers": {"goal": 1},
+        "score": 9,
+        "risk_type": "안정추구형",
+        "updated_at": STAMP,
+    },
+}
+QUESTIONS = [
+    {"id": f"q{index}", "title": f"질문 {index}", "options": ["가", "나", "다", "라"]}
+    for index in range(5)
+]
 POINTS = [{"timestamp": STAMP, "value": 0.1, "series": "DRL"}]
 RESULT = {
     "status": "completed",
@@ -103,6 +128,9 @@ class FakeClient:
         self.error, self.empty, self.plots = error, empty, plots
         self.submissions = 0
         self.polls = 0
+        self.user = deepcopy(USER)
+        self.signups = []
+        self.logged_out = False
         self.states = ["queued", "running", "completed"]
         self.result = deepcopy(RESULT)
 
@@ -120,7 +148,9 @@ class FakeClient:
         self.check()
         return {
             "status": "ok",
-            "services": {} if self.empty else {"dashboard": True, "research": False},
+            "services": (
+                {} if self.empty else {"dashboard": True, "research": False, "accounts": True}
+            ),
         }
 
     def section(self, name):
@@ -144,9 +174,69 @@ class FakeClient:
 
     def research(self, question, as_of):
         self.check()
-        assert question == "SPY 위험" and as_of == "2025-01-01T00:00:00+00:00"
+        assert question == "SPY 위험" and as_of == "2025-01-01T09:00:00+09:00"
         self.submissions += 1
         return ResearchReply(202, {"job_id": "job-1", "status": "queued"}, "request-1")
+
+    # ------------------------------------------------------------ 계정·폼
+    def me(self):
+        self.check()
+        return deepcopy(self.user)
+
+    def login(self, email, password):
+        self.check()
+        if password != "secret123":
+            raise APIError("invalid_credentials", "private", "request-1", 401)
+        return {"token": "token-1", "user": deepcopy(self.user)}
+
+    def signup(self, email, password, name, accepted_terms):
+        self.check()
+        self.signups.append((email, name, accepted_terms))
+        return {"token": "token-1", "user": {**deepcopy(self.user), "profile": None}}
+
+    def logout(self):
+        self.logged_out = True
+
+    def profile_questions(self):
+        return deepcopy(QUESTIONS)
+
+    def save_profile(self, answers):
+        self.saved_profile = answers
+        return deepcopy(self.user)
+
+    def update_name(self, name):
+        return {**deepcopy(self.user), "name": name}
+
+    def change_password(self, current, new):
+        if current != "secret123":
+            raise APIError("wrong_password", "private", "request-1", 403)
+
+    def delete_account(self, password):
+        self.deleted = password
+
+    def optimize(self, as_of):
+        self.check()
+        self.optimized = as_of
+        return {"model_id": "m" * 64, "as_of": as_of, "weights": DATA["portfolio"]["weights"]}
+
+    def explain(self, asset, as_of, top_k):
+        self.check()
+        return {
+            "model_id": "m",
+            "output": asset,
+            "timestamp": as_of,
+            "unit": "raw_policy_mean_logit",
+            "base_value": 0.1,
+            "prediction": 0.3,
+            "contributions": [{"feature": "rsi", "contribution": 0.2, "value": 50}],
+            "group_contributions": {"rsi": 0.2},
+        }
+
+    def backtest(self, strategy, window):
+        self.check()
+        if strategy == "benchmark":
+            raise APIError("not_found", "private", "request-1", 404)
+        return {**BACKTEST, "strategy": strategy, "window": window}
 
     def research_job(self, job_id):
         self.check()
@@ -198,10 +288,9 @@ def test_unavailable_and_empty_states_are_safe(path, state, client):
     app = AppTest.from_file(str(path), default_timeout=15).run()
     if path.stem == "4_research" and state != "empty":
         app.text_area[0].set_value("SPY 위험")
-        app.text_input[0].set_value(STAMP)
         app.button[0].click().run()
     assert not app.exception
-    assert app.info or app.warning or path.stem == "4_research"
+    assert app.info or app.warning or path.stem in {"4_research", "7_account"}
     assert "sensitive traceback" not in str(app)
 
 
@@ -216,7 +305,8 @@ def test_saved_png_rendering(filename, client):
 def submit_research():
     app = AppTest.from_file(str(ROOT / "dashboard/views/4_research.py"), default_timeout=15).run()
     app.text_area[0].set_value("SPY 위험")
-    app.text_input[0].set_value(STAMP)
+    app.date_input[0].set_value(date(2025, 1, 1))
+    app.time_input[0].set_value(time(9, 0))
     app.button[0].click().run()
     return app
 
@@ -254,11 +344,8 @@ def test_research_reconnect_keeps_job_without_resubmit(client):
     assert app.dataframe
 
 
-@pytest.mark.parametrize("stamp", ["2025-01-01", "nonsense"])
-def test_research_rejects_naive_or_invalid_cutoff(stamp, client):
+def test_research_requires_question(client):
     app = AppTest.from_file(str(ROOT / "dashboard/views/4_research.py")).run()
-    app.text_area[0].set_value("SPY 위험")
-    app.text_input[0].set_value(stamp)
     app.button[0].click().run()
     assert not app.exception and app.warning and client.submissions == 0
 
@@ -297,3 +384,123 @@ def test_formatters_and_drawdown_limit_follow_stored_sign():
     frame = charts.series_frame([{"timestamp": STAMP, "value": -0.1, "series": "DRL"}])
     figure = charts.drawdown_chart(frame, 0.15)
     assert figure.layout.shapes[0].y0 == -0.15
+
+
+# ---------------------------------------------------------------- 로그인·폼
+
+
+def values(elements):
+    return " ".join(str(item.value) for item in elements)
+
+
+def run_app(**state):
+    app = AppTest.from_file(str(APP), default_timeout=15)
+    for key, value in state.items():
+        app.session_state[key] = value
+    return app.run()
+
+
+def signed_in():
+    return {"auth_token": "token-1", "auth_user": deepcopy(USER)}
+
+
+def test_signed_out_users_only_see_login(client):
+    app = run_app()
+    assert not app.exception
+    assert any("환영" in item.value for item in app.subheader)
+    assert not app.metric
+
+
+def test_login_failure_then_success_enters_app(client):
+    app = run_app()
+    app.text_input[0].set_value("user@example.com")
+    app.text_input[1].set_value("wrong")
+    app.button[0].click().run()
+    assert not app.exception and "올바르지 않아요" in values(app.error)
+    assert "auth_token" not in app.session_state
+    app.text_input[1].set_value("secret123")
+    app.button[0].click().run()
+    assert not app.exception and app.session_state["auth_token"] == "token-1"
+    assert any("홍길동님" in item.value for item in app.title)
+
+
+def test_signup_validates_before_calling_api_and_starts_onboarding(client):
+    app = run_app(auth_mode="회원가입")
+    for index, value in enumerate(["김로보", "new@example.com", "robo1234", "robo9999"]):
+        app.text_input[index].set_value(value)
+    app.button[0].click().run()
+    assert app.warning and not client.signups
+    app.text_input[3].set_value("robo1234")
+    for box in app.checkbox:
+        box.check()
+    app.button[0].click().run()
+    assert not app.exception and client.signups == [("new@example.com", "김로보", True)]
+    assert any("투자 성향" in item.value for item in app.title)
+
+
+def test_onboarding_saves_answers_and_shows_result(client):
+    user = {**deepcopy(USER), "profile": None}
+    app = run_app(auth_token="token-1", auth_user=user)
+    for radio in app.radio:
+        radio.set_value(2)
+    app.button[0].click().run()
+    assert not app.exception and client.saved_profile == {f"q{i}": 2 for i in range(5)}
+    assert "안정추구형" in values(app.markdown)
+
+
+def test_onboarding_can_be_skipped(client):
+    app = run_app(auth_token="token-1", auth_user={**deepcopy(USER), "profile": None})
+    app.button[-1].click().run()
+    assert not app.exception and app.session_state["skip_onboarding"]
+
+
+def view(name, client, **state):
+    app = AppTest.from_file(str(ROOT / "dashboard/views" / name), default_timeout=15)
+    for key, value in {**signed_in(), **state}.items():
+        app.session_state[key] = value
+    return app.run()
+
+
+def submit(app, label):
+    next(item for item in app.button if item.label == label).click().run()
+    return app
+
+
+def test_optimize_form_shows_weights_and_risk_notice(client):
+    app = submit(view("1_portfolio.py", client), "자산배분 받기")
+    assert not app.exception and client.optimized.endswith("+09:00")
+    assert "안정추구형" in values(app.warning)
+    assert len(app.dataframe) == 3  # 최신 비중표·누적 수익률 표·자산배분 결과표
+
+
+def test_backtest_form_compares_strategies_and_reports_missing(client):
+    app = submit(view("2_rl_performance.py", client), "조회")
+    assert not app.exception
+    assert app.dataframe[-1].value.shape == (12, 3)
+    assert any("벤치마크" in item.value for item in app.caption)
+
+
+def test_explain_form_returns_contributions(client):
+    app = submit(view("3_shap.py", client), "설명 보기")
+    assert not app.exception
+    assert any("출력 SPY" in item.value for item in app.markdown)
+
+
+def test_account_password_change_and_logout(client):
+    app = view("7_account.py", client)
+    assert not app.exception
+    inputs = [item for item in app.text_input if item.label.endswith("비밀번호")]
+    inputs[0].set_value("nope")
+    next(item for item in app.text_input if item.label == "새 비밀번호").set_value("newpass123")
+    next(item for item in app.text_input if item.label == "새 비밀번호 확인").set_value(
+        "newpass123"
+    )
+    submit(app, "변경")
+    assert "올바르지 않아요" in values(app.error)
+    submit(app, "로그아웃")
+    assert client.logged_out and "auth_token" not in app.session_state
+
+
+def test_account_page_requires_login(client):
+    app = AppTest.from_file(str(ROOT / "dashboard/views/7_account.py"), default_timeout=15).run()
+    assert not app.exception and "로그인이 필요해요" in values(app.info)

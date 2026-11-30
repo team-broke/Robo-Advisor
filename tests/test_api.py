@@ -106,6 +106,7 @@ def test_health_reports_which_services_are_loaded():
             "research": False,
             "backtests": False,
             "dashboard": False,
+            "accounts": False,
         },
     }
 
@@ -238,6 +239,13 @@ def test_openapi_documents_examples_for_every_endpoint():
         "/research/jobs/{job_id}",
         "/dashboard/{section}",
         "/dashboard/{section}/plots/{plot_id}",
+        "/auth/signup",
+        "/auth/login",
+        "/auth/logout",
+        "/me",
+        "/me/password",
+        "/me/profile",
+        "/profile/questions",
     }
     for path, method in [("/optimize", "post"), ("/explain", "post"), ("/research", "post")]:
         body = paths[path][method]["requestBody"]["content"]["application/json"]

@@ -59,6 +59,8 @@ class PreloadSettings(BaseSettings):
     research_cache_entries: int = Field(default=128, ge=1, le=10000)
     dashboard_manifest: Path | None = None
     dashboard_manifest_sha256: str | None = Field(default=None, pattern=_DIGEST)
+    # 계정 DB. sqlite:///경로 또는 Railway Postgres의 DATABASE_URL.
+    database_url: str | None = Field(default=None, repr=False)
 
 
 def _manifest(path, expected):
@@ -333,6 +335,7 @@ _REQUIRED_SETTINGS = {
     "research": ("research_manifest",),
     "backtests": ("backtest_dir",),
     "dashboard": ("dashboard_manifest",),
+    "accounts": ("database_url",),
 }
 
 
@@ -360,6 +363,7 @@ def preload_services(settings=None, *, loaders=None):
         "research": _load_research,
         "backtests": _load_backtests,
         "dashboard": _load_dashboard,
+        "accounts": _load_accounts,
     }
     if loaders:
         if not set(loaders).issubset(defaults):
@@ -391,9 +395,9 @@ def make_lifespan(injected=None, *, settings=None, loaders=None):
             yield
         finally:
             if injected is None:
-                research = app.state.services.research
-                if research is not None and hasattr(research, "close"):
-                    research.close()
+                for owned in (app.state.services.research, app.state.services.accounts):
+                    if owned is not None and hasattr(owned, "close"):
+                        owned.close()
 
     return lifespan
 
@@ -402,3 +406,9 @@ def _load_dashboard(settings):
     from robo_advisor.api.dashboard_artifacts import DashboardArtifacts
 
     return DashboardArtifacts.load(settings.dashboard_manifest, settings.dashboard_manifest_sha256)
+
+
+def _load_accounts(settings):
+    from robo_advisor.api.accounts import AccountStore
+
+    return AccountStore(settings.database_url)

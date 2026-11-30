@@ -34,6 +34,10 @@ pydantic
 pydantic-settings
 httpx
 
+# 계정 저장소 (로컬 SQLite, 배포 PostgreSQL)
+sqlalchemy
+psycopg[binary]
+
 # 대시보드
 streamlit
 plotly
