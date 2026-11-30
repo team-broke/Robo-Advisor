@@ -11,7 +11,7 @@ type Rule = { method: Method; path: RegExp };
 const SEGMENT = "[A-Za-z0-9_-]{1,64}";
 const PLOT_ID = "[A-Za-z0-9][A-Za-z0-9_-]{0,127}"; // schemas.DashboardPlot.id와 같은 규칙
 
-/** 리서치를 뺀 15개 엔드포인트만 허용한다. */
+/** 리서치를 뺀 19개 엔드포인트만 허용한다(보유 자산 3개·대화 포함). */
 export const ROUTES: readonly Rule[] = [
   { method: "GET", path: /^health$/ },
   { method: "POST", path: /^optimize$/ },
@@ -28,6 +28,10 @@ export const ROUTES: readonly Rule[] = [
   { method: "DELETE", path: /^me$/ },
   { method: "GET", path: /^profile\/questions$/ },
   { method: "PUT", path: /^me\/profile$/ },
+  { method: "GET", path: /^me\/portfolio$/ },
+  { method: "PUT", path: /^me\/portfolio$/ },
+  { method: "DELETE", path: /^me\/portfolio$/ },
+  { method: "POST", path: /^chat$/ },
 ];
 
 export function isAllowed(method: string, path: string): boolean {
@@ -99,7 +103,9 @@ export function downstreamHeaders(upstream: Headers, path: string): Headers {
     const value = upstream.get(name);
     if (value) headers.set(name, value);
   }
-  if (path.startsWith("auth/") || path.startsWith("me")) headers.set("cache-control", "no-store");
+  if (path.startsWith("auth/") || path.startsWith("me") || path === "chat") {
+    headers.set("cache-control", "no-store");
+  }
   return headers;
 }
 

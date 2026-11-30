@@ -23,8 +23,9 @@ import {
   verdict,
   weightsDict,
 } from "@/lib/advisor";
+import { Chat } from "@/components/home/Chat";
 import { apiSource, demoSource } from "@/lib/source";
-import type { Failure } from "@/lib/source";
+import type { Failure, Holdings } from "@/lib/source";
 
 const ENGINE = "PPO 자산배분 엔진";
 const STALE_DAYS = 45; // 월말 리밸런싱 기준으로 한 달 반이 지나면 오래된 자료로 본다.
@@ -32,6 +33,8 @@ const STALE_DAYS = 45; // 월말 리밸런싱 기준으로 한 달 반이 지나
 type Loaded = {
   current: Weights | null;
   currentAsOf: string | null;
+  /** mine: 사용자가 입력한 보유 자산, engine: 엔진 산출물의 기준 포트폴리오 */
+  currentSource: "mine" | "engine" | null;
   proposal: Weights | null;
   proposalAsOf: string | null;
   modelId: string | null;
@@ -40,8 +43,19 @@ type Loaded = {
 
 type Profile = { answers?: Record<string, number> } | null;
 
-export function Home({ demo, profile }: { demo: boolean; profile: Profile }) {
+export function Home({
+  demo,
+  profile,
+  holdings,
+  loggedIn,
+}: {
+  demo: boolean;
+  profile: Profile;
+  holdings: Holdings | null;
+  loggedIn: boolean;
+}) {
   const source = demo ? demoSource : apiSource;
+  const [panel, setPanel] = useState<"guide" | "chat">("guide");
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const storageKey = `ra-guide:${source.demo ? "demo" : "api"}`;
   const [answers, setAnswers] = useState<Answers>(() => fromProfile(profile));
@@ -58,11 +72,21 @@ export function Home({ demo, profile }: { demo: boolean; profile: Profile }) {
       const failures: Failure[] = [];
       let current: Weights | null = null;
       let currentAsOf: string | null = null;
-      if (portfolio.ok) {
+      let currentSource: Loaded["currentSource"] = null;
+      if (!demo && holdings) {
+        // 로그인 사용자가 입력한 보유 자산이 있으면 그것이 '현재 비중'이다.
+        current = weightsDict({
+          asset_weights: holdings.positions.map((p) => ({ asset: p.asset, weight: p.weight })),
+          cash_weight: holdings.cash_weight,
+        });
+        currentAsOf = holdings.updated_at;
+        currentSource = "mine";
+      } else if (portfolio.ok) {
         const w = portfolio.value.data.weights as Parameters<typeof weightsDict>[0] | null | undefined;
         if (w) {
           current = weightsDict(w);
           currentAsOf = portfolio.value.as_of;
+          currentSource = "engine";
         }
       } else failures.push(portfolio);
       let proposal: Weights | null = null;
@@ -73,12 +97,12 @@ export function Home({ demo, profile }: { demo: boolean; profile: Profile }) {
         proposalAsOf = optimized.value.as_of;
         modelId = optimized.value.model_id;
       } else failures.push(optimized);
-      setLoaded({ current, currentAsOf, proposal, proposalAsOf, modelId, failures });
+      setLoaded({ current, currentAsOf, currentSource, proposal, proposalAsOf, modelId, failures });
     })();
     return () => {
       alive = false;
     };
-  }, [source]);
+  }, [source, demo, holdings]);
 
   // 새로고침해도 같은 질문을 다시 묻지 않게 세션에만 보관한다(비중 계산과 무관).
   useEffect(() => {
@@ -125,6 +149,14 @@ export function Home({ demo, profile }: { demo: boolean; profile: Profile }) {
   return (
     <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr] lg:items-start">
       <div className="order-2 min-w-0 space-y-5 lg:order-1">
+        {!demo && loggedIn && !holdings && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-strong px-4 py-3 text-[13px]">
+            <p className="text-ink-2">내 자산을 입력하면 엔진 제안과 내 포트폴리오를 바로 비교해 드려요.</p>
+            <Link href="/app/portfolio" className="font-medium text-ink underline-offset-4 hover:underline">
+              내 자산 입력하기
+            </Link>
+          </div>
+        )}
         {loaded === null ? (
           <Skeleton />
         ) : (
@@ -148,16 +180,41 @@ export function Home({ demo, profile }: { demo: boolean; profile: Profile }) {
         )}
         <Why source={source} focusAsset={rows?.[0]?.asset ?? null} />
       </div>
-      <aside className="order-1 lg:sticky lg:top-6 lg:order-2" aria-label="가이드">
-        <Guide
-          answers={answers}
-          notes={notes}
-          last={last}
-          rows={rows}
-          ready={loaded !== null}
-          onAnswer={record}
-          onUndo={undo}
-        />
+      <aside className="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2" aria-label="가이드와 대화">
+        <div role="tablist" aria-label="도움 방식" className="flex gap-1 rounded-xl border border-line p-1 text-[13px]">
+          {(
+            [
+              ["guide", "가이드 질문"],
+              ["chat", "로보어드바이저와 대화"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={panel === key}
+              onClick={() => setPanel(key)}
+              className={`flex-1 rounded-lg px-3 py-2 transition-colors ${
+                panel === key ? "bg-white/[0.08] text-ink" : "text-ink-2 hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {panel === "guide" ? (
+          <Guide
+            answers={answers}
+            notes={notes}
+            last={last}
+            rows={rows}
+            ready={loaded !== null}
+            onAnswer={record}
+            onUndo={undo}
+          />
+        ) : (
+          <Chat enabled={!demo && loggedIn} loggedIn={loggedIn} guide={answers} />
+        )}
       </aside>
     </div>
   );
@@ -184,7 +241,13 @@ function daysSince(iso: string) {
 function Basis({ loaded, demo }: { loaded: Loaded; demo: boolean }) {
   const tags: string[] = [];
   if (demo) tags.push("데모");
-  if (loaded.currentAsOf) tags.push(`현재 비중 기준일 ${date(loaded.currentAsOf)}`);
+  if (loaded.currentAsOf) {
+    tags.push(
+      loaded.currentSource === "mine"
+        ? `내 자산 입력일 ${date(loaded.currentAsOf)}`
+        : `현재 비중 기준일 ${date(loaded.currentAsOf)} · 엔진 기준 포트폴리오`,
+    );
+  }
   if (loaded.proposalAsOf) tags.push(`제안 기준일 ${date(loaded.proposalAsOf)}`);
   tags.push(`근거 ${ENGINE}`);
   if (loaded.modelId && !demo) tags.push(`모델 ${loaded.modelId.slice(0, 12)}`);

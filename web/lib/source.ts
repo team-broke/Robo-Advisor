@@ -39,7 +39,7 @@ export interface Source {
   plotUrl(section: Section, plotId: string): string | null;
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
+export async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
   try {
     const response = await fetch(`/api/${path}`, {
       ...init,
@@ -47,6 +47,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
       cache: "no-store",
     });
     const correlationId = response.headers.get("x-correlation-id");
+    if (response.status === 204) return { ok: true, value: null as T };
     if (response.ok) return { ok: true, value: (await response.json()) as T };
     const body = await response.json().catch(() => ({}));
     return { ok: false, code: body.code ?? "error", status: response.status, correlationId };
@@ -144,4 +145,33 @@ export const demoSource: Source = {
     return { ok: true, value: { model_id: "demo", as_of: DEMO_AS_OF, weights: weights(PROPOSED, PROPOSED_CASH) } };
   },
   plotUrl: () => null,
+};
+
+// ---------------------------------------------------------------- 내 보유 자산·대화
+
+export type Holdings = {
+  positions: { asset: string; amount: number; weight: number }[];
+  cash: number;
+  cash_weight: number;
+  total: number;
+  updated_at: string;
+};
+
+export const holdingsApi = {
+  get: () => call<Holdings | null>("me/portfolio"),
+  save: (positions: { asset: string; amount: number }[], cash: number) =>
+    call<Holdings>("me/portfolio", { method: "PUT", body: JSON.stringify({ positions, cash }) }),
+  remove: () => call<null>("me/portfolio", { method: "DELETE" }),
+};
+
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+export type ChatReply = {
+  reply: string;
+  model: string;
+  context: { holdings: boolean; proposal_as_of: string | null; risk_type: string | null };
+};
+
+export const chatApi = {
+  send: (messages: ChatTurn[], guide: Record<string, string>) =>
+    call<ChatReply>("chat", { method: "POST", body: JSON.stringify({ messages, guide }) }),
 };

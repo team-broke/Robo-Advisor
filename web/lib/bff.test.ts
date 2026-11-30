@@ -14,8 +14,8 @@ import {
 } from "./bff";
 
 describe("허용 목록", () => {
-  it("리서치를 뺀 15개 엔드포인트만 연다", () => {
-    expect(ROUTES).toHaveLength(15);
+  it("리서치를 뺀 19개 엔드포인트만 연다", () => {
+    expect(ROUTES).toHaveLength(19);
     expect(isAllowed("POST", "research")).toBe(false);
     expect(isAllowed("GET", "research/jobs/abc")).toBe(false);
   });
@@ -27,6 +27,10 @@ describe("허용 목록", () => {
     ["GET", "dashboard/shap/plots/summary_bar"],
     ["DELETE", "me"],
     ["PUT", "me/profile"],
+    ["GET", "me/portfolio"],
+    ["PUT", "me/portfolio"],
+    ["DELETE", "me/portfolio"],
+    ["POST", "chat"],
     ["GET", `dashboard/shap/plots/a${"b".repeat(127)}`],
   ])("%s /%s 허용", (method, path) => expect(isAllowed(method, path)).toBe(true));
 
@@ -38,6 +42,8 @@ describe("허용 목록", () => {
     ["GET", "dashboard/shap/plots/_leading-underscore"],
     ["GET", "docs"],
     ["GET", "openapi.json"],
+    ["GET", "chat"],
+    ["POST", "me/portfolio"],
   ])("%s /%s 거부", (method, path) => expect(isAllowed(method, path)).toBe(false));
 });
 
