@@ -218,10 +218,11 @@ class FakeClient:
     def delete_account(self, password):
         self.deleted = password
 
-    def optimize(self, as_of):
+    def optimize(self, as_of=None):
         self.check()
         self.optimized = as_of
-        return {"model_id": "m" * 64, "as_of": as_of, "weights": DATA["portfolio"]["weights"]}
+        stamp = as_of or "2025-01-01T00:00:00Z"
+        return {"model_id": "m" * 64, "as_of": stamp, "weights": DATA["portfolio"]["weights"]}
 
     def explain(self, asset, as_of, top_k):
         self.check()
@@ -369,7 +370,7 @@ class EmptyClient:
     def section(self, name):
         return {'section': name, 'as_of': '2025-01-01T00:00:00Z',
                 'artifact_version': 'a'*64, 'data': {}, 'plots': []}
-    def optimize(self, as_of):
+    def optimize(self, as_of=None):
         from dashboard.api_client import APIError
         raise APIError('service_unavailable', 'x', 'r', 503)
 ui.get_client = EmptyClient

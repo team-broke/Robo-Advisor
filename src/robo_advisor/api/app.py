@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import math
 from typing import Annotated, Any
 
@@ -78,9 +79,10 @@ def create_app(services: Services | None = None, *, preload_settings=None, loade
     @app.post("/optimize", tags=["allocation"])
     def optimize(body: OptimizeRequest, services: ServicesDep) -> OptimizeResponse:
         optimizer = _require(services.optimizer, "optimizer")
-        weights = optimizer.optimize(body.as_of)
-        response = OptimizeResponse(model_id=optimizer.model_id, as_of=body.as_of, weights=weights)
-        log_policy_decision(optimizer, body.as_of)
+        as_of = body.as_of or optimizer.latest_as_of(datetime.now(timezone.utc))
+        weights = optimizer.optimize(as_of)
+        response = OptimizeResponse(model_id=optimizer.model_id, as_of=as_of, weights=weights)
+        log_policy_decision(optimizer, as_of)
         return response
 
     @app.post("/explain", tags=["explanation"])

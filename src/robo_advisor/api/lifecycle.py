@@ -140,6 +140,15 @@ class PolicyOptimizer:
                 raise ValueError("risk observation does not match source tag traces")
         self._lock = Lock()
 
+    def latest_as_of(self, now):
+        stamp = pd.Timestamp(now)
+        if stamp.tzinfo is None:
+            raise NotFoundError("reference time must be timezone-aware")
+        available = self.observations.index[self.observations.index <= stamp]
+        if available.empty:
+            raise NotFoundError("no preloaded observation at or before requested time")
+        return available.max().to_pydatetime()
+
     def optimize(self, as_of):
         stamp = pd.Timestamp(as_of)
         if stamp.tzinfo is None or stamp not in self.observations.index:

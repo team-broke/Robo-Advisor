@@ -328,6 +328,16 @@ def test_real_policy_and_shap_preload_only_then_serve_without_training(
         )
         assert client.post("/explain", json={"asset": "SPY", "as_of": AS_OF}).status_code == 200
         assert client.post("/optimize", json={"as_of": "2024-03-05T06:30:00Z"}).status_code == 404
+        latest = client.post("/optimize", json={})
+        exact = client.post("/optimize", json={"as_of": AS_OF})
+        assert latest.status_code == 200
+        assert latest.json() == exact.json()
+        optimizer = client.app.state.services.optimizer
+        assert optimizer.latest_as_of(STAMP + timedelta(days=30)) == STAMP
+        with pytest.raises(NotFoundError):
+            optimizer.latest_as_of(STAMP - timedelta(minutes=1))
+        with pytest.raises(NotFoundError):
+            optimizer.latest_as_of(STAMP.replace(tzinfo=None))
 
 
 @pytest.mark.parametrize(

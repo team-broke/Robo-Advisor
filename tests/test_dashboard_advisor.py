@@ -131,7 +131,8 @@ class Unavailable:
     def section(self, name):
         raise APIError("service_unavailable", "x", "r", 503)
 
-    optimize = section
+    def optimize(self, as_of=None):
+        raise APIError("service_unavailable", "x", "r", 503)
 
     def health(self):
         return {"services": {}}

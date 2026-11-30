@@ -208,7 +208,7 @@ class DemoClient:
     def plot(self, section, plot_id):
         raise APIError("not_found", "demo has no plots", self.correlation_id, 404)
 
-    def optimize(self, as_of):
+    def optimize(self, as_of=None):
         return {"model_id": "demo", "as_of": AS_OF, "weights": _weights(PROPOSED, PROPOSED_CASH)}
 
     def explain(self, asset, as_of, top_k=10):

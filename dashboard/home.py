@@ -69,7 +69,7 @@ def load(client):
     except APIError:
         pass
     try:
-        result = client.optimize(ui.now_seoul().isoformat())
+        result = client.optimize()
         proposal = advisor.weights_dict(result["weights"])
         basis = result["as_of"]
     except APIError:

@@ -1,5 +1,6 @@
 """HTTP 응답·job 폴링과 대시보드의 모델 접근 금지 경계를 고정한다."""
 
+import json
 import ast
 from pathlib import Path
 import subprocess
@@ -226,3 +227,17 @@ def test_completed_cache_response_failed_job_and_png():
 def test_invalid_base_urls(base_url):
     with pytest.raises(ValueError):
         APIClient(base_url)
+
+
+def test_optimize_omits_as_of_to_request_latest_observation():
+    bodies = []
+
+    def handle(request):
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"as_of": "2025-01-01T00:00:00Z"})
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as transport:
+        with APIClient(client=transport) as client:
+            client.optimize()
+            client.optimize("2025-01-01T00:00:00Z")
+    assert bodies == [{}, {"as_of": "2025-01-01T00:00:00Z"}]

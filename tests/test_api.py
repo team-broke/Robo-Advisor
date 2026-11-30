@@ -22,6 +22,10 @@ class FakeOptimizer:
     def __init__(self):
         self.calls = []
 
+    def latest_as_of(self, now):
+        assert now.tzinfo is not None
+        return STAMP
+
     def optimize(self, as_of):
         self.calls.append(as_of)
         return PortfolioWeights(
@@ -123,8 +127,26 @@ def test_optimize_returns_portfolio_weights_and_model_id():
     assert optimizer.calls == [STAMP]
 
 
-@pytest.mark.parametrize("payload", [{}, {"as_of": "2024-03-04T06:30:00"}, {"as_of": "soon"}])
-def test_optimize_rejects_missing_or_naive_timestamp(payload):
+@pytest.mark.parametrize("payload", [{}, {"as_of": None}])
+def test_optimize_without_as_of_uses_latest_observation(payload):
+    optimizer = FakeOptimizer()
+    response = client(optimizer=optimizer).post("/optimize", json=payload)
+    assert response.status_code == 200
+    assert response.json()["as_of"] == "2024-03-04T06:30:00Z"
+    assert optimizer.calls == [STAMP]
+
+
+def test_optimize_without_as_of_and_no_observation_returns_404():
+    class Empty(FakeOptimizer):
+        def latest_as_of(self, now):
+            raise NotFoundError("no observation")
+
+    response = client(optimizer=Empty()).post("/optimize", json={})
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("payload", [{"as_of": "2024-03-04T06:30:00"}, {"as_of": "soon"}])
+def test_optimize_rejects_naive_or_invalid_timestamp(payload):
     response = client(optimizer=FakeOptimizer()).post("/optimize", json=payload)
     assert response.status_code == 422
 
