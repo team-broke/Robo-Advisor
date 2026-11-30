@@ -9,6 +9,7 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type Rule = { method: Method; path: RegExp };
 
 const SEGMENT = "[A-Za-z0-9_-]{1,64}";
+const PLOT_ID = "[A-Za-z0-9][A-Za-z0-9_-]{0,127}"; // schemas.DashboardPlot.id와 같은 규칙
 
 /** 리서치를 뺀 15개 엔드포인트만 허용한다. */
 export const ROUTES: readonly Rule[] = [
@@ -17,7 +18,7 @@ export const ROUTES: readonly Rule[] = [
   { method: "POST", path: /^explain$/ },
   { method: "GET", path: /^backtest$/ },
   { method: "GET", path: new RegExp(`^dashboard/${SEGMENT}$`) },
-  { method: "GET", path: new RegExp(`^dashboard/${SEGMENT}/plots/${SEGMENT}$`) },
+  { method: "GET", path: new RegExp(`^dashboard/${SEGMENT}/plots/${PLOT_ID}$`) },
   { method: "POST", path: /^auth\/signup$/ },
   { method: "POST", path: /^auth\/login$/ },
   { method: "POST", path: /^auth\/logout$/ },

@@ -15,9 +15,9 @@ import {
   byClass,
   changes,
   pct,
-  pp,
   shortDate,
 } from "@/lib/demo";
+import { pp } from "@/lib/advisor";
 
 const current = byClass(CURRENT, CURRENT_CASH);
 const proposed = byClass(PROPOSED, PROPOSED_CASH);

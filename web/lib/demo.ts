@@ -110,12 +110,6 @@ export function pct(value: number, digits = 0): string {
   return `${(value * 100).toFixed(digits)}%`;
 }
 
-/** %p 변화. 색 대신 ▲▼ 기호로 방향을 알린다. */
-export function pp(value: number): string {
-  const sign = value > 0 ? "▲" : value < 0 ? "▼" : "–";
-  return `${sign} ${Math.abs(value * 100).toFixed(0)}%p`;
-}
-
 export function shortDate(iso: string): string {
   return iso.slice(0, 10);
 }

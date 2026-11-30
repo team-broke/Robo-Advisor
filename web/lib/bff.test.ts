@@ -27,6 +27,7 @@ describe("허용 목록", () => {
     ["GET", "dashboard/shap/plots/summary_bar"],
     ["DELETE", "me"],
     ["PUT", "me/profile"],
+    ["GET", `dashboard/shap/plots/a${"b".repeat(127)}`],
   ])("%s /%s 허용", (method, path) => expect(isAllowed(method, path)).toBe(true));
 
   it.each([
@@ -34,6 +35,7 @@ describe("허용 목록", () => {
     ["GET", "optimize"],
     ["GET", "dashboard/../me"],
     ["GET", "dashboard/a/plots/b/c"],
+    ["GET", "dashboard/shap/plots/_leading-underscore"],
     ["GET", "docs"],
     ["GET", "openapi.json"],
   ])("%s /%s 거부", (method, path) => expect(isAllowed(method, path)).toBe(false));
