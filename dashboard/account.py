@@ -21,12 +21,6 @@ RISK_TEXT = {
     "적극투자형": "높은 수익을 위해 상당한 손실 위험을 감수할 수 있어요.",
     "공격투자형": "시장 평균을 크게 넘는 수익을 위해 큰 손실도 감수할 수 있어요.",
 }
-FEATURES = (
-    ("◎", "PPO 기반 동적 자산배분", "12개 자산을 시장 상황에 따라 매일 재조정해요."),
-    ("✦", "결정마다 이유를 설명", "SHAP으로 어떤 신호가 비중을 움직였는지 보여줘요."),
-    ("⛨", "최대 낙폭 15% Safe-Guard", "위험이 커지면 자동으로 위험자산을 줄여요."),
-    ("❝", "출처가 있는 리서치", "근거가 확인된 뉴스·공시만 인용해요."),
-)
 
 
 def password_error(password, confirm):
@@ -55,23 +49,18 @@ def _signed_in(response):
     st.rerun()
 
 
-def _hero():
-    with st.container(key="auth_hero"):
-        st.image(MARK, width=44)
+def _intro():
+    with st.container(key="auth_intro"):
+        st.image(LOGO, width=150)
         st.markdown(
-            "<h1>데이터로 설계하고,<br>근거로 설명하는 자산배분</h1>", unsafe_allow_html=True
-        )
-        st.markdown(
-            "".join(
-                f'<div class="ra-feature"><div class="ra-ico">{icon}</div>'
-                f"<div><b>{title}</b><span>{text}</span></div></div>"
-                for icon, title, text in FEATURES
-            ),
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            '<div class="ra-legal">본 서비스는 연구·교육 목적의 모델 결과를 제공하며 투자 권유가 '
-            "아닙니다. 과거 성과는 미래 수익을 보장하지 않습니다.</div>",
+            '<div class="ra-hero">지금 비중을 바꿔야 할지,<br>이유와 함께 알려드려요</div>'
+            '<ol class="ra-steps">'
+            "<li>몇 가지 질문에 답해요. 한 번에 하나씩만 여쭤봐요.</li>"
+            "<li>지금 비중과 제안 비중을 자산별로 나란히 비교해요.</li>"
+            "<li>왜 바꾸는지, 바꾸면 무엇을 감수해야 하는지 확인해요.</li>"
+            "</ol>"
+            '<p class="ra-legal">연구·교육 목적의 모델 결과이며 투자 권유가 아니에요. '
+            "이 서비스는 매매를 실행하지 않아요.</p>",
             unsafe_allow_html=True,
         )
 
@@ -136,11 +125,10 @@ def render_auth():
         page_title="로그인 · Robo-Advisor", page_icon=":material/finance:", layout="wide"
     )
     ui.inject_style()
-    left, right = st.columns([1.1, 1], gap="large", vertical_alignment="center")
+    left, right = st.columns([1.15, 1], gap="large", vertical_alignment="top")
     with left:
-        _hero()
-    with right, st.container(key="auth_card"):
-        st.image(LOGO, width=168)
+        _intro()
+    with right, st.container(border=True, key="auth_card"):
         mode = (
             st.segmented_control(
                 "계정",
@@ -152,26 +140,24 @@ def render_auth():
             or "로그인"
         )
         if mode == "로그인":
-            st.subheader("다시 오신 것을 환영해요", anchor=False)
-            st.caption("가입한 이메일로 로그인해 주세요.")
+            st.subheader("로그인", anchor=False)
             _login_form()
         else:
-            st.subheader("1분이면 시작할 수 있어요", anchor=False)
-            st.caption("가입 후 투자 성향을 진단하고 맞춤 안내를 받아보세요.")
+            st.subheader("회원가입", anchor=False)
+            st.caption("가입하면 답변과 설정이 저장돼요.")
             _signup_form()
         try:
             with ui.get_client() as client:
                 accounts_ready = client.health().get("services", {}).get("accounts")
         except APIError:
-            st.warning(
-                "서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.", icon=":material/cloud_off:"
-            )
+            st.warning("서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.")
         else:
             if accounts_ready is False:
-                st.info(
-                    "계정 서비스를 준비 중이에요. 잠시 후 다시 시도해 주세요.",
-                    icon=":material/build:",
-                )
+                st.info("계정 서비스를 준비 중이에요. 잠시 후 다시 시도해 주세요.")
+    st.write("")
+    if st.button("로그인 없이 데모 둘러보기", type="tertiary"):
+        st.session_state.demo = True
+        st.rerun()
 
 
 # ---------------------------------------------------------------- 투자 성향
@@ -218,50 +204,8 @@ def save_answers(answers):
     with ui.get_client() as client:
         user = client.save_profile(answers)
     session.set_user(user)
+    st.session_state.pop("guide", None)  # 새 진단 답으로 가이드 답을 다시 채운다.
     return user
-
-
-def render_onboarding():
-    st.set_page_config(
-        page_title="투자 성향 진단 · Robo-Advisor",
-        page_icon=":material/finance:",
-        layout="centered",
-    )
-    ui.inject_style()
-    user = st.session_state.get("auth_user") or {}
-    st.image(LOGO, width=168)
-    ui.header(
-        f"{user.get('name', '')}님의 투자 성향을 알려주세요",
-        "5개 질문에 답하면 화면마다 회원님의 성향에 맞춰 위험 수준을 안내해 드려요. 약 1분 걸려요.",
-        eyebrow="시작하기",
-    )
-    try:
-        with ui.get_client() as client:
-            questions = client.profile_questions()
-    except APIError as error:
-        ui.show_error(error)
-        questions = []
-    done = st.session_state.get("onboarding_done")
-    if questions and not done:
-        answers = questionnaire(questions, "onboarding_form")
-        if answers is not None:
-            try:
-                saved = save_answers(answers)
-            except APIError as error:
-                st.error(error.user_message)
-            else:
-                st.session_state.onboarding_done = saved["profile"]
-                st.rerun()
-    if done:
-        risk_card(done)
-        if st.button(
-            "대시보드로 이동", type="primary", width="stretch", icon=":material/arrow_forward:"
-        ):
-            st.session_state.pop("onboarding_done", None)
-            st.rerun()
-    elif st.button("나중에 할게요", type="tertiary"):
-        st.session_state.skip_onboarding = True
-        st.rerun()
 
 
 # ---------------------------------------------------------------- 내 정보
@@ -277,25 +221,31 @@ def _sign_out():
     st.rerun()
 
 
-def user_menu(user):
-    """상단 오른쪽 계정 메뉴."""
-    profile = user.get("profile")
-    with st.popover(user["name"], icon=":material/account_circle:"):
-        st.markdown(f"**{user['name']}**")
-        st.text(user["email"])
-        if profile:
-            st.markdown(f":blue-badge[:material/shield_person: {profile['risk_type']}]")
-        try:
-            st.page_link("views/7_account.py", label="내 정보", icon=":material/person:")
-        except Exception:  # noqa: BLE001 - 단독 실행(테스트)
-            pass
-        if st.button("로그아웃", icon=":material/logout:", width="stretch", key="menu_logout"):
-            _sign_out()
+def top_bar(user):
+    """왼쪽 로고, 오른쪽 계정 메뉴. 메뉴 대신 홈 하나만 둔다."""
+    left, right = st.columns([3, 1], vertical_alignment="center")
+    with left:
+        st.image(LOGO, width=150)
+    with right, st.container(horizontal=True, horizontal_alignment="right"):
+        if user is None:
+            if st.button("로그인하기", type="tertiary"):
+                st.session_state.demo = False
+                st.rerun()
+            return
+        with st.popover(user["name"]):
+            st.markdown(f"**{user['name']}**")
+            st.text(user["email"])
+            if user.get("profile"):
+                st.caption(f"투자 성향 {user['profile']['risk_type']}")
+            try:
+                st.page_link("views/7_account.py", label="내 정보")
+            except Exception:  # noqa: BLE001 - 단독 실행(테스트)
+                pass
+            if st.button("로그아웃", width="stretch", key="menu_logout"):
+                _sign_out()
 
 
-@ui.page(
-    "내 정보", "계정 정보와 투자 성향, 보안 설정을 관리해요.", ":material/person:", eyebrow="계정"
-)
+@ui.page("내 정보", "계정 정보와 투자 성향, 보안 설정을 관리해요.", ":material/person:")
 def render_account(client):
     user = session.current_user(ui.get_client)
     if user is None:

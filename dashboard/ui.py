@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import date, datetime, time, timezone
 from functools import wraps
 from io import BytesIO
@@ -47,42 +48,6 @@ METRIC_LABELS = {
 PERCENT_METRICS = {"cumulative_return", "cagr", "volatility", "var_95", "cvar_95", "mdd", "alpha"}
 STRATEGIES = {"ppo": "PPO", "mvo": "MVO", "equal_weight": "동일가중", "benchmark": "벤치마크"}
 
-# 홈 화면 시스템 상태. 서비스 이름 → (표시 이름, 설명)
-SERVICES = {
-    "accounts": ("계정", "회원가입·로그인과 투자 성향 저장"),
-    "dashboard": ("화면 자료", "포트폴리오·성과·SHAP·ANOVA·리스크 화면의 사전 계산 자료"),
-    "optimizer": ("자산배분 추론", "평가 시각을 지정한 PPO 포트폴리오 비중"),
-    "explainer": ("의사결정 설명", "자산별 SHAP 기여도 조회"),
-    "backtests": ("백테스트", "전략·윈도우별 성과 지표 조회"),
-    "research": ("출처 기반 리서치", "근거가 검증된 리서치 생성"),
-}
-# 홈 바로 가기: (경로, 이름, 아이콘, 설명)
-ACTIONS = (
-    (
-        "views/1_portfolio.py",
-        "자산배분 받기",
-        ":material/donut_large:",
-        "평가 시각을 정해 PPO 비중을 받아요",
-    ),
-    (
-        "views/3_shap.py",
-        "결정 이유 보기",
-        ":material/insights:",
-        "어떤 피처가 비중을 움직였는지 확인해요",
-    ),
-    (
-        "views/2_rl_performance.py",
-        "백테스트 조회",
-        ":material/monitoring:",
-        "전략별 12개 성과 지표를 비교해요",
-    ),
-    (
-        "views/4_research.py",
-        "리서치 요청",
-        ":material/travel_explore:",
-        "출처가 검증된 리서치를 받아요",
-    ),
-)
 EVENT_LABELS = {
     "earnings_shock": "실적 충격",
     "regulation_change": "규제 변화",
@@ -130,8 +95,33 @@ def now_seoul():
 # ---------------------------------------------------------------- 공통 틀
 
 
+_EMBEDDED = {"on": False}
+
+
+@contextmanager
+def embedded():
+    """홈 안에 펼쳐 넣을 때는 주 버튼을 보조 버튼으로 바꿔 화면당 주 버튼을 하나로 유지한다."""
+    _EMBEDDED["on"] = True
+    try:
+        yield
+    finally:
+        _EMBEDDED["on"] = False
+
+
+def action_type():
+    return "secondary" if _EMBEDDED["on"] else "primary"
+
+
+def demo_mode():
+    return bool(st.session_state.get("demo"))
+
+
 def get_client():
-    """세션 토큰과 상관 ID를 모든 요청에 붙인다."""
+    """세션 토큰과 상관 ID를 모든 요청에 붙인다. 데모 모드에서는 고정 예시를 돌려준다."""
+    if demo_mode():
+        from dashboard.demo import DemoClient
+
+        return DemoClient()
     if "correlation_id" not in st.session_state:
         st.session_state.correlation_id = str(uuid4())
     return APIClient(correlation_id=st.session_state.correlation_id, token=session.token())
@@ -178,15 +168,17 @@ def inject_style():
     st.html(theme.CSS)
 
 
-def header(title, description=None, eyebrow=None):
-    if eyebrow:
-        st.markdown(f'<div class="ra-eyebrow">{eyebrow}</div>', unsafe_allow_html=True)
+def header(title, description=None):
+    try:
+        st.page_link("views/0_home.py", label="← 홈으로")
+    except Exception:  # noqa: BLE001 - 내비게이션 밖 단독 실행(테스트)
+        pass
     st.title(title, anchor=False)
     if description:
         st.markdown(f'<p class="ra-sub">{description}</p>', unsafe_allow_html=True)
 
 
-def page(title, description=None, icon=None, preview=(), eyebrow=None, show_title=True):
+def page(title, description=None, icon=None, preview=(), show_title=True):
     def decorate(render):
         @wraps(render)
         def wrapped():
@@ -197,7 +189,7 @@ def page(title, description=None, icon=None, preview=(), eyebrow=None, show_titl
             )
             inject_style()
             if show_title:
-                header(title, description, eyebrow)
+                header(title, description)
             try:
                 with get_client() as client:
                     render(client)
@@ -217,14 +209,21 @@ def page(title, description=None, icon=None, preview=(), eyebrow=None, show_titl
 def section(client, name):
     """화면 자료를 받아 평가 시각·산출물·모델 배지를 표시한다."""
     response = client.section(name)
-    badges = [
-        f":gray-badge[:material/schedule: 평가 시각 {fmt_time(response['as_of'])}]",
-        f":gray-badge[:material/inventory_2: 산출물 {response['artifact_version'][:12]}]",
-    ]
-    if response.get("model_id"):
-        badges.append(f":gray-badge[:material/memory: 모델 {short(response['model_id'])}]")
-    st.markdown(" ".join(badges))
+    tags = [f"기준 {fmt_time(response['as_of'])}"]
+    if demo_mode():
+        tags.insert(0, "데모")
+    else:
+        tags.append(f"산출물 {response['artifact_version'][:8]}")
+        if response.get("model_id"):
+            tags.append(f"모델 {short(response['model_id'], 10)}")
+    st.markdown(basis_html(tags), unsafe_allow_html=True)
     return response
+
+
+def basis_html(tags):
+    return "".join(
+        f'<span class="ra-tag{" demo" if tag == "데모" else ""}">{tag}</span>' for tag in tags
+    )
 
 
 def try_section(client, name):
@@ -324,105 +323,6 @@ def risk_notice(user):
         )
 
 
-# ---------------------------------------------------------------- 홈
-
-
-def service_state(name, ready, reasons):
-    """(배지 색, 아이콘, 상태 문구)."""
-    if ready:
-        return "green", ":material/check_circle:", "정상"
-    reason = reasons.get(name, "not_configured")
-    if reason == "not_configured":
-        return "gray", ":material/radio_button_unchecked:", "준비 중"
-    if reason == "invalid_preload_configuration":
-        return "orange", ":material/warning:", "설정 오류"
-    return "red", ":material/error:", "점검 필요"
-
-
-def greeting(user):
-    hour = now_seoul().hour
-    word = (
-        "안녕하세요"
-        if hour < 5
-        else "좋은 아침이에요" if hour < 12 else "좋은 오후예요" if hour < 18 else "좋은 저녁이에요"
-    )
-    name = (user or {}).get("name")
-    return f"{name}님, {word}" if name else word
-
-
-@page("홈", icon=":material/home:", show_title=False)
-def render_home(client):
-    user = st.session_state.get("auth_user")
-    profile = (user or {}).get("profile")
-    header(greeting(user), "오늘의 포트폴리오와 위험 지표를 한눈에 확인하세요.", eyebrow="홈")
-    if profile:
-        st.markdown(
-            f":blue-badge[:material/shield_person: {profile['risk_type']}] "
-            f":gray-badge[진단 {fmt_time(profile['updated_at'])[:10]}]"
-        )
-    elif user is not None:
-        with st.container(border=True):
-            left, right = st.columns([4, 1], vertical_alignment="center")
-            left.markdown("**투자 성향 진단을 아직 하지 않았어요**")
-            left.caption("5개 질문으로 성향을 확인하면 화면마다 위험 수준을 함께 안내해 드려요.")
-            if right.button("진단하기", type="primary", width="stretch"):
-                st.session_state.pop("skip_onboarding", None)
-                st.rerun()
-
-    portfolio = try_section(client, "portfolio")
-    risk = try_section(client, "risk_monitor")
-    data = (portfolio or {}).get("data", {})
-    risk_data = (risk or {}).get("data", {})
-    latest = None
-    if data.get("cumulative_returns"):
-        series = charts.series_frame(data["cumulative_returns"])
-        column = "portfolio" if "portfolio" in series else series.columns[0]
-        values = series[column].dropna()
-        latest = values.iloc[-1] if not values.empty else None
-    weights = data.get("weights")
-    kpis = st.columns(4)
-    kpis[0].metric("누적 수익률", fmt_pct(latest), border=True)
-    kpis[1].metric("현금 비중", fmt_pct(weights["cash_weight"], 1) if weights else "—", border=True)
-    kpis[2].metric("VaR 95%", fmt_pct(risk_data.get("var_95")), border=True)
-    kpis[3].metric(
-        "Safe-Guard 발동",
-        f"{len(risk_data.get('safeguard_events', []))}회" if risk else "—",
-        border=True,
-    )
-    if portfolio is None:
-        st.caption("모델 산출물이 연결되면 요약 지표가 채워져요.")
-    else:
-        st.caption(f"기준 시각 {fmt_time(portfolio['as_of'])}")
-
-    st.subheader("무엇을 할까요?", anchor=False)
-    for start in range(0, len(ACTIONS), 2):
-        for column, (path, label, icon, description) in zip(
-            st.columns(2), ACTIONS[start : start + 2]
-        ):
-            with column.container(border=True, height="stretch"):
-                try:
-                    st.page_link(path, label=label, icon=icon)
-                except Exception:  # noqa: BLE001 - 내비게이션 밖 단독 실행(테스트)
-                    st.markdown(f"**{label}**")
-                st.caption(description)
-
-    status = client.health()
-    services = status.get("services", {})
-    reasons = status.get("reasons", {})
-    ready = sum(bool(value) for value in services.values())
-    with st.expander(f"시스템 상태 · {ready}/{len(services)} 정상", icon=":material/dns:"):
-        if not services:
-            empty_state("API에 등록된 서비스가 없습니다.")
-        order = [name for name in SERVICES if name in services]
-        order += [name for name in services if name not in SERVICES]
-        for name in order:
-            color, icon, label = service_state(name, services[name], reasons)
-            title, description = SERVICES.get(name, (name, ""))
-            left, right = st.columns([3, 1])
-            left.markdown(f"**{title}**  \n:gray[{description}]")
-            right.markdown(f":{color}-badge[{icon} {label}]")
-
-
 # ---------------------------------------------------------------- 포트폴리오
 
 
@@ -432,7 +332,7 @@ def optimize_form(client):
         st.caption("지정한 시각까지 공개된 관측만 사용해요. 미래 정보는 쓰지 않아요.")
         as_of = as_of_inputs("optimize")
         submitted = st.form_submit_button(
-            "자산배분 받기", type="primary", icon=":material/play_arrow:"
+            "자산배분 받기", type=action_type(), icon=":material/play_arrow:"
         )
     if submitted:
         with st.spinner("포트폴리오를 계산하고 있어요…"):
@@ -441,9 +341,14 @@ def optimize_form(client):
     if result:
         frame = weights_frame(result["weights"])
         st.markdown(
-            f":green-badge[:material/check: 완료] "
-            f":gray-badge[평가 시각 {fmt_time(result['as_of'])}] "
-            f":gray-badge[모델 {short(result['model_id'])}]"
+            basis_html(
+                [
+                    *(["데모"] if demo_mode() else []),
+                    f"기준 {fmt_time(result['as_of'])}",
+                    f"모델 {short(result['model_id'], 10)}",
+                ]
+            ),
+            unsafe_allow_html=True,
         )
         left, right = st.columns([3, 2], gap="large")
         with left:
@@ -457,7 +362,6 @@ def optimize_form(client):
     "가장 최근 평가 시각의 자산 비중과 누적 수익률, 원하는 시각의 자산배분을 확인해요.",
     ":material/donut_large:",
     preview=("자산별 최신 비중과 현금 비중", "누적 수익률 추이", "원하는 평가 시각의 자산배분"),
-    eyebrow="투자",
 )
 def render_portfolio(client):
     risk_notice(st.session_state.get("auth_user"))
@@ -530,7 +434,7 @@ def backtest_form(client):
             format_func=STRATEGIES.get,
         )
         window = right.text_input("테스트 윈도우", value="2024", help="예: 2024, W1, W2")
-        submitted = st.form_submit_button("조회", type="primary", icon=":material/search:")
+        submitted = st.form_submit_button("조회", type=action_type(), icon=":material/search:")
     if submitted:
         if not chosen or not window.strip():
             st.warning("전략과 윈도우를 하나 이상 입력해 주세요.", icon=":material/edit_note:")
@@ -556,7 +460,10 @@ def backtest_form(client):
             ).reindex(METRICS)
             first = next(iter(results.values()))
             st.markdown(
-                f":gray-badge[기간 {fmt_time(first['start'])[:10]} ~ {fmt_time(first['end'])[:10]}]"
+                basis_html(
+                    [f"기간 {fmt_time(first['start'])[:10]} ~ {fmt_time(first['end'])[:10]}"]
+                ),
+                unsafe_allow_html=True,
             )
             metrics_table(table)
         elif not missing:
@@ -583,9 +490,12 @@ def metrics_table(table):
         "전략별 누적 수익률 비교",
         "보상 함수별 학습 곡선",
     ),
-    eyebrow="투자",
 )
 def render_performance(client):
+    performance_body(client)
+
+
+def performance_body(client):
     data = section(client, "rl_performance")["data"]
     metrics = data.get("metrics", [])
     tabs = st.tabs(["성과 지표", "누적 수익률 비교", "학습 곡선", "백테스트 조회"])
@@ -652,16 +562,23 @@ def explain_form(client, assets):
         asset = left.selectbox("설명할 자산", options, help="CASH는 현금 비중 결정이에요.")
         top_k = right.slider("표시할 피처 수", 5, 30, 10)
         as_of = as_of_inputs("explain")
-        submitted = st.form_submit_button("설명 보기", type="primary", icon=":material/insights:")
+        submitted = st.form_submit_button(
+            "설명 보기", type=action_type(), icon=":material/insights:"
+        )
     if submitted:
         with st.spinner("기여도를 불러오고 있어요…"):
             st.session_state.explain_result = client.explain(asset, as_of, top_k)
     result = st.session_state.get("explain_result")
     if result:
         st.markdown(
-            f":blue-badge[출력 {result['output']}] "
-            f":gray-badge[시각 {fmt_time(result['timestamp'])}] "
-            f":gray-badge[단위 {result['unit']}]"
+            basis_html(
+                [
+                    f"출력 {result['output']}",
+                    f"시각 {fmt_time(result['timestamp'])}",
+                    f"단위 {result['unit']}",
+                ]
+            ),
+            unsafe_allow_html=True,
         )
         left, right = st.columns([3, 2], gap="large")
         with left:
@@ -674,7 +591,7 @@ def explain_form(client, assets):
                 ),
                 key="explain_force",
             )
-            st.caption(":red[■] 출력을 높인 피처 · :blue[■] 출력을 낮춘 피처")
+            st.caption(":green[▲] 출력을 높인 피처 · :red[▼] 출력을 낮춘 피처")
         with right:
             groups = pd.DataFrame(
                 sorted(result["group_contributions"].items(), key=lambda item: -abs(item[1])),
@@ -697,9 +614,12 @@ def explain_form(client, assets):
     "정책이 어떤 피처를 근거로 비중을 정했는지 SHAP으로 설명해요.",
     ":material/insights:",
     preview=("피처 중요도(SHAP Summary)", "개별 결정의 피처 기여도(Force)"),
-    eyebrow="분석",
 )
 def render_shap(client):
+    shap_body(client)
+
+
+def shap_body(client):
     saved_tab, ask_tab = st.tabs(["저장된 설명", "결정 설명 요청"])
     with ask_tab:
         portfolio = try_section(client, "portfolio")
@@ -718,8 +638,10 @@ def render_shap(client):
         response = section(client, "shap")
         data = response["data"]
         st.markdown(
-            f":blue-badge[출력 {data.get('output') or '미지정'}] "
-            f":gray-badge[단위 {data.get('unit', '미지정')}]"
+            basis_html(
+                [f"출력 {data.get('output') or '미지정'}", f"단위 {data.get('unit', '미지정')}"]
+            ),
+            unsafe_allow_html=True,
         )
         left, right = st.columns(2, gap="large")
         with left:
@@ -741,7 +663,7 @@ def render_shap(client):
                             data.get("unit"),
                         )
                     )
-                    st.caption(":red[■] 출력을 높인 피처 · :blue[■] 출력을 낮춘 피처")
+                    st.caption(":green[▲] 출력을 높인 피처 · :red[▼] 출력을 낮춘 피처")
                 else:
                     empty_state("저장된 Force 자료가 없습니다.")
         st.caption("기여도는 모델 출력 단위이며 포트폴리오 비중 변화량이 아니에요.")
@@ -856,7 +778,6 @@ def _use_example():
     "평가 시각 이전에 공개된 문서만 근거로, 출처가 검증된 리서치를 만들어요.",
     ":material/travel_explore:",
     preview=("출처 링크가 붙은 리서치 결과", "검색·검증·재검색 실행 로그"),
-    eyebrow="리스크·리서치",
 )
 def render_research(client):
     busy = bool(st.session_state.get("research_job"))
@@ -941,9 +862,12 @@ def _p_column(frame):
     "보상 함수·전략·시장 국면에 따라 성과 차이가 통계적으로 유의한지 확인해요.",
     ":material/functions:",
     preview=("효과별 F·p·η²와 유의 여부", "정규성·등분산 가정 진단", "Tukey HSD 사후검정"),
-    eyebrow="분석",
 )
 def render_anova(client):
+    anova_body(client)
+
+
+def anova_body(client):
     response = section(client, "anova")
     data = response["data"]
     alpha = data.get("alpha", 0.05)
@@ -1016,9 +940,12 @@ def _gauge(title, value, limit):
         "낙폭 추이와 MDD 15% 한도선",
         "Safe-Guard 발동 기록과 출처가 있는 리스크 태그",
     ),
-    eyebrow="리스크·리서치",
 )
 def render_risk(client):
+    risk_body(client)
+
+
+def risk_body(client):
     risk_notice(st.session_state.get("auth_user"))
     data = section(client, "risk_monitor")["data"]
     columns = st.columns(2)
@@ -1034,7 +961,7 @@ def render_risk(client):
         events = data.get("safeguard_events", [])
         for event in events:
             with st.container(border=True):
-                st.markdown(f":red-badge[:material/gpp_maybe: 발동] **{event['reason']}**")
+                st.markdown(f"**▲ 발동** · {event['reason']}")
                 st.caption(f"{fmt_time(event['timestamp'])} · Trace `{event['trace_id']}`")
         if not events:
             empty_state("Safe-Guard가 발동한 기록이 없습니다.", icon=":material/verified_user:")
@@ -1043,13 +970,12 @@ def render_risk(client):
         tags = data.get("tags", [])
         for tag in tags:
             severity = tag["severity"]
-            color = "red" if severity >= 0.7 else "orange" if severity >= 0.4 else "gray"
             kind = EVENT_LABELS.get(tag["event_type"], tag["event_type"])
             with st.container(border=True):
                 st.markdown(
                     f"**{tag['asset']}** · {kind}  \n"
-                    f":{color}-badge[심각도 {severity:.2f}] "
-                    f":gray-badge[신뢰도 {tag['confidence']:.2f}]"
+                    f"심각도 {severity:.2f}{' (높음)' if severity >= 0.7 else ''} · "
+                    f"신뢰도 {tag['confidence']:.2f}"
                 )
                 st.caption(
                     f"공개 {fmt_time(tag['published_at'])} · 가용 {fmt_time(tag['available_at'])}"

@@ -123,6 +123,10 @@ DATA = {
 }
 
 
+def values(elements):
+    return " ".join(str(item.value) for item in elements)
+
+
 class FakeClient:
     def __init__(self, *, error=None, empty=False, plots=False):
         self.error, self.empty, self.plots = error, empty, plots
@@ -270,7 +274,9 @@ def client(monkeypatch):
 def test_pages_render_http_values_without_exception(path, client):
     app = AppTest.from_file(str(path), default_timeout=15).run()
     assert not app.exception
-    assert app.title
+    assert app.title or path.stem == "0_home"
+    if path.stem == "0_home":
+        assert "비중" in values(app.markdown)
     if path.stem == "2_rl_performance":
         assert app.dataframe[0].value.shape == (12, 4)
     if path.stem == "6_risk_monitor":
@@ -363,6 +369,9 @@ class EmptyClient:
     def section(self, name):
         return {'section': name, 'as_of': '2025-01-01T00:00:00Z',
                 'artifact_version': 'a'*64, 'data': {}, 'plots': []}
+    def optimize(self, as_of):
+        from dashboard.api_client import APIError
+        raise APIError('service_unavailable', 'x', 'r', 503)
 ui.get_client = EmptyClient
 for path in [Path('dashboard/app.py'), *Path('dashboard/views').glob('*.py')]:
     app = AppTest.from_file(str(path), default_timeout=15).run()
@@ -389,10 +398,6 @@ def test_formatters_and_drawdown_limit_follow_stored_sign():
 # ---------------------------------------------------------------- 로그인·폼
 
 
-def values(elements):
-    return " ".join(str(item.value) for item in elements)
-
-
 def run_app(**state):
     app = AppTest.from_file(str(APP), default_timeout=15)
     for key, value in state.items():
@@ -407,8 +412,8 @@ def signed_in():
 def test_signed_out_users_only_see_login(client):
     app = run_app()
     assert not app.exception
-    assert any("환영" in item.value for item in app.subheader)
-    assert not app.metric
+    assert [item.value for item in app.subheader] == ["로그인"]
+    assert "비중을 바꿔야 할지" in values(app.markdown)
 
 
 def test_login_failure_then_success_enters_app(client):
@@ -421,10 +426,10 @@ def test_login_failure_then_success_enters_app(client):
     app.text_input[1].set_value("secret123")
     app.button[0].click().run()
     assert not app.exception and app.session_state["auth_token"] == "token-1"
-    assert any("홍길동님" in item.value for item in app.title)
+    assert "비중" in values(app.markdown)
 
 
-def test_signup_validates_before_calling_api_and_starts_onboarding(client):
+def test_signup_validates_before_calling_api_and_opens_home(client):
     app = run_app(auth_mode="회원가입")
     for index, value in enumerate(["김로보", "new@example.com", "robo1234", "robo9999"]):
         app.text_input[index].set_value(value)
@@ -435,23 +440,18 @@ def test_signup_validates_before_calling_api_and_starts_onboarding(client):
         box.check()
     app.button[0].click().run()
     assert not app.exception and client.signups == [("new@example.com", "김로보", True)]
-    assert any("투자 성향" in item.value for item in app.title)
+    assert "언제쯤 쓸 계획" in values(app.markdown)
 
 
-def test_onboarding_saves_answers_and_shows_result(client):
-    user = {**deepcopy(USER), "profile": None}
-    app = run_app(auth_token="token-1", auth_user=user)
-    for radio in app.radio:
-        radio.set_value(2)
-    app.button[0].click().run()
-    assert not app.exception and client.saved_profile == {f"q{i}": 2 for i in range(5)}
-    assert "안정추구형" in values(app.markdown)
+def test_guest_can_open_demo_from_login(monkeypatch):
+    from dashboard.demo import DemoClient
 
-
-def test_onboarding_can_be_skipped(client):
-    app = run_app(auth_token="token-1", auth_user={**deepcopy(USER), "profile": None})
-    app.button[-1].click().run()
-    assert not app.exception and app.session_state["skip_onboarding"]
+    monkeypatch.setattr(ui, "get_client", DemoClient)
+    app = run_app()
+    next(item for item in app.button if item.label == "로그인 없이 데모 둘러보기").click().run()
+    assert not app.exception and app.session_state["demo"]
+    assert "데모" in values(app.markdown)
+    assert "비중을 조금 조정하는 걸 제안해요" in values(app.markdown)
 
 
 def view(name, client, **state):
