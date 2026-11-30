@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+from pathlib import Path
 import re
 import secrets
 from uuid import uuid4
@@ -208,6 +209,15 @@ def database_url(raw: str) -> str:
     return raw
 
 
+def _ensure_sqlite_parent(engine) -> None:
+    """SQLite 파일 DB의 상위 디렉터리가 없으면 만든다. 메모리 DB는 건너뛴다."""
+    if engine.dialect.name != "sqlite":
+        return
+    path = engine.url.database
+    if path and path != ":memory:" and not path.startswith("file:"):
+        Path(path).expanduser().parent.mkdir(parents=True, exist_ok=True)
+
+
 class AccountStore:
     def __init__(self, url: str):
         url = database_url(url)
@@ -217,6 +227,7 @@ class AccountStore:
             if ":memory:" in url or url.rstrip("/").endswith("sqlite:"):
                 options["poolclass"] = StaticPool
         self.engine = create_engine(url, **options)
+        _ensure_sqlite_parent(self.engine)
         metadata.create_all(self.engine)
 
     def close(self):

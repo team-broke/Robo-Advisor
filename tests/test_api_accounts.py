@@ -151,3 +151,22 @@ def test_passwords_are_hashed_and_verified():
     stored = accounts.hash_password(PASSWORD)
     assert PASSWORD not in stored and accounts.verify_password(PASSWORD, stored)
     assert not accounts.verify_password("other123", stored)
+
+
+def test_sqlite_file_store_creates_missing_parent_directory(tmp_path):
+    path = tmp_path / "nested" / "state" / "accounts.db"
+    store = AccountStore(f"sqlite:///{path}")
+    try:
+        client = TestClient(create_app(Services(accounts=store)))
+        assert signup(client).status_code == 201
+    finally:
+        store.close()
+    assert path.is_file()
+
+
+def test_env_example_enables_account_store_by_default():
+    from pathlib import Path
+
+    lines = (Path(__file__).resolve().parents[1] / ".env.example").read_text().splitlines()
+    values = [line.split("=", 1)[1] for line in lines if line.startswith("API_DATABASE_URL=")]
+    assert values == ["sqlite:///state/accounts.db"]

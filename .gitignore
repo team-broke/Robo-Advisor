@@ -29,6 +29,9 @@ data/vectorstore/
 models/
 artifacts/
 mlruns/
+
+# 로컬 계정 DB
+state/
 *.zip
 *.pkl
 
