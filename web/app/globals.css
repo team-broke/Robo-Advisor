@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+/* 다크 모노크롬 단일 테마(계획 v1 §4). 색 대신 명도·기호·빗금으로 구분한다. */
+:root {
+  --bg: #0b0c0d;
+  --frame: #111213;
+  --surface: rgba(30, 31, 33, 0.72);
+  --surface-solid: #1b1c1e;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink: #f4f4f2;
+  --ink-2: #b9bab6;
+  --ink-3: #8a8b87;
+  --ink-4: #5f605c;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-frame: var(--frame);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+/* 작은 대문자 라벨 */
+.label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+/* 흰→검 그레인 그라디언트 패널 */
+.grain-panel {
+  isolation: isolate;
+  background:
+    radial-gradient(120% 80% at 0% 0%, #d9d9d6 0%, #8f908c 28%, transparent 62%),
+    radial-gradient(90% 70% at 100% 100%, #cfcfcb 0%, #7d7e7a 30%, transparent 64%),
+    linear-gradient(160deg, #a5a6a2 0%, #2a2b2c 48%, #0d0e0f 100%);
+}
+
+.grain-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.32;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* 반투명 카드 */
+.glass {
+  background: linear-gradient(180deg, rgba(38, 39, 41, 0.86), rgba(22, 23, 24, 0.9));
+  border: 1px solid var(--line);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 24px 60px -24px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* 현재 비중 등 보조 막대의 빗금 */
+.hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.34) 0 1px,
+    transparent 1px 6px
+  );
+  border: 1px solid var(--line-strong);
+}
+
+/* 헤드라인 줄마다 밝기 위계 */
+.headline-line-1 {
+  color: var(--ink);
+}
+.headline-line-2 {
+  color: #d3d4d0;
+}
+.headline-line-3 {
+  color: #a3a49f;
+}
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: marquee 38s linear infinite;
+}
+
+.marquee[data-paused="true"] .marquee-track,
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee-mask {
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
