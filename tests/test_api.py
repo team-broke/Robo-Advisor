@@ -203,12 +203,27 @@ def test_research_rejects_blank_question():
 
 
 def test_backtest_returns_metrics_with_undefined_values_as_null():
-    response = client(backtests=FakeBacktests()).get(
+    class BacktestsWithNonfiniteMetrics(FakeBacktests):
+        def get(self, strategy, window):
+            record = super().get(strategy, window)
+            record["metrics"].update(
+                volatility=0, alpha=float("inf"), information_ratio=float("-inf")
+            )
+            return record
+
+    response = client(backtests=BacktestsWithNonfiniteMetrics()).get(
         "/backtest", params={"strategy": "mvo", "window": "2024"}
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["metrics"] == {"sharpe": 1.2, "mdd": 0.05, "beta": None}
+    assert body["metrics"] == {
+        "sharpe": 1.2,
+        "mdd": 0.05,
+        "volatility": 0.0,
+        "beta": None,
+        "alpha": None,
+        "information_ratio": None,
+    }
     assert body["start"] == "2023-12-31T15:00:00Z"
 
 

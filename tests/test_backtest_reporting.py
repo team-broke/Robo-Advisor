@@ -7,10 +7,12 @@ from statistics import mean, stdev
 import numpy as np
 import pandas as pd
 import pytest
+from fastapi.testclient import TestClient
 
+from robo_advisor.api.app import create_app
 from robo_advisor.api.dashboard_artifacts import DashboardArtifacts
 from robo_advisor.api.lifecycle import DirectoryBacktestLoader
-from robo_advisor.api.services import NotFoundError
+from robo_advisor.api.services import NotFoundError, Services
 from robo_advisor.backtest.comparison import ComparisonPolicy, compare_baselines, save_comparison
 from robo_advisor.backtest.comparison import main as compare_cli
 from robo_advisor.backtest.reporting import SEEDS, aggregate_results, save_report
@@ -240,6 +242,7 @@ def test_pinned_cli_report_and_api_preview_contract(evidence, tmp_path):
     )
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["kind"] == "synthetic" and manifest["training_approved"] is False
+    assert manifest["official_performance_decision"] == "pending_protocol_and_evidence"
     assert {"drawdown.png", "cumulative_return.png", "allocation.png"} <= manifest[
         "output_sha256"
     ].keys()
@@ -251,6 +254,19 @@ def test_pinned_cli_report_and_api_preview_contract(evidence, tmp_path):
     )
     result = loader.get("ppo", "synthetic_W1_W2")
     assert len(result["metrics"]) == 12
+    with TestClient(create_app(Services(backtests=loader)), raise_server_exceptions=False) as api:
+        response = api.get("/backtest?strategy=benchmark&window=synthetic_W1_W2")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["strategy"] == "benchmark"
+    assert body["window"] == "synthetic_W1_W2"
+    benchmark_metrics = body["metrics"]
+    assert len(benchmark_metrics) == 12
+    assert benchmark_metrics["cumulative_return"] == pytest.approx(
+        loader.get("benchmark", "synthetic_W1_W2")["metrics"]["cumulative_return"]
+    )
+    for undefined in ("alpha", "beta", "information_ratio"):
+        assert benchmark_metrics[undefined] is None
     with pytest.raises(NotFoundError):
         loader.get("ppo", "W1_W2")
     assert json.loads((preview / "run_manifest.json").read_text(encoding="utf-8"))["status"] == (
