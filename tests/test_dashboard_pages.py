@@ -15,7 +15,7 @@ from dashboard.api_client import APIError, ResearchReply
 from dashboard import ui
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = [ROOT / "dashboard/app.py", *sorted((ROOT / "dashboard/pages").glob("*.py"))]
+PAGES = [ROOT / "dashboard/app.py", *sorted((ROOT / "dashboard/views").glob("*.py"))]
 STAMP = "2025-01-01T00:00:00Z"
 POINTS = [{"timestamp": STAMP, "value": 0.1, "series": "DRL"}]
 RESULT = {
@@ -208,13 +208,13 @@ def test_unavailable_and_empty_states_are_safe(path, state, client):
 @pytest.mark.parametrize("filename", ["3_shap.py", "5_anova.py"])
 def test_saved_png_rendering(filename, client):
     client.plots = True
-    app = AppTest.from_file(str(ROOT / "dashboard/pages" / filename), default_timeout=15).run()
+    app = AppTest.from_file(str(ROOT / "dashboard/views" / filename), default_timeout=15).run()
     assert not app.exception
     assert len(app.get("image")) == 2
 
 
 def submit_research():
-    app = AppTest.from_file(str(ROOT / "dashboard/pages/4_research.py"), default_timeout=15).run()
+    app = AppTest.from_file(str(ROOT / "dashboard/views/4_research.py"), default_timeout=15).run()
     app.text_area[0].set_value("SPY 위험")
     app.text_input[0].set_value(STAMP)
     app.button[0].click().run()
@@ -256,7 +256,7 @@ def test_research_reconnect_keeps_job_without_resubmit(client):
 
 @pytest.mark.parametrize("stamp", ["2025-01-01", "nonsense"])
 def test_research_rejects_naive_or_invalid_cutoff(stamp, client):
-    app = AppTest.from_file(str(ROOT / "dashboard/pages/4_research.py")).run()
+    app = AppTest.from_file(str(ROOT / "dashboard/views/4_research.py")).run()
     app.text_area[0].set_value("SPY 위험")
     app.text_input[0].set_value(stamp)
     app.button[0].click().run()
@@ -277,7 +277,7 @@ class EmptyClient:
         return {'section': name, 'as_of': '2025-01-01T00:00:00Z',
                 'artifact_version': 'a'*64, 'data': {}, 'plots': []}
 ui.get_client = EmptyClient
-for path in [Path('dashboard/app.py'), *Path('dashboard/pages').glob('*.py')]:
+for path in [Path('dashboard/app.py'), *Path('dashboard/views').glob('*.py')]:
     app = AppTest.from_file(str(path), default_timeout=15).run()
     assert not app.exception, str(app.exception)
 for name in sys.modules:
@@ -287,3 +287,13 @@ for name in sys.modules:
         [sys.executable, "-c", script], cwd=ROOT, text=True, capture_output=True, timeout=60
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_formatters_and_drawdown_limit_follow_stored_sign():
+    from dashboard import charts
+
+    assert ui.fmt_time("2025-01-01T00:00:00Z") == "2025-01-01 09:00 KST"
+    assert ui.fmt_pct(None) == "—" and ui.fmt_metric("sharpe", 1.234) == "1.23"
+    frame = charts.series_frame([{"timestamp": STAMP, "value": -0.1, "series": "DRL"}])
+    figure = charts.drawdown_chart(frame, 0.15)
+    assert figure.layout.shapes[0].y0 == -0.15

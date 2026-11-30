@@ -18,6 +18,7 @@ RUN grep -v '^--' /tmp/requirements.txt > /tmp/constraints.txt \
     && useradd --create-home --uid 10001 app
 
 COPY dashboard ./dashboard
+COPY .streamlit ./.streamlit
 
 USER app
 EXPOSE 8501
