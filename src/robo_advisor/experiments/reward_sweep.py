@@ -36,6 +36,7 @@ from robo_advisor.rl.training import (
     resolve_device,
     run_training,
 )
+from robo_advisor.rl.training_gate import approval_binding, authorize_training_input
 
 LAMBDA_GRID = [0.5, 1.0, 2.0, 3.0, 5.0]
 METRICS = Literal[
@@ -98,6 +99,7 @@ class SelectionRule(StrictModel):
 
 class SweepConfig(StrictModel):
     base_training_config: Path
+    preflight_specs: dict[str, Path] = Field(default_factory=dict)
     sweep_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,59}$")
     stage1: StageOne
     stage2: StageTwo
@@ -116,6 +118,7 @@ class StageOneSelection(StrictModel):
     sweep_id: str
     base_config_sha256: str
     sweep_config_sha256: str
+    preflight_specs_sha256: str
     data_cutoff: dict
     training_data_sha256: str
     smoke: bool
@@ -131,6 +134,9 @@ def load_sweep_config(path: str | Path) -> SweepConfig:
     with path.open(encoding="utf-8") as stream:
         config = SweepConfig.model_validate(yaml.safe_load(stream))
     config.base_training_config = (path.parent / config.base_training_config).resolve()
+    config.preflight_specs = {
+        run_id: (path.parent / spec).resolve() for run_id, spec in config.preflight_specs.items()
+    }
     if config.selection.benchmark_path is not None:
         config.selection.benchmark_path = (path.parent / config.selection.benchmark_path).resolve()
     return config
@@ -293,6 +299,12 @@ def _context(config, smoke):
         "sweep_id": config.sweep_id,
         "base_config_sha256": _sha(base.model_dump(mode="json")),
         "sweep_config_sha256": _sha(config.model_dump(mode="json")),
+        "preflight_specs_sha256": _sha(
+            {
+                run_id: hashlib.sha256(path.read_bytes()).hexdigest()
+                for run_id, path in config.preflight_specs.items()
+            }
+        ),
         "data_cutoff": base.data.model_dump(mode="json"),
         "training_data_sha256": _sha(
             {
@@ -314,7 +326,19 @@ def _context(config, smoke):
     return base, dataset, benchmark, binding
 
 
-def _execute_job(config, run_id, smoke, resume):
+def _job_evidence(config, run_id, smoke, preflight_spec):
+    gate, _ = authorize_training_input(config, smoke=smoke, preflight_spec=preflight_spec)
+    return {
+        "preflight_spec_sha256": (
+            None
+            if preflight_spec is None
+            else hashlib.sha256(preflight_spec.read_bytes()).hexdigest()
+        ),
+        "input_gate": gate,
+    }
+
+
+def _execute_job(config, run_id, smoke, resume, preflight_spec, evidence):
     settings = get_settings()
     artifact_dir = settings.artifacts_dir.expanduser().resolve() / "training" / run_id
     manifest_path = artifact_dir / "manifest.json"
@@ -329,11 +353,28 @@ def _execute_job(config, run_id, smoke, resume):
             or manifest.get("smoke") != smoke
             or manifest.get("requested_device") != config.device
             or manifest.get("config") != expected
+            or manifest.get("preflight_spec_sha256") != evidence["preflight_spec_sha256"]
+            or approval_binding(manifest.get("input_gate")) != evidence["input_gate"]
+            or manifest.get("data_file_sha256") != evidence["input_gate"]["file_sha256"]
+            or manifest.get("training_approved") is not False
             or not final_path.is_file()
         ):
             raise ValueError(f"cannot resume incomplete or incompatible run: {run_id}")
         return PPO.load(final_path, device=expected["device"])
-    return run_training(config, run_id=run_id, smoke=smoke).model
+    return run_training(config, run_id=run_id, smoke=smoke, preflight_spec=preflight_spec).model
+
+
+def _approve_jobs(jobs, config, smoke):
+    unknown = set(config.preflight_specs) - {run_id for run_id, _ in jobs}
+    # Stage 1 config may also hold stage 2 specs, and vice versa.
+    if any(
+        not re.fullmatch(rf"{re.escape(config.sweep_id)}-s[12]-.+", run_id) for run_id in unknown
+    ):
+        raise ValueError(f"preflight specs contain unknown run_ids: {sorted(unknown)}")
+    return {
+        run_id: _job_evidence(job, run_id, smoke, config.preflight_specs.get(run_id))
+        for run_id, job in jobs
+    }
 
 
 def _manifest(directory, binding, stage, jobs, resume, selection_sha=None):
@@ -387,6 +428,7 @@ def run_stage1(config: SweepConfig, *, smoke=False, resume=False) -> Path:
         )
         for penalty in config.stage1.lambdas
     ]
+    evidence = _approve_jobs(jobs, config, smoke)
     artifact_root = get_settings().artifacts_dir.expanduser().resolve()
     directory = artifact_root / "experiments" / config.sweep_id
     selection_path = directory / "stage1_selection.json"
@@ -394,7 +436,9 @@ def run_stage1(config: SweepConfig, *, smoke=False, resume=False) -> Path:
     try:
         records = []
         for (run_id, job), penalty in zip(jobs, config.stage1.lambdas):
-            model = _execute_job(job, run_id, smoke, resume)
+            model = _execute_job(
+                job, run_id, smoke, resume, config.preflight_specs.get(run_id), evidence[run_id]
+            )
             score, metrics, evaluation = evaluate_selection(
                 model, dataset, job, config.selection, benchmark
             )
@@ -457,12 +501,15 @@ def run_stage2(
         for variant, penalty in groups
         for seed in config.stage2.seeds
     ]
+    evidence = _approve_jobs(jobs, config, smoke)
     artifact_root = get_settings().artifacts_dir.expanduser().resolve()
     directory = artifact_root / "experiments" / config.sweep_id
     path, manifest = _manifest(directory, binding, 2, jobs, resume, selection_sha=_sha(document))
     try:
         for run_id, job in jobs:
-            _execute_job(job, run_id, smoke, resume)
+            _execute_job(
+                job, run_id, smoke, resume, config.preflight_specs.get(run_id), evidence[run_id]
+            )
     except BaseException as error:
         _finish(path, manifest, 2, error)
         raise
