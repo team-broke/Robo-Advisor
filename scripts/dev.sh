@@ -78,7 +78,7 @@ start_web() {
   say "웹   → http://localhost:$WEB_PORT  (데이터: $data_mode)"
   (
     cd "$ROOT/web"
-    exec env NEXT_TELEMETRY_DISABLED=1 API_BASE_URL="http://127.0.0.1:$API_PORT" \
+    exec env NEXT_TELEMETRY_DISABLED=1 NEXT_DIST_DIR=.next-dev API_BASE_URL="http://127.0.0.1:$API_PORT" \
       NEXT_PUBLIC_DATA_MODE="$data_mode" npx next dev --port "$WEB_PORT"
   ) &
   PIDS+=("$!")
