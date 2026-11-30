@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# 로컬에서 웹 화면을 보며 고치기 위한 실행 스크립트.
+#
+#   ./scripts/dev.sh demo   웹(next dev)만 실행. 화면은 데모 데이터로 그린다.
+#   ./scripts/dev.sh api    API(uvicorn --reload, SQLite) + 웹(next dev). 계정·데이터를 실제 API로 조회한다.
+#
+# - 루트 .env가 섞이지 않게 API는 artifacts/dev에서 실행하고 필요한 API_* 값만 넘긴다.
+# - 계정 DB는 artifacts/dev/accounts.db에 남아 재시작해도 유지된다(artifacts/는 Git 제외).
+# - 합성 산출물(모델·SHAP·백테스트·대시보드)은 #61 통합 후 `fixtures` 모드로 추가한다.
+#   그 전까지 api 모드에서 계정 외 서비스는 503(not_configured)이고 화면은 '준비 중'을 보여준다.
+# - Ctrl-C 한 번이면 띄운 프로세스를 모두 정리한다.
+set -euo pipefail
+
+MODE="${1:-demo}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DEV_DIR="$ROOT/artifacts/dev"
+API_PORT="${API_PORT:-8000}"
+WEB_PORT="${WEB_PORT:-3000}"
+PYTHON="${PYTHON:-$ROOT/.venv/bin/python}"
+PIDS=()
+
+say() { printf '\033[2m[dev]\033[0m %s\n' "$*"; }
+die() { printf '\033[31m[dev]\033[0m %s\n' "$*" >&2; exit 1; }
+
+cleanup() {
+  trap - EXIT INT TERM
+  if ((${#PIDS[@]})); then
+    say "정리 중…"
+    for pid in "${PIDS[@]}"; do
+      pkill -TERM -P "$pid" 2>/dev/null || true
+      kill -TERM "$pid" 2>/dev/null || true
+    done
+    wait 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT INT TERM
+
+port_free() {
+  ! lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+}
+
+ensure_web_deps() {
+  if [[ ! -d "$ROOT/web/node_modules" ]]; then
+    say "web 의존성 설치(npm ci)"
+    (cd "$ROOT/web" && npm ci)
+  fi
+}
+
+start_api() {
+  [[ -x "$PYTHON" ]] || die "Python 가상환경이 없어요: $PYTHON (README의 설치 단계를 먼저 실행하세요)"
+  port_free "$API_PORT" || die "포트 $API_PORT 이 이미 사용 중이에요. API_PORT=8001 처럼 바꿔 실행하세요."
+  mkdir -p "$DEV_DIR"
+  say "API  → http://127.0.0.1:$API_PORT  (계정 DB: artifacts/dev/accounts.db)"
+  (
+    cd "$DEV_DIR"
+    exec env -i PATH="$PATH" HOME="$HOME" LANG="${LANG:-en_US.UTF-8}" \
+      API_DATABASE_URL="sqlite:///$DEV_DIR/accounts.db" \
+      "$PYTHON" -m uvicorn robo_advisor.api.app:app \
+      --host 127.0.0.1 --port "$API_PORT" --reload --reload-dir "$ROOT/src" --log-level warning
+  ) &
+  PIDS+=("$!")
+
+  for _ in $(seq 1 120); do
+    if curl -fsS "http://127.0.0.1:$API_PORT/health" >/dev/null 2>&1; then
+      say "API 서비스 상태: $(curl -fsS "http://127.0.0.1:$API_PORT/health" | "$PYTHON" -c \
+        'import json,sys; s=json.load(sys.stdin)["services"]; print(", ".join(f"{k}={'"'"'on'"'"' if v else '"'"'off'"'"'}" for k,v in s.items()))')"
+      return
+    fi
+    sleep 0.5
+  done
+  die "API가 60초 안에 뜨지 않았어요."
+}
+
+start_web() {
+  local data_mode="$1"
+  port_free "$WEB_PORT" || die "포트 $WEB_PORT 이 이미 사용 중이에요. WEB_PORT=3001 처럼 바꿔 실행하세요."
+  ensure_web_deps
+  say "웹   → http://localhost:$WEB_PORT  (데이터: $data_mode)"
+  (
+    cd "$ROOT/web"
+    exec env NEXT_TELEMETRY_DISABLED=1 API_BASE_URL="http://127.0.0.1:$API_PORT" \
+      NEXT_PUBLIC_DATA_MODE="$data_mode" npx next dev --port "$WEB_PORT"
+  ) &
+  PIDS+=("$!")
+}
+
+case "$MODE" in
+  demo)
+    start_web demo
+    ;;
+  api)
+    start_api
+    start_web api
+    ;;
+  *)
+    die "사용법: ./scripts/dev.sh [demo|api]"
+    ;;
+esac
+
+say "브라우저에서 http://localhost:$WEB_PORT 을 열어 두세요. 코드를 고치면 바로 반영돼요. 종료: Ctrl-C"
+# 둘 중 하나라도 끝나면 나머지도 정리한다(macOS 기본 bash 3.2에는 wait -n이 없다).
+while :; do
+  for pid in "${PIDS[@]}"; do
+    kill -0 "$pid" 2>/dev/null || exit 0
+  done
+  sleep 1
+done
