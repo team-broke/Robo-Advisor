@@ -17,6 +17,10 @@ services:
       API_BACKTEST_SUMMARY_SHA256: ${API_BACKTEST_SUMMARY_SHA256:-}
       API_RESEARCH_MANIFEST: ${API_RESEARCH_MANIFEST:-}
       API_RESEARCH_MANIFEST_SHA256: ${API_RESEARCH_MANIFEST_SHA256:-}
+      API_DASHBOARD_MANIFEST: ${API_DASHBOARD_MANIFEST:-}
+      API_DASHBOARD_MANIFEST_SHA256: ${API_DASHBOARD_MANIFEST_SHA256:-}
+      # 계정 DB. 기본은 state 볼륨의 SQLite이며 배포에서는 PostgreSQL URL로 바꾼다.
+      API_DATABASE_URL: ${API_DATABASE_URL:-sqlite:////app/state/accounts.db}
       LLM_PROVIDER: ${LLM_PROVIDER:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
@@ -24,6 +28,7 @@ services:
       - ./artifacts:/app/artifacts:ro
       - ./models:/app/models:ro
       - ./data:/app/data:ro
+      - state:/app/state
     ports:
       - "${API_PORT:-8000}:8000"
     networks: [robo]
@@ -45,3 +50,6 @@ services:
 
 networks:
   robo: {}
+
+volumes:
+  state: {}

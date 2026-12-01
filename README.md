@@ -1,5 +1,7 @@
 # 통합 자율 로보어드바이저
 
+[배포된 대시보드 열기](https://robo-advisor-production.up.railway.app/)
+
 강화학습 기반 동적 자산배분 엔진과 LLM 에이전틱 투자 리서치를 결합한 설명 가능한 포트폴리오 관리 시스템.
 
 리서치 에이전트가 탐지한 위험 이벤트를 리스크 태그로 변환해 강화학습 환경의 관측 공간과 Safe-Guard 모니터링에 반영하여,
@@ -37,6 +39,10 @@ docker compose up --build
 사전 계산 산출물의 경로(컨테이너 기준)와 신뢰 해시는 `.env`의 `API_*` 변수로 지정하고,
 지정하지 않은 서비스는 `/health`에서 사유와 함께 미로드로 표시된다. 대시보드 컨테이너는
 `robo_advisor` 패키지 없이 `API_BASE_URL`(`http://api:8000`)로만 API에 접근한다.
+
+대시보드는 이메일 회원가입·로그인 뒤에 열린다. 계정 구성은 [docs/accounts.md](docs/accounts.md)를 따른다.
+
+Railway 배포는 [docs/railway-deploy.md](docs/railway-deploy.md)를 따른다.
 
 WSL Ubuntu의 NVIDIA GPU 학습 PC에서는 Python 3.10 venv를 활성화한 뒤
 `bash scripts/install_cuda_torch.sh`를 실행한다. 먼저 `requirements.txt`를 설치하고,

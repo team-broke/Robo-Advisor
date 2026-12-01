@@ -35,6 +35,16 @@ class APIError(RuntimeError):
             "validation_error": "입력값과 평가 시각 형식을 확인하세요.",
             "poll_timeout": "작업이 아직 진행 중입니다. 같은 job ID로 다시 조회할 수 있습니다.",
             "internal_error": "API 내부 오류가 발생했습니다. 추적 ID로 서버 로그를 확인하세요.",
+            "unauthorized": "로그인이 만료됐어요. 다시 로그인해 주세요.",
+            "invalid_credentials": "이메일 또는 비밀번호가 올바르지 않아요.",
+            "wrong_password": "현재 비밀번호가 올바르지 않아요.",
+            "email_taken": "이미 가입된 이메일이에요. 로그인해 주세요.",
+            "locked": "로그인 시도가 너무 많아요. 15분 뒤에 다시 시도해 주세요.",
+            "invalid_email": "이메일 형식을 확인해 주세요.",
+            "weak_password": "비밀번호는 영문과 숫자를 포함해 8자 이상이어야 해요.",
+            "invalid_name": "이름은 1~50자로 입력해 주세요.",
+            "terms_required": "서비스 이용 동의가 필요해요.",
+            "invalid_profile": "모든 질문에 답해 주세요.",
         }.get(self.code, "API 응답을 처리할 수 없습니다. 서버 상태를 확인하세요.")
 
 
@@ -48,7 +58,7 @@ class ResearchReply:
 class APIClient:
     """API_BASE_URL·타임아웃·상관 ID를 공유한다. 주입한 httpx client는 닫지 않는다."""
 
-    def __init__(self, base_url=None, *, timeout=5.0, correlation_id=None, client=None):
+    def __init__(self, base_url=None, *, timeout=5.0, correlation_id=None, client=None, token=None):
         self.base_url = str(
             base_url or os.environ.get("API_BASE_URL", "http://127.0.0.1:8000")
         ).rstrip("/")
@@ -75,8 +85,15 @@ class APIClient:
             if isinstance(correlation_id, str) and _CORRELATION.fullmatch(correlation_id)
             else str(uuid4())
         )
+        self.token = token if isinstance(token, str) and token else None
         self._client = client or httpx.Client(trust_env=False)
         self._owns_client = client is None
+
+    def _headers(self):
+        headers = {"X-Correlation-ID": self.correlation_id}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        return headers
 
     def _request(self, method, path, **kwargs):
         try:
@@ -84,7 +101,7 @@ class APIClient:
                 method,
                 self.base_url + path,
                 timeout=self.timeout,
-                headers={"X-Correlation-ID": self.correlation_id},
+                headers=self._headers(),
                 follow_redirects=False,
                 **kwargs,
             )
@@ -126,6 +143,61 @@ class APIClient:
             return response.status_code, data
         except (ValueError, TypeError):
             raise APIError("protocol_error", "Expected JSON object", self.correlation_id) from None
+
+    def _json_list(self, method, path, **kwargs):
+        response = self._request(method, path, **kwargs)
+        try:
+            data = response.json()
+            if not isinstance(data, list):
+                raise ValueError
+            return data
+        except (ValueError, TypeError):
+            raise APIError("protocol_error", "Expected JSON list", self.correlation_id) from None
+
+    # ---------------------------------------------------------------- 계정
+
+    def signup(self, email, password, name, accepted_terms):
+        body = {"email": email, "password": password, "name": name}
+        return self._json("POST", "/auth/signup", json={**body, "accepted_terms": accepted_terms})[
+            1
+        ]
+
+    def login(self, email, password):
+        return self._json("POST", "/auth/login", json={"email": email, "password": password})[1]
+
+    def logout(self):
+        self._request("POST", "/auth/logout")
+
+    def me(self):
+        return self._json("GET", "/me")[1]
+
+    def update_name(self, name):
+        return self._json("PATCH", "/me", json={"name": name})[1]
+
+    def change_password(self, current_password, new_password):
+        body = {"current_password": current_password, "new_password": new_password}
+        self._request("PUT", "/me/password", json=body)
+
+    def delete_account(self, password):
+        self._request("DELETE", "/me", json={"password": password})
+
+    def profile_questions(self):
+        return self._json_list("GET", "/profile/questions")
+
+    def save_profile(self, answers):
+        return self._json("PUT", "/me/profile", json={"answers": answers})[1]
+
+    # ---------------------------------------------------------------- 추론·조회
+
+    def optimize(self, as_of):
+        return self._json("POST", "/optimize", json={"as_of": as_of})[1]
+
+    def explain(self, asset, as_of, top_k=10):
+        body = {"asset": asset, "as_of": as_of, "top_k": top_k}
+        return self._json("POST", "/explain", json=body)[1]
+
+    def backtest(self, strategy, window):
+        return self._json("GET", "/backtest", params={"strategy": strategy, "window": window})[1]
 
     def health(self):
         return self._json("GET", "/health")[1]

@@ -1,0 +1,27 @@
+# 대시보드 테마. 컨테이너에서는 WORKDIR(/app)의 .streamlit을 읽는다.
+# 따뜻한 아이보리 배경, 짙은 글자, 차분한 그린 포인트. 밝은 테마 하나로 고정한다.
+[client]
+toolbarMode = "viewer"
+showErrorDetails = "none"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+font = "Pretendard:https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css, sans-serif"
+headingFont = "Pretendard:https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css, sans-serif"
+headingFontWeights = [700, 700, 650, 600, 600, 600]
+baseFontSize = 15
+baseRadius = "0.875rem"
+buttonRadius = "0.75rem"
+showWidgetBorder = true
+primaryColor = "#2f7a57"
+backgroundColor = "#faf7f0"
+secondaryBackgroundColor = "#f2ede2"
+textColor = "#1e2420"
+borderColor = "#e6e0d3"
+linkColor = "#2f7a57"
+greenColor = "#2f7a57"
+redColor = "#b5533c"
+chartCategoricalColors = ["#2f7a57", "#a39e93", "#c08a3e", "#4f6d8f", "#b5533c", "#7a6aa8"]
