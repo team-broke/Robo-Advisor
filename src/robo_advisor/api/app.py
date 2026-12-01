@@ -52,6 +52,8 @@ def _require(service: Any, name: str) -> Any:
 
 
 def _finite_or_none(value: Any) -> float | None:
+    if value is None:
+        return None
     number = float(value)
     return number if math.isfinite(number) else None
 

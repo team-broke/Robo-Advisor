@@ -160,6 +160,8 @@ def _strategy_path(result, starts):
     path.index = path.index.tz_convert("UTC")
     if not path.index.equals(starts.index):
         raise ValueError("baseline evaluation dates differ")
+    allocations = result.allocations.tz_convert("UTC").add_prefix("actual__")
+    path = path.join(allocations)
     path["return_start"] = starts
     rebalances = result.rebalances.join(result.weights)
     rebalances.index = rebalances.index.tz_convert("UTC")
@@ -167,6 +169,80 @@ def _strategy_path(result, starts):
     prior_nav = path.nav.shift(fill_value=1.0)
     rebalances["cost"] = rebalances.cost_fraction * prior_nav.loc[rebalances.index]
     return path, rebalances
+
+
+def _baseline_paths(
+    asset_returns, schedule, benchmark_audit, policy, history_start, test_start, test_end, costs
+):
+    calendar = _aware(schedule)
+    lower, upper = _aware([history_start, test_end])
+    starts = _schedule_intervals(calendar, test_start, upper, policy.first_return)
+    expected_dates = calendar[(calendar >= lower) & (calendar < upper)]
+    returns = asset_returns.copy()
+    returns.index = _aware(returns.index)
+    returns = returns.loc[(returns.index >= lower) & (returns.index < upper)]
+    if not returns.index.equals(expected_dates):
+        raise ValueError("asset input has missing or off-calendar sessions; gaps cannot be rolled")
+    if starts.iloc[0] not in returns.index:
+        raise ValueError("first transition predecessor missing from asset inputs")
+    if not np.isfinite(returns.to_numpy(dtype=float)).all() or (returns < -1).any().any():
+        raise ValueError("asset returns must be finite simple returns >= -1")
+    benchmark = composite_benchmark(benchmark_audit, starts, policy, test_end=upper)
+    local = returns.tz_convert("Asia/Seoul")
+    mvo = run_mvo_backtest(
+        local,
+        start=starts.index[0],
+        end=upper,
+        lookback=policy.mvo_lookback,
+        max_weight=policy.mvo_max_weight,
+        **costs,
+    )
+    equal = run_equal_weight_backtest(local.loc[starts.index.tz_convert("Asia/Seoul")], **costs)
+    mvo_path, mvo_trades = _strategy_path(mvo, starts)
+    equal_path, equal_trades = _strategy_path(equal, starts)
+    paths = {
+        "mvo": mvo_path,
+        "equal_weight": equal_path,
+        "benchmark": pd.DataFrame(
+            {
+                "return": benchmark,
+                "nav": (1 + benchmark).cumprod() if benchmark.notna().all() else np.nan,
+                "return_start": starts,
+            }
+        ),
+    }
+    return starts, paths, {"mvo": mvo_trades, "equal_weight": equal_trades}
+
+
+def compare_baselines(
+    *,
+    returns,
+    schedule,
+    benchmark_audit,
+    policy,
+    history_start,
+    test_start,
+    test_end,
+    commission_rate,
+    slippage_rate,
+    kind,
+):
+    """Run MVO, monthly equal weight and the audited index without a checkpoint."""
+    if kind not in {"synthetic", "research_baselines"}:
+        raise ValueError("explicit baseline input kind is required")
+    if (
+        not np.isfinite([commission_rate, slippage_rate]).all()
+        or min(commission_rate, slippage_rate) < 0
+        or commission_rate + slippage_rate >= 1
+    ):
+        raise ValueError("invalid baseline trading costs")
+    costs = {"commission_rate": commission_rate, "slippage_rate": slippage_rate}
+    starts, paths, trades = _baseline_paths(
+        returns, schedule, benchmark_audit, policy, history_start, test_start, test_end, costs
+    )
+    return _finish_window(
+        paths, trades, starts, schedule, benchmark_audit, policy, costs, test_start, test_end, kind
+    )
 
 
 def compare_window(*, schedule, benchmark_audit, policy: ComparisonPolicy, **diagnostic_inputs):
@@ -178,20 +254,17 @@ def compare_window(*, schedule, benchmark_audit, policy: ComparisonPolicy, **dia
     dataset, config = args["dataset"], args["config"]
     _validate_contract(dataset, args["training_manifest"], config, periods)
     test = periods[-1]
-    starts = _schedule_intervals(schedule, test.start, test.end, policy.first_return)
-    calendar = _aware(schedule)
-    lower, upper = _aware([periods[0].start, test.end])
-    expected_dates = calendar[(calendar >= lower) & (calendar < upper)]
-    asset_returns = dataset.returns.copy()
-    asset_returns.index = _aware(asset_returns.index)
-    asset_returns = asset_returns.loc[
-        (asset_returns.index >= lower) & (asset_returns.index < upper)
-    ]
-    if not asset_returns.index.equals(expected_dates):
-        raise ValueError("asset input has missing or off-calendar sessions; gaps cannot be rolled")
-    if starts.iloc[0] not in asset_returns.index:
-        raise ValueError("first transition predecessor missing from asset inputs")
-    benchmark = composite_benchmark(benchmark_audit, starts, policy, test_end=test.end)
+    costs = {"commission_rate": config.commission_rate, "slippage_rate": config.slippage_rate}
+    starts, paths, trades = _baseline_paths(
+        dataset.returns,
+        schedule,
+        benchmark_audit,
+        policy,
+        periods[0].start,
+        test.start,
+        test.end,
+        costs,
+    )
     effective_test = DiagnosticPeriod("test", starts.index[0], test.end)
     diagnostic = diagnose_ppo(
         **{
@@ -213,30 +286,56 @@ def compare_window(*, schedule, benchmark_audit, policy: ComparisonPolicy, **dia
         trace = trace.reindex(columns=["return", "nav", "return_start", "cost", "turnover"])
     elif not trace["return_start"].equals(starts.reindex(trace.index)):
         raise ValueError("PPO transitions differ from comparison calendar")
-    costs = {"commission_rate": config.commission_rate, "slippage_rate": config.slippage_rate}
-    local = asset_returns.tz_convert("Asia/Seoul")
-    mvo = run_mvo_backtest(
-        local,
-        start=starts.index[0],
-        end=test.end,
-        lookback=policy.mvo_lookback,
-        max_weight=policy.mvo_max_weight,
-        **costs,
+    ppo_trades = trace.loc[trace.turnover.gt(0)].copy()
+    if not ppo_trades.empty:
+        ppo_trades["cost_fraction"] = ppo_trades.cost / trace.nav.shift(fill_value=1.0)
+    result = _finish_window(
+        {"ppo": trace, **paths},
+        {"ppo": ppo_trades, **trades},
+        starts,
+        schedule,
+        benchmark_audit,
+        policy,
+        costs,
+        test.start,
+        test.end,
+        diagnostic.summary["kind"],
     )
-    equal = run_equal_weight_backtest(local.loc[starts.index.tz_convert("Asia/Seoul")], **costs)
-    mvo_path, mvo_trades = _strategy_path(mvo, starts)
-    equal_path, equal_trades = _strategy_path(equal, starts)
-    paths = {"ppo": trace, "mvo": mvo_path, "equal_weight": equal_path}
-    all_strategies_complete = trace.index.equals(starts.index)
+    diagnostic.summary["training_total_timesteps"] = args["training_manifest"]["config"].get(
+        "total_timesteps"
+    )
+    result.tables["ppo_period_metrics"] = diagnostic.period_metrics
+    result.tables["ppo_allocation_summary"] = diagnostic.allocation_summary
+    result.manifest["rebalance_policy"]["ppo"] = "deterministic_each_transition"
+    result.manifest.update(
+        ppo_evaluation_mode=mode,
+        ppo=diagnostic.summary,
+        anova={"status": "not_run", "reason": "single_window_and_checkpoint"},
+    )
+    return result
+
+
+def _finish_window(
+    paths,
+    trade_tables,
+    starts,
+    schedule,
+    benchmark_audit,
+    policy,
+    costs,
+    test_start,
+    test_end,
+    kind,
+):
+    calendar = _aware(schedule)
+    benchmark = paths["benchmark"]["return"]
+    all_strategies_complete = all(
+        path["return"].dropna().index.equals(starts.index)
+        for name, path in paths.items()
+        if name != "benchmark"
+    )
     benchmark_complete = bool(benchmark.notna().all())
     comparable = all_strategies_complete and benchmark_complete
-    paths["benchmark"] = pd.DataFrame(
-        {
-            "return": benchmark,
-            "nav": (1 + benchmark).cumprod() if benchmark_complete else np.nan,
-            "return_start": starts,
-        }
-    )
     metrics, events, nav_rows = [], [], []
     coverage = pd.DataFrame({"return_start": starts})
     for name, path in paths.items():
@@ -272,18 +371,19 @@ def compare_window(*, schedule, benchmark_audit, policy: ComparisonPolicy, **dia
     coverage["all_available"] = coverage.filter(like="_observed").all(axis=1)
     statistics = pd.DataFrame(metrics)
     statistics["excess_vs_equal_weight"] = np.nan
-    if all_strategies_complete:
+    if "ppo" in paths and all_strategies_complete:
         perfect = statistics.set_index("strategy")["cumulative_return"]
         statistics.loc[statistics.strategy.eq("ppo"), "excess_vs_equal_weight"] = (
             perfect["ppo"] - perfect["equal_weight"]
         )
-    ppo_trades = trace.loc[trace.turnover.gt(0)].copy()
-    if not ppo_trades.empty:
-        ppo_trades["cost_fraction"] = ppo_trades.cost / trace.nav.shift(fill_value=1.0)
-    trade_tables = {"ppo": ppo_trades, "mvo": mvo_trades, "equal_weight": equal_trades}
     tables = {
         "daily_returns": pd.concat(
-            [path[["return_start", "return"]].assign(strategy=name) for name, path in paths.items()]
+            [
+                path[["return_start", "return", *path.filter(regex="^actual__").columns]].assign(
+                    strategy=name
+                )
+                for name, path in paths.items()
+            ]
         )
         .rename_axis("return_end")
         .reset_index(),
@@ -296,8 +396,6 @@ def compare_window(*, schedule, benchmark_audit, policy: ComparisonPolicy, **dia
         .reset_index(),
         "safeguard_events": pd.DataFrame(events),
         "evaluation_coverage": coverage.rename_axis("return_end").reset_index(),
-        "ppo_period_metrics": diagnostic.period_metrics,
-        "ppo_allocation_summary": diagnostic.allocation_summary,
     }
     audit_metadata = dict(benchmark_audit or {})
     if benchmark_audit:
@@ -307,19 +405,17 @@ def compare_window(*, schedule, benchmark_audit, policy: ComparisonPolicy, **dia
         audit_metadata["training_approved"] = False
     manifest = {
         "schema_version": 1,
-        "kind": diagnostic.summary["kind"],
+        "kind": kind,
         "status": "unverified",
         "training_approved": False,
         "policy_status": "candidate",
         "performance_decision": "pending_protocol_and_evidence",
         "comparison_policy": asdict(policy),
         "rebalance_policy": {
-            "ppo": "deterministic_each_transition",
             "mvo": "first_transition_and_first_session_of_seoul_month",
             "equal_weight": "first_transition_and_first_session_of_seoul_month",
             "benchmark": "daily_50_50",
         },
-        "ppo_evaluation_mode": mode,
         "comparable": comparable,
         "strategy_comparison_complete": all_strategies_complete,
         "benchmark_calculation": "complete" if benchmark_complete else "incomplete",
@@ -329,13 +425,11 @@ def compare_window(*, schedule, benchmark_audit, policy: ComparisonPolicy, **dia
         "initial_nav": 1.0,
         "initial_cash_weight": 1.0,
         "currency": "KRW",
-        "requested_test": {"start": _aware([test.start])[0], "end": _aware([test.end])[0]},
+        "requested_test": {"start": _aware([test_start])[0], "end": _aware([test_end])[0]},
         "first_return_start": starts.iloc[0],
         "first_return_end": starts.index[0],
         "last_return_end": starts.index[-1],
         "evaluation_schedule_sha256": hashlib.sha256(calendar.asi8.tobytes()).hexdigest(),
-        "ppo": diagnostic.summary,
-        "anova": {"status": "not_run", "reason": "single_window_and_checkpoint"},
     }
     return ComparisonResult(manifest, tables)
 
@@ -435,7 +529,7 @@ def save_comparison(result, output):
     report.write_text(
         "# 통합 비교 백테스트\n\n"
         f"- 자료 유형: {metadata['kind']}\n"
-        f"- 4개 경로 비교 가능: {metadata['comparable']}\n"
+        f"- 비교 가능: {metadata['comparable']}\n"
         "- 후보 정책. 성능 판정 보류. 원천 상태 unverified, training_approved=false.\n"
         "- 거래 경로를 유지하며 빠진 벤치마크 구간을 보간하지 않는다.\n",
         encoding="utf-8",
@@ -475,16 +569,36 @@ def main(argv=None):
         if benchmark_spec
         else None
     )
-    diagnostic_bytes = read_pinned(cli.root, spec["diagnostic"])
-    with prepare_diagnostic_inputs(diagnostic_bytes, root=cli.root) as arguments:
-        result = compare_window(
+    policy = ComparisonPolicy(**spec["policy"])
+    if ("diagnostic" in spec) == ("baseline" in spec):
+        raise ValueError("provide exactly one of diagnostic or baseline")
+    if "baseline" in spec:
+        baseline = dict(spec["baseline"])
+        if baseline.pop("currency") != "KRW" or baseline.pop("return_type") != policy.return_type:
+            raise ValueError("baseline inputs must match the KRW and price basis of the policy")
+        descriptor = baseline.pop("returns")
+        returns = pd.read_parquet(io.BytesIO(read_pinned(cli.root, descriptor)))
+        result = compare_baselines(
+            returns=returns,
             schedule=schedule.evaluation_at,
             benchmark_audit=audit,
-            policy=ComparisonPolicy(**spec["policy"]),
-            **arguments,
+            policy=policy,
+            **baseline,
         )
+        result.manifest["asset_returns_sha256"] = descriptor["sha256"]
+    else:
+        diagnostic_bytes = read_pinned(cli.root, spec["diagnostic"])
+        with prepare_diagnostic_inputs(diagnostic_bytes, root=cli.root) as arguments:
+            result = compare_window(
+                schedule=schedule.evaluation_at,
+                benchmark_audit=audit,
+                policy=policy,
+                **arguments,
+            )
     result.manifest["file_inputs"] = {
-        name: spec.get(name) for name in ("schedule", "benchmark", "diagnostic")
+        name: spec[name]
+        for name in ("schedule", "benchmark", "diagnostic", "baseline")
+        if name in spec
     }
     result.manifest["comparison_spec_sha256"] = hashlib.sha256(spec_bytes).hexdigest()
     print(save_comparison(result, cli.output))
