@@ -49,7 +49,18 @@ const ERRORS: Record<string, string> = {
 };
 
 /** 로보어드바이저 대화. 근거는 서버가 붙이고(보유 비중·엔진 제안), 여기서는 질문과 가이드 답만 보낸다. */
-export function Chat({ enabled, loggedIn, guide }: { enabled: boolean; loggedIn: boolean; guide: Record<string, string> }) {
+export function Chat({
+  enabled,
+  loggedIn,
+  guide,
+  embedded = false,
+}: {
+  enabled: boolean;
+  loggedIn: boolean;
+  guide: Record<string, string>;
+  /** 떠 있는 패널(ChatFab) 안에서 쓸 때 카드 테두리 없이 남은 높이를 채운다. */
+  embedded?: boolean;
+}) {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
@@ -95,7 +106,7 @@ export function Chat({ enabled, loggedIn, guide }: { enabled: boolean; loggedIn:
 
   if (!enabled) {
     return (
-      <section className="glass rounded-2xl p-6">
+      <section className={embedded ? "p-5" : "glass rounded-2xl p-6"}>
         <p className="text-[16px] font-medium">로보어드바이저와 대화</p>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
           {loggedIn
@@ -112,7 +123,10 @@ export function Chat({ enabled, loggedIn, guide }: { enabled: boolean; loggedIn:
   }
 
   return (
-    <section className="glass flex max-h-[min(720px,calc(100dvh-140px))] flex-col rounded-2xl" aria-label="로보어드바이저와 대화">
+    <section
+      className={embedded ? "flex min-h-0 flex-1 flex-col" : "glass flex max-h-[min(720px,calc(100dvh-140px))] flex-col rounded-2xl"}
+      aria-label="로보어드바이저와 대화"
+    >
       <div className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
         {turns.length === 0 && (
           <div>
