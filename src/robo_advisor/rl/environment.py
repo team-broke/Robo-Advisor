@@ -209,6 +209,16 @@ class PortfolioEnv(gym.Env):
             "start_index": self._cursor,
         }
 
+    def _rebalance(self, target):
+        return rebalance_step(
+            self._nav,
+            self._weights,
+            target,
+            self._returns[self._cursor + 1],
+            self._commission,
+            self._slippage,
+        )
+
     def step(self, action):
         """Return observation, reward, terminated, truncated, info."""
         if self._done:
@@ -218,14 +228,7 @@ class PortfolioEnv(gym.Env):
             raise ValueError("action must be a finite vector of A+1 logits in [-20, 20]")
         target = np.exp(logits - logits.max())
         target /= target.sum()
-        result = rebalance_step(
-            self._nav,
-            self._weights,
-            target,
-            self._returns[self._cursor + 1],
-            self._commission,
-            self._slippage,
-        )
+        result = self._rebalance(target)
         log_return = float(np.log(result.nav) - np.log(self._nav))
         safeguard = self._guard.update(result.nav)
         reward = calculate_reward(
