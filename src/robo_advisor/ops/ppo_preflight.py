@@ -14,7 +14,7 @@ import pandas as pd
 import yaml
 
 from robo_advisor.data.research_source_use import (
-    LOCAL_ACADEMIC_POLICY,
+    ACADEMIC_POLICIES,
     source_use_evidence,
     source_use_policy,
 )
@@ -175,7 +175,7 @@ def _check_execution_manifest(manifest, dataset, kind, evidence, window_id):
     audit = object_json(evidence["source_audit"])
     use_policy = source_use_policy(audit, TEAM12_ASSETS, manifest["source_lineage_sha256"])
     policy = object_json(evidence["evaluation_policy"])
-    if use_policy == LOCAL_ACADEMIC_POLICY:
+    if use_policy in ACADEMIC_POLICIES:
         age_days = policy.get("fx_max_age_days")
         if (
             type(age_days) is not int
@@ -188,7 +188,7 @@ def _check_execution_manifest(manifest, dataset, kind, evidence, window_id):
     assumed = sorted(dataset.execution.assumed_sources)
     if (
         policy.get("status")
-        not in ({"draft", "approved"} if use_policy == LOCAL_ACADEMIC_POLICY else {"approved"})
+        not in ({"draft", "approved"} if use_policy in ACADEMIC_POLICIES else {"approved"})
         or policy.get("execution_model") != ENVIRONMENT_VERSION
         or policy.get("assumed_sources") != assumed
         or (assumed and audit.get("status") == "passed")
