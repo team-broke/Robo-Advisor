@@ -1,0 +1,225 @@
+{
+  "test": {
+    "ppo": {
+      "cumulative_return": 0.1477546405402154,
+      "cagr": 0.1614712358643024,
+      "volatility": 0.1092393615405442,
+      "sharpe": 1.424895414460993,
+      "sortino": 2.1867808316925594,
+      "mdd": 0.0761509811304105,
+      "calmar": 2.120409132848581,
+      "var_95": 0.009605881360372,
+      "cvar_95": 0.0160671156641899
+    },
+    "mvo": {
+      "cumulative_return": 0.3049414972677187,
+      "cagr": 0.3352290943356482,
+      "volatility": 0.12498751392143,
+      "sharpe": 2.376581258241948,
+      "sortino": 3.6375376242716486,
+      "mdd": 0.0479018831762038,
+      "calmar": 6.998244580542498,
+      "var_95": 0.012013731810018,
+      "cvar_95": 0.0187541514718661
+    },
+    "equal_weight": {
+      "cumulative_return": 0.1723410716440192,
+      "cagr": 0.1885211365951362,
+      "volatility": 0.118257938902858,
+      "sharpe": 1.519699061840757,
+      "sortino": 2.305911987604218,
+      "mdd": 0.0834801616045307,
+      "calmar": 2.2582746963070632,
+      "var_95": 0.0111040795873651,
+      "cvar_95": 0.0172912847712333
+    }
+  },
+  "ppo_by_period": {
+    "train": {
+      "cumulative_return": 0.1471494064200895,
+      "cagr": 0.0511114216357861,
+      "volatility": 0.1154762373930436,
+      "sharpe": 0.4893130811985978,
+      "sortino": 0.7219357849387595,
+      "mdd": 0.1053537061471268,
+      "calmar": 0.4851411830202624,
+      "var_95": 0.0116043353941054,
+      "cvar_95": 0.0158027527909561
+    },
+    "validation": {
+      "cumulative_return": 0.1218594618118533,
+      "cagr": 0.1312302871442547,
+      "volatility": 0.0982987435931171,
+      "sharpe": 1.3037087803337544,
+      "sortino": 1.8950411005693903,
+      "mdd": 0.0488892674160372,
+      "calmar": 2.6842350904445533,
+      "var_95": 0.0089811823197746,
+      "cvar_95": 0.0141470037913496
+    },
+    "test": {
+      "cumulative_return": 0.1477546405402154,
+      "cagr": 0.1614712358643024,
+      "volatility": 0.1092393615405442,
+      "sharpe": 1.424895414460993,
+      "sortino": 2.1867808316925594,
+      "mdd": 0.0761509811304105,
+      "calmar": 2.120409132848581,
+      "var_95": 0.009605881360372,
+      "cvar_95": 0.0160671156641899
+    }
+  },
+  "period": {
+    "train": [
+      "2021-02-01T06:30:00Z",
+      "2023-12-28T06:30:00Z"
+    ],
+    "validation": [
+      "2024-01-02T06:30:00Z",
+      "2024-12-30T06:30:00Z"
+    ],
+    "test": [
+      "2025-01-02T06:30:00Z",
+      "2025-12-30T06:30:00Z"
+    ]
+  },
+  "weights": {
+    "mean": {
+      "SPY": 0.0827,
+      "IWM": 0.0741,
+      "EFA": 0.0668,
+      "EEM": 0.0791,
+      "IEF": 0.0763,
+      "TIP": 0.0828,
+      "LQD": 0.0895,
+      "GLD": 0.0713,
+      "DBC": 0.0749,
+      "VNQ": 0.0669,
+      "KODEX_200TR": 0.0655,
+      "KTB10Y": 0.079,
+      "CASH": 0.091
+    },
+    "min_asset_weight": 0.05332095295,
+    "max_asset_weight": 0.1153131469,
+    "mean_abs_gap_from_uniform_13": 0.007250526154987175,
+    "max_abs_gap_from_uniform_13": 0.03839006997692307,
+    "mean_abs_gap_from_equal_weight_strategy": 0.0155294382046627,
+    "classes_mean": {
+      "대체": 0.2131,
+      "주식": 0.3682,
+      "채권": 0.3277,
+      "현금": 0.091
+    }
+  },
+  "shap": {
+    "group_share_mean": {
+      "returns": 0.484,
+      "weights": 0.0299,
+      "rsi": 0.4666,
+      "macd": 0.0195,
+      "risk": 0.0
+    },
+    "top_features": [
+      {
+        "feature": "rsi_fraction__GLD",
+        "label": "금 RSI",
+        "mean_abs": 0.01357
+      },
+      {
+        "feature": "rsi_fraction__KTB10Y",
+        "label": "한국 10년 국채 RSI",
+        "mean_abs": 0.01276
+      },
+      {
+        "feature": "rsi_fraction__DBC",
+        "label": "원자재 RSI",
+        "mean_abs": 0.01215
+      },
+      {
+        "feature": "rsi_fraction__KODEX_200TR",
+        "label": "한국 대형주 RSI",
+        "mean_abs": 0.008
+      },
+      {
+        "feature": "rsi_fraction__SPY",
+        "label": "미국 대형주 RSI",
+        "mean_abs": 0.00784
+      },
+      {
+        "feature": "rsi_fraction__LQD",
+        "label": "미국 회사채 RSI",
+        "mean_abs": 0.00744
+      },
+      {
+        "feature": "rsi_fraction__EEM",
+        "label": "신흥국 주식 RSI",
+        "mean_abs": 0.00691
+      },
+      {
+        "feature": "rsi_fraction__IEF",
+        "label": "미국 중기 국채 RSI",
+        "mean_abs": 0.00657
+      },
+      {
+        "feature": "rsi_fraction__IWM",
+        "label": "미국 소형주 RSI",
+        "mean_abs": 0.0065
+      },
+      {
+        "feature": "rsi_fraction__TIP",
+        "label": "미국 물가연동채 RSI",
+        "mean_abs": 0.00569
+      },
+      {
+        "feature": "rsi_fraction__EFA",
+        "label": "선진국 주식 RSI",
+        "mean_abs": 0.00476
+      },
+      {
+        "feature": "rsi_fraction__VNQ",
+        "label": "미국 리츠 RSI",
+        "mean_abs": 0.00446
+      }
+    ],
+    "top_feature_by_output": {
+      "SPY": "금 RSI",
+      "IWM": "미국 대형주 RSI",
+      "EFA": "한국 10년 국채 RSI",
+      "EEM": "금 RSI",
+      "IEF": "미국 회사채 RSI",
+      "TIP": "미국 중기 국채 RSI",
+      "LQD": "금 RSI",
+      "GLD": "원자재 RSI",
+      "DBC": "원자재 RSI",
+      "VNQ": "한국 대형주 RSI",
+      "KODEX_200TR": "원자재 RSI",
+      "KTB10Y": "금 RSI",
+      "CASH": "신흥국 주식 RSI"
+    },
+    "base_values": {
+      "SPY": 0.0765,
+      "IWM": -0.0394,
+      "EFA": -0.1129,
+      "EEM": 0.0083,
+      "IEF": 0.0026,
+      "TIP": 0.085,
+      "LQD": 0.1443,
+      "GLD": -0.0822,
+      "DBC": -0.0165,
+      "VNQ": -0.1255,
+      "KODEX_200TR": -0.1574,
+      "KTB10Y": 0.0233,
+      "CASH": 0.1685
+    },
+    "max_additivity_error": 1.1920928955078125e-07,
+    "method": {
+      "method": "KernelSHAP",
+      "target": "raw_gaussian_policy_mean",
+      "background_rows": 64,
+      "background_strata": "train_uniform",
+      "nsamples": 1000,
+      "seed": 0
+    },
+    "rows": 233
+  }
+}
