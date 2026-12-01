@@ -174,7 +174,7 @@ export function Home({
             <Expandable
               id="portfolio"
               onOpen={detail.show}
-              hidden={detail.open === "portfolio"}
+              hidden={detail.open === "portfolio"} returning={detail.returning === "portfolio"} onSettled={detail.settled}
             >
               <PortfolioCard
                 title={
@@ -230,7 +230,7 @@ export function Home({
               <Expandable
                 id="allocation"
                 onOpen={detail.show}
-                hidden={detail.open === "allocation"}
+                hidden={detail.open === "allocation"} returning={detail.returning === "allocation"} onSettled={detail.settled}
               >
                 <AllocationCard
                   proposal={data.proposal}
@@ -242,7 +242,7 @@ export function Home({
               <Expandable
                 id="trend"
                 onOpen={detail.show}
-                hidden={detail.open === "trend"}
+                hidden={detail.open === "trend"} returning={detail.returning === "trend"} onSettled={detail.settled}
               >
                 <TrendCard
                   points={data.cumulative}
@@ -252,7 +252,7 @@ export function Home({
               <Expandable
                 id="compare"
                 onOpen={detail.show}
-                hidden={detail.open === "compare"}
+                hidden={detail.open === "compare"} returning={detail.returning === "compare"} onSettled={detail.settled}
               >
                 <CompareCard
                   current={data.current}
@@ -263,7 +263,7 @@ export function Home({
               <Expandable
                 id="digest"
                 onOpen={detail.show}
-                hidden={detail.open === "digest"}
+                hidden={detail.open === "digest"} returning={detail.returning === "digest"} onSettled={detail.settled}
               >
                 <DigestCard
                   rows={rows}
@@ -284,14 +284,14 @@ export function Home({
               <Expandable
                 id="strategy"
                 onOpen={detail.show}
-                hidden={detail.open === "strategy"}
+                hidden={detail.open === "strategy"} returning={detail.returning === "strategy"} onSettled={detail.settled}
               >
                 <StrategyCard strategies={data.strategies} tag={demoTag} />
               </Expandable>
               <Expandable
                 id="signals"
                 onOpen={detail.show}
-                hidden={detail.open === "signals"}
+                hidden={detail.open === "signals"} returning={detail.returning === "signals"} onSettled={detail.settled}
               >
                 <SignalsCard
                   signals={data.signals}
@@ -302,7 +302,7 @@ export function Home({
               <Expandable
                 id="risk"
                 onOpen={detail.show}
-                hidden={detail.open === "risk"}
+                hidden={detail.open === "risk"} returning={detail.returning === "risk"} onSettled={detail.settled}
               >
                 <RiskCard risk={data.risk} tag={demoTag} />
               </Expandable>
@@ -310,7 +310,7 @@ export function Home({
                 <Expandable
                   id="anova"
                   onOpen={detail.show}
-                  hidden={detail.open === "anova"}
+                  hidden={detail.open === "anova"} returning={detail.returning === "anova"} onSettled={detail.settled}
                 >
                   <AnovaCard anova={data.anova} demo={demo} />
                 </Expandable>

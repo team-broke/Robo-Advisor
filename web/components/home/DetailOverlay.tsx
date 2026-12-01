@@ -9,16 +9,26 @@ import type { Answers, Row } from "@/lib/advisor";
 import type { DashboardData } from "@/lib/dashboard";
 
 const HASH = "#detail-";
-const TRANSITION = { duration: 0.45, ease: EASE };
+// 열 때는 조금 여유 있게, 닫을 때는 빠르게 제자리로 돌아온다.
+const OPEN = { duration: 0.42, ease: EASE };
+const CLOSE = { duration: 0.3, ease: EASE };
+// 돌아오는 카드는 어두운 배경(z-60)과 다른 카드보다 위에서 움직여야 '뒤로 꺼지는' 느낌이 없다.
+const RETURNING_Z = 70;
 
 /** 카드 → 상세 전환 상태. 주소의 #detail-<id>와 맞춰 뒤로가기로 닫힌다. */
 export function useDetail() {
   const [open, setOpen] = useState<DetailId | null>(null);
+  // 닫힌 뒤 제자리로 돌아가는 중인 카드. 이동이 끝나면 비운다.
+  const [returning, setReturning] = useState<DetailId | null>(null);
 
   useEffect(() => {
     const read = () => {
       const id = window.location.hash.startsWith(HASH) ? window.location.hash.slice(HASH.length) : null;
-      setOpen(id && id in DETAIL_TITLES ? (id as DetailId) : null);
+      const next = id && id in DETAIL_TITLES ? (id as DetailId) : null;
+      setOpen((current) => {
+        if (current && current !== next) setReturning(current);
+        return next;
+      });
     };
     read();
     window.addEventListener("popstate", read);
@@ -31,9 +41,14 @@ export function useDetail() {
   }, []);
   const close = useCallback(() => {
     if (window.location.hash.startsWith(HASH)) window.history.back();
-    else setOpen(null);
+    else
+      setOpen((current) => {
+        if (current) setReturning(current);
+        return null;
+      });
   }, []);
-  return { open, show, close };
+  const settled = useCallback((id: DetailId) => setReturning((r) => (r === id ? null : r)), []);
+  return { open, returning, show, close, settled };
 }
 
 /** 누르면 상세로 커지는 카드. 카드 안의 버튼·링크는 그대로 동작한다. */
@@ -41,11 +56,16 @@ export function Expandable({
   id,
   onOpen,
   hidden,
+  returning = false,
+  onSettled,
   children,
 }: {
   id: DetailId;
   onOpen: (id: DetailId) => void;
   hidden: boolean;
+  /** 상세에서 제자리로 돌아오는 중이면 배경·다른 카드보다 위에 둔다. */
+  returning?: boolean;
+  onSettled?: (id: DetailId) => void;
   children: ReactNode;
 }) {
   const reduce = useReducedMotion();
@@ -58,7 +78,9 @@ export function Expandable({
   return (
     <motion.div
       layoutId={reduce ? undefined : `detail-${id}`}
-      transition={TRANSITION}
+      transition={CLOSE}
+      onLayoutAnimationComplete={() => onSettled?.(id)}
+      whileHover={reduce || returning ? undefined : { y: -2 }}
       data-expandable
       role="button"
       tabIndex={0}
@@ -71,8 +93,8 @@ export function Expandable({
           onOpen(id);
         }
       }}
-      style={{ visibility: hidden ? "hidden" : "visible" }}
-      className="group relative cursor-pointer rounded-2xl outline-none transition-transform duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ink [&>section]:h-full"
+      style={{ visibility: hidden ? "hidden" : "visible", zIndex: returning ? RETURNING_Z : undefined }}
+      className="group relative cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ink [&>section]:h-full"
     >
       {children}
       <span
@@ -125,15 +147,15 @@ export function DetailOverlay({
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.25 }}
+            exit={{ opacity: 0, transition: { duration: 0.18 } }}
             onClick={onClose}
           />
           <div className="pointer-events-none absolute inset-0 flex items-end justify-center sm:items-center sm:p-6">
             <motion.div
               ref={panel}
               layoutId={reduce ? undefined : `detail-${open}`}
-              transition={TRANSITION}
+              transition={OPEN}
               role="dialog"
               aria-modal="true"
               aria-label={DETAIL_TITLES[open]}
@@ -160,7 +182,7 @@ export function DetailOverlay({
                 className="overflow-y-auto px-6 py-6"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
+                exit={{ opacity: 0, transition: { duration: 0.1 } }}
                 transition={{ duration: 0.35, delay: reduce ? 0 : 0.15, ease: EASE }}
               >
                 <DetailBody id={open} data={data} rows={rows} answers={answers} demo={demo} onClose={onClose} />
