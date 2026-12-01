@@ -2,4 +2,22 @@
 # No financial dataset is permitted until the team records its exact input hashes,
 # training interval, review reference, and unresolved source limitations.
 schema_version: 1
-research_datasets: []
+research_datasets:
+  # The preflight pin is for the post-review specification. The draft cannot match it.
+  - dataset_id: team12-w2-h10-next-open-price-only-v1
+    source_use_policy: local_academic_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/pull/155
+    allowed_train_start: "2021-01-01T00:00:00+09:00"
+    allowed_train_end: "2024-12-30T15:30:00+09:00"
+    file_sha256:
+      returns.parquet: 620a24e89faee4798fd57fdb74a94bb12eda80f89c0042ca26b06c4ec7f33c64
+      rsi.parquet: 40c6678688a2ea1389fb07fc338ec3fb2dbc1e08ff8e30dc491d32574e4bafe4
+      macd.parquet: 22ab8d1bd0342d0c9f8e469b6c9d9cf3325df0bae471b553a967dd7f652aee83
+      market_execution.json: 4ce39fabf66b8e37b48fb5b6b2ddf45490b242034cbdd8b01cec14cca7a10113
+    preflight_spec_sha256: 1d4abff9e5ebe57d53dcbbc4b5260ee36f3fc976088e5a6d130116249eefe8c8
+    limitations:
+      - Noncommercial local university research only. ETF source-use permissions remain unverified.
+      - No source data redistribution or public serving. Explicit supplier restrictions still apply.
+      - Historical price and FX release times are assumed. H.10 maximum observation age is 14 calendar days.
+      - Price-only returns omit cash distributions. Historical vintages and the reference calendar remain unverified.
+      - PPO updates end before Validation begins in 2024. The execution cutoff includes Validation for checkpoint selection only.

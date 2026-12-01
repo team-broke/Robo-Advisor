@@ -1,9 +1,8 @@
 # PPO 연구 입력 게이트
 
 `run_training()`은 CLI, 직접 호출, 재학습, 실험 호출 모두에서 같은 게이트를 통과해야 한다.
-현재 `config/research_datasets.yaml`의 허용 목록은 비어 있으므로 금융 입력은 모두 차단된다.
-허용 목록은 정식 학습 승인 목록이 아니다. 통과한 실행도 `training_approved=false`이고
-성과는 연구 결과로만 다룬다.
+`config/research_datasets.yaml`은 파일 해시와 학습 범위가 검토된 연구 실행을 제한한다.
+통과한 실행도 `training_approved=false`이고 성과는 연구 결과로만 다룬다.
 
 ## 연구용 데이터 등록
 
@@ -49,6 +48,20 @@ python -m robo_advisor.rl.train --config ROOT/config.json \
 - 학습 manifest에 원천 미확인과 공개 서빙·재배포 금지 범위를 남긴다. 원천을 복사하는
   재현 패키지 생성은 차단된다. 로컬 실행 범위 준수는 팀이 통제하며, 공개 서빙은 별도의
   이용 근거와 팀 검토가 필요하다.
+
+### W2 H.10 가격수익률 명세
+
+`config/research_policies/w2-h10-next-open-price-only-v1.json`은 PR #155의 검토 초안이다.
+서울 15:30 판단, 다음 정규장 시가 모의 체결, H.10 최대 14일, 로컬 연구 범위를 함께 검토한다.
+W2의 Train은 2021~2023년, Validation은 2024년, Test는 2025년이다. 허용 목록의 종료 시각에는
+체크포인트 선택에 필요한 마지막 Validation 세션이 포함된다.
+
+검토 승인과 `develop` 병합이 확인되면 초안의 `status`를 `approved`로 바꾸고
+`approval_ref`에 PR #155 URL을 추가한 로컬 사본을 `evaluation-policy.approved.json`으로 저장한다.
+직렬화는 `ppo_preflight.json_bytes`를 사용한다. 기존 preflight 사본에서
+`evaluation_policy` 경로·해시만 바꾼 뒤 허용 목록의 전체 preflight 해시와 대조한다.
+기존 초안 해시는 일치하지 않으며 승인 기록 없이 학습을 진행하지 않는다.
+검토에 따라 정책이나 입력이 바뀌면 관련 해시를 다시 고정한다.
 
 ## 합성 테스트와 신뢰 경계
 
