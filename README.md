@@ -39,8 +39,9 @@ cp .env.example .env   # API 키 입력
 docker compose up --build
 ```
 
+- 웹: http://localhost:3000 (랜딩·로그인·홈·내 자산·내 정보·대화, [docs/web.md](docs/web.md))
 - API: http://localhost:8000 (Swagger UI: `/docs`)
-- 대시보드: http://localhost:8501
+- 대시보드(분석 화면): http://localhost:8501
 
 `artifacts/`, `models/`, `data/`는 API 컨테이너의 `/app` 아래에 읽기 전용으로 마운트된다.
 사전 계산 산출물의 경로(컨테이너 기준)와 신뢰 해시는 `.env`의 `API_*` 변수로 지정하고,
@@ -50,6 +51,9 @@ docker compose up --build
 대시보드는 이메일 회원가입·로그인 뒤에 열린다. 계정 구성은 [docs/accounts.md](docs/accounts.md)를 따른다.
 
 Railway 배포는 [docs/railway-deploy.md](docs/railway-deploy.md)를 따른다.
+
+화면을 보며 개발할 때는 Docker 없이 `./scripts/dev.sh`로 API(SQLite)와 웹을 함께 띄운다.
+자세한 내용은 [docs/web.md](docs/web.md)에 있다.
 
 WSL Ubuntu의 NVIDIA GPU 학습 PC에서는 Python 3.10 venv를 활성화한 뒤
 `bash scripts/install_cuda_torch.sh`를 실행한다. 먼저 `requirements.txt`를 설치하고,

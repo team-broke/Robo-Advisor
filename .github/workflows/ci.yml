@@ -72,3 +72,36 @@ jobs:
       # 누수 테스트는 위 단계에서 이미 실행했으므로 중복 실행하지 않는다.
       - name: pytest
         run: pytest -q -n auto -m "not leakage" --strict-markers --cov=robo_advisor --cov-report=term-missing
+
+  web:
+    name: 웹
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: 의존성 설치
+        run: npm ci --no-audit --no-fund
+
+      - name: eslint
+        run: npm run lint
+
+      - name: 타입 검사
+        run: npm run typecheck
+
+      # advisor.ts가 dashboard/advisor.py와 같은 결과를 내는지 공유 픽스처로 검사한다.
+      - name: vitest
+        run: npm test
+
+      - name: 프로덕션 빌드
+        run: npm run build

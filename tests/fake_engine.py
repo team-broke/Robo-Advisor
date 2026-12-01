@@ -1,7 +1,7 @@
-"""실제 산출물이 없을 때 흐름을 둘러보기 위한 데모 응답. 화면에는 항상 '데모'로 표시한다.
+"""화면 흐름 테스트용 가짜 엔진 응답. 제품 코드에서는 쓰지 않는다.
 
 APIClient와 같은 메서드 이름을 써서 화면 코드를 바꾸지 않고 바꿔 끼울 수 있다.
-숫자는 고정 시드로 만든 예시이며 실제 모델 결과가 아니다.
+숫자는 고정 시드로 만든 테스트 값이며 모델 결과가 아니다.
 """
 
 from __future__ import annotations
@@ -166,19 +166,18 @@ def _sections():
                     "confidence": 0.8,
                     "published_at": days[-5].isoformat(),
                     "available_at": days[-5].isoformat(),
-                    "trace_id": "demo-tag-1",
-                    "source_url": "https://example.com/demo-news",
+                    "trace_id": "fake-tag-1",
+                    "source_url": "https://example.com/fake-news",
                 }
             ],
         },
     }
 
 
-class DemoClient:
-    """읽기 전용 데모 응답. 계정·리서치처럼 실제 서버가 필요한 기능은 지원하지 않는다."""
+class FakeEngineClient:
+    """읽기 전용 가짜 응답. 계정·리서치처럼 실제 서버가 필요한 기능은 지원하지 않는다."""
 
-    demo = True
-    correlation_id = "demo"
+    correlation_id = "fake"
 
     def __init__(self):
         self._sections = _sections()
@@ -199,22 +198,22 @@ class DemoClient:
         return {
             "section": name,
             "as_of": AS_OF,
-            "model_id": "demo",
+            "model_id": "fake",
             "artifact_version": "d" * 64,
             "data": self._sections[name],
             "plots": [],
         }
 
     def plot(self, section, plot_id):
-        raise APIError("not_found", "demo has no plots", self.correlation_id, 404)
+        raise APIError("not_found", "fake engine has no plots", self.correlation_id, 404)
 
-    def optimize(self, as_of):
-        return {"model_id": "demo", "as_of": AS_OF, "weights": _weights(PROPOSED, PROPOSED_CASH)}
+    def optimize(self, as_of=None):
+        return {"model_id": "fake", "as_of": AS_OF, "weights": _weights(PROPOSED, PROPOSED_CASH)}
 
     def explain(self, asset, as_of, top_k=10):
         data = self._sections["shap"]
         return {
-            "model_id": "demo",
+            "model_id": "fake",
             "output": asset,
             "timestamp": AS_OF,
             "unit": "raw_policy_mean_logit",
@@ -240,7 +239,7 @@ class DemoClient:
         }
 
     def research(self, question, as_of):
-        raise APIError("service_unavailable", "demo", self.correlation_id, 503)
+        raise APIError("service_unavailable", "fake", self.correlation_id, 503)
 
     def research_job(self, job_id):
-        raise APIError("service_unavailable", "demo", self.correlation_id, 503)
+        raise APIError("service_unavailable", "fake", self.correlation_id, 503)

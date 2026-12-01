@@ -14,7 +14,7 @@ from uuid import uuid4
 
 import numpy as np
 import pandas as pd
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from robo_advisor.api.cache import ResearchCache, ResearchJobs
@@ -46,8 +46,14 @@ class PreloadSettings(BaseSettings):
     checkpoint_sha256: str | None = Field(default=None, pattern=_DIGEST)
     policy_manifest: Path | None = None
     policy_manifest_sha256: str | None = Field(default=None, pattern=_DIGEST)
+    # 파생 결과만 서빙하는 실행: 체크포인트·관측 대신 사전 계산한 결정 표를 읽는다.
+    policy_decisions: Path | None = None
+    policy_decisions_sha256: str | None = Field(default=None, pattern=_DIGEST)
     shap_dir: Path | None = None
     shap_manifest_sha256: str | None = Field(default=None, pattern=_DIGEST)
+    # 파생 결과 서빙: 관측 없이 SHAP 기여도·정책 평균만 담은 묶음(derived_serving --shap).
+    shap_derived: Path | None = None
+    shap_derived_sha256: str | None = Field(default=None, pattern=_DIGEST)
     backtest_dir: Path | None = None
     backtest_manifest_sha256: str | None = Field(default=None, pattern=_DIGEST)
     backtest_summary_sha256: str | None = Field(default=None, pattern=_DIGEST)
@@ -61,6 +67,11 @@ class PreloadSettings(BaseSettings):
     dashboard_manifest_sha256: str | None = Field(default=None, pattern=_DIGEST)
     # 계정 DB. sqlite:///경로 또는 Railway Postgres의 DATABASE_URL.
     database_url: str | None = Field(default=None, repr=False)
+    # 대화(POST /chat)용 LLM 게이트웨이. API_ 접두사 없이 연구용과 같은 LLM_* 변수를 읽는다.
+    llm_provider: str | None = Field(default=None, validation_alias="LLM_PROVIDER")
+    llm_model: str | None = Field(default=None, validation_alias="LLM_MODEL")
+    llm_api_key: SecretStr | None = Field(default=None, validation_alias="LLM_API_KEY", repr=False)
+    llm_base_url: str | None = Field(default=None, validation_alias="LLM_BASE_URL")
 
 
 def _manifest(path, expected):
@@ -140,6 +151,15 @@ class PolicyOptimizer:
                 raise ValueError("risk observation does not match source tag traces")
         self._lock = Lock()
 
+    def latest_as_of(self, now):
+        stamp = pd.Timestamp(now)
+        if stamp.tzinfo is None:
+            raise NotFoundError("reference time must be timezone-aware")
+        available = self.observations.index[self.observations.index <= stamp]
+        if available.empty:
+            raise NotFoundError("no preloaded observation at or before requested time")
+        return available.max().to_pydatetime()
+
     def optimize(self, as_of):
         stamp = pd.Timestamp(as_of)
         if stamp.tzinfo is None or stamp not in self.observations.index:
@@ -155,7 +175,64 @@ class PolicyOptimizer:
         )
 
 
+class DecisionTableOptimizer:
+    """학습 PC에서 미리 계산한 평가 시각별 비중만 조회한다. 모델·관측을 갖지 않는다."""
+
+    def __init__(self, table, assets, model_id):
+        index = table.index
+        if (
+            not isinstance(index, pd.DatetimeIndex)
+            or index.tz is None
+            or index.hasnans
+            or not index.is_unique
+            or not index.is_monotonic_increasing
+        ):
+            raise ValueError("decision table requires ordered unique aware timestamps")
+        if list(table.columns) != [*assets, "CASH"]:
+            raise ValueError("decision table columns differ from the declared assets")
+        self._weights = {
+            stamp: PortfolioWeights(
+                asset_weights=tuple(
+                    AssetWeight(asset=asset, weight=float(row[asset])) for asset in assets
+                ),
+                cash_weight=float(row["CASH"]),
+            )
+            for stamp, row in table.iterrows()
+        }
+        self.index, self.model_id = index, model_id
+
+    def latest_as_of(self, now):
+        stamp = pd.Timestamp(now)
+        if stamp.tzinfo is None:
+            raise NotFoundError("reference time must be timezone-aware")
+        available = self.index[self.index <= stamp]
+        if available.empty:
+            raise NotFoundError("no precomputed decision at or before requested time")
+        return available.max().to_pydatetime()
+
+    def optimize(self, as_of):
+        stamp = pd.Timestamp(as_of)
+        if stamp.tzinfo is None or stamp not in self._weights:
+            raise NotFoundError("no precomputed decision at requested timestamp")
+        return self._weights[stamp]
+
+
+def _load_decision_table(settings):
+    manifest = _manifest(settings.policy_decisions, settings.policy_decisions_sha256)
+    if manifest.get("schema_version") != 1 or manifest.get("kind") != "derived_policy_decisions":
+        raise ValueError("invalid policy decision manifest")
+    root = settings.policy_decisions.expanduser().parent
+    _, content = _payload(root, manifest["decisions"]["path"], manifest["decisions"])
+    table = pd.read_csv(io.BytesIO(content))
+    table.index = pd.DatetimeIndex(pd.to_datetime(table.pop("as_of"), utc=True))
+    return DecisionTableOptimizer(table, list(manifest["assets"]), manifest["model_id"])
+
+
 def _load_optimizer(settings):
+    if settings.policy_decisions is not None:
+        if settings.checkpoint_path is not None or settings.policy_manifest is not None:
+            raise ValueError("choose either a decision table or a checkpoint, not both")
+        return _load_decision_table(settings)
     from stable_baselines3 import PPO
     from robo_advisor.data.snapshot import read_frame
     from robo_advisor.explain.policy import ObservationLayout, PPOPolicyWrapper
@@ -185,7 +262,74 @@ def _load_optimizer(settings):
     return PolicyOptimizer(wrapper, observations, model_id, tags)
 
 
+class DerivedShapExplainer:
+    """사전 계산한 기여도만 조회한다. 관측값이 없으므로 응답의 feature value는 null이다."""
+
+    def __init__(self, values, base_values, predictions, feature_groups, model_id):
+        self._values, self._base = values, base_values
+        self._predictions, self._groups = predictions, list(feature_groups)
+        self.model_id = model_id
+
+    def explain(self, asset, as_of):
+        if asset not in self._values:
+            raise NotFoundError("unknown explained output")
+        stamp = pd.Timestamp(as_of)
+        if stamp.tzinfo is None:
+            raise NotFoundError("timestamp must be timezone-aware")
+        stamp = stamp.tz_convert("UTC")
+        frame = self._values[asset]
+        if stamp not in frame.index:
+            raise NotFoundError("no precomputed explanation at requested timestamp")
+        contributions = frame.loc[stamp].copy()
+        groups = pd.Series(contributions.to_numpy(), index=self._groups)
+        return {
+            "output": asset,
+            "timestamp": stamp.isoformat(),
+            "base_value": self._base[asset],
+            "prediction": float(self._predictions.loc[stamp, asset]),
+            "contributions": contributions,
+            "group_contributions": groups.groupby(level=0, sort=False).sum(),
+            "observation": None,
+        }
+
+
+def _load_derived_shap(settings):
+    manifest = _manifest(settings.shap_derived, settings.shap_derived_sha256)
+    if manifest.get("schema_version") != 1 or manifest.get("kind") != "derived_shap_attributions":
+        raise ValueError("invalid derived SHAP manifest")
+    root = settings.shap_derived.expanduser().parent
+    features, groups = manifest["feature_names"], manifest["feature_groups"]
+    if len(features) != len(groups):
+        raise ValueError("feature groups must align with features")
+
+    def frame(name):
+        _, content = _payload(root, name, manifest["files"][name])
+        table = pd.read_csv(io.BytesIO(content))
+        table.index = pd.DatetimeIndex(pd.to_datetime(table.pop("timestamp"), utc=True))
+        if not table.index.is_unique or not table.index.is_monotonic_increasing:
+            raise ValueError("derived SHAP rows must be ordered and unique")
+        return table
+
+    predictions = frame("predictions.csv")
+    values = {}
+    for output in manifest["outputs"]:
+        values[output] = frame(f"contributions__{output}.csv")
+        if list(values[output].columns) != features or not values[output].index.equals(
+            predictions.index
+        ):
+            raise ValueError("derived SHAP table does not match its manifest")
+        total = values[output].sum(axis=1) + manifest["base_values"][output]
+        if not np.allclose(total, predictions[output], atol=1e-4):
+            raise ValueError("derived SHAP values are not additive")
+    base = {name: float(manifest["base_values"][name]) for name in manifest["outputs"]}
+    return DerivedShapExplainer(values, base, predictions, groups, manifest["model_id"])
+
+
 def _load_explainer(settings):
+    if settings.shap_derived is not None:
+        if settings.shap_dir is not None:
+            raise ValueError("choose either derived SHAP or a full SHAP result, not both")
+        return _load_derived_shap(settings)
     from robo_advisor.explain.shap_values import load_shap_result
 
     if settings.shap_dir is None or settings.shap_manifest_sha256 is None:
@@ -330,12 +474,13 @@ def _load_research(settings):
 
 # 서비스별 필수 설정. 모두 비어 있으면 로드를 시도하지 않고 not_configured로 보고한다.
 _REQUIRED_SETTINGS = {
-    "optimizer": ("checkpoint_path", "policy_manifest"),
-    "explainer": ("shap_dir",),
+    "optimizer": ("checkpoint_path", "policy_manifest", "policy_decisions"),
+    "explainer": ("shap_dir", "shap_derived"),
     "research": ("research_manifest",),
     "backtests": ("backtest_dir",),
     "dashboard": ("dashboard_manifest",),
     "accounts": ("database_url",),
+    "chat": ("llm_api_key",),
 }
 
 
@@ -364,6 +509,7 @@ def preload_services(settings=None, *, loaders=None):
         "backtests": _load_backtests,
         "dashboard": _load_dashboard,
         "accounts": _load_accounts,
+        "chat": _load_chat,
     }
     if loaders:
         if not set(loaders).issubset(defaults):
@@ -395,7 +541,12 @@ def make_lifespan(injected=None, *, settings=None, loaders=None):
             yield
         finally:
             if injected is None:
-                for owned in (app.state.services.research, app.state.services.accounts):
+                owned_services = app.state.services
+                for owned in (
+                    owned_services.research,
+                    owned_services.accounts,
+                    owned_services.chat,
+                ):
                     if owned is not None and hasattr(owned, "close"):
                         owned.close()
 
@@ -412,3 +563,9 @@ def _load_accounts(settings):
     from robo_advisor.api.accounts import AccountStore
 
     return AccountStore(settings.database_url)
+
+
+def _load_chat(settings):
+    from robo_advisor.api.chat import AdvisorChat
+
+    return AdvisorChat(settings)

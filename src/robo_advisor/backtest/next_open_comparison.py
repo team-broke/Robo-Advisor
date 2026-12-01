@@ -21,7 +21,8 @@ from robo_advisor.rl.training import TrainingConfig
 from robo_advisor.rl.training_gate import approval_binding, authorize_research
 
 
-def _rollout(dataset, config, decisions, actor=None, *, model=None):
+def _rollout(dataset, config, decisions, actor=None, *, model=None, observations=None):
+    """observations 리스트를 주면 PPO가 결정에 쓴 관측을 (결정 시각, 관측)으로 모은다."""
     env = dataset.execution.environment(dataset.returns.index, config, dataset.risk_tags)
     rows, fills = [], []
     try:
@@ -33,6 +34,8 @@ def _rollout(dataset, config, decisions, actor=None, *, model=None):
             if model is None:
                 observation, _, terminated, truncated, info = env.step_target(actor(at, valuation))
             else:
+                if observations is not None:
+                    observations.append((at, observation.copy()))
                 action, _ = model.predict(observation, deterministic=True)
                 observation, _, terminated, truncated, info = env.step(action)
             if (info["reward_start_at"], info["reward_end_at"]) != (at, valuation):
@@ -56,6 +59,9 @@ def _rollout(dataset, config, decisions, actor=None, *, model=None):
             previous = nav
             if terminated or truncated:
                 break
+        if observations is not None and model is not None and rows:
+            # 마지막 평가 시각의 관측. 다음 체결 구간은 없지만 그 시각의 결정 근거가 된다.
+            observations.append((rows[-1]["return_end"], observation.copy()))
     finally:
         env.close()
     complete = (
@@ -81,20 +87,38 @@ def _monthly(target):
     return orders
 
 
+def evaluation_environment(checked):
+    """검토된 평가 정책(safeguard)을 반영한 결정론적 평가 환경 설정."""
+    policy = object_json(checked.evidence["evaluation_policy"])
+    environment = evaluation_env_config(checked.config.env)
+    safeguard = policy.get("safeguard", "configured")
+    if safeguard == "observe_only":
+        environment = environment.model_copy(update={"mdd_limit": 1.0})
+    elif safeguard != "configured":
+        raise ValueError("unknown reviewed safeguard policy")
+    return environment, safeguard
+
+
+def replay_period(checked, period):
+    """학습기와 같은 방식으로 구간 안에서 시작하는 (실행 데이터, 결정 시각)."""
+    dataset, lookback = checked.dataset, checked.config.env.lookback
+    dates = dataset.returns.index
+    start, end = pd.Timestamp(period.start), pd.Timestamp(period.end)
+    if period.name == "train":
+        # Start inside Train exactly as the learner does. Earlier sessions are not evaluated.
+        in_period = (dates >= start) & (dates < end)
+        start = dates[in_period][lookback - 1]
+    subset = execution_period(dataset, start, end, lookback)
+    return subset, subset.returns.index[lookback - 1 :]
+
+
 def _generalization(checked, model, environment, test_path, test_summary, validation_history):
     dataset = checked.dataset
     dates = dataset.returns.index
-    lookback = checked.config.env.lookback
     summaries = []
     histories = []
     for period, scope in zip(checked.periods, ("in_sample", "model_selection")):
-        start, end = pd.Timestamp(period.start), pd.Timestamp(period.end)
-        if period.name == "train":
-            # Start inside Train exactly as the learner does. Earlier sessions are not evaluated.
-            in_period = (dates >= start) & (dates < end)
-            start = dates[in_period][lookback - 1]
-        subset = execution_period(dataset, start, end, lookback)
-        decisions = subset.returns.index[lookback - 1 :]
+        subset, decisions = replay_period(checked, period)
         path, _, complete, reason = _rollout(subset, environment, decisions, model=model)
         stats = calculate_metrics(path.set_index("return_end")["return"]) if complete else {}
         summaries.append(
@@ -173,12 +197,7 @@ def compare_next_open(checked, model, *, validation_history=()):
     decisions = dates[(dates >= start) & (dates < end)]
     test = execution_period(dataset, start, end, config.env.lookback)
     dataset.execution.check_coverage(test.returns.index, config.env.lookback)
-    environment = evaluation_env_config(config.env)
-    safeguard = policy.get("safeguard", "configured")
-    if safeguard == "observe_only":
-        environment = environment.model_copy(update={"mdd_limit": 1.0})
-    elif safeguard != "configured":
-        raise ValueError("unknown reviewed safeguard policy")
+    environment, safeguard = evaluation_environment(checked)
     assets = len(dataset.returns.columns)
     fallback = []
 
@@ -248,7 +267,8 @@ def compare_next_open(checked, model, *, validation_history=()):
     )
 
 
-def run_comparison(spec, root):
+def load_reviewed_checkpoint(spec, root):
+    """비교 스펙의 해시 고정 입력을 게이트로 다시 승인하고 선택 체크포인트를 연다."""
     manifest_bytes = pinned(root, spec["training_manifest"])
     run = object_json(manifest_bytes)
     if (
@@ -282,18 +302,20 @@ def run_comparison(spec, root):
         "validation", {}
     ).get("best"):
         raise ValueError("comparison requires the hash-pinned Validation-selected checkpoint")
-    result = compare_next_open(
-        checked,
-        PPO.load(io.BytesIO(checkpoint), device="cpu"),
-        validation_history=run["validation"]["history"],
-    )
-    result.manifest.update(
+    provenance = dict(
         run_id=run["run_id"],
         checkpoint_sha256=digest,
         preflight_spec_sha256=preflight_pin,
         training_manifest_sha256=sha256(manifest_bytes),
         data_file_sha256=checked.dataset.file_sha256,
     )
+    return checked, PPO.load(io.BytesIO(checkpoint), device="cpu"), run, provenance
+
+
+def run_comparison(spec, root):
+    checked, model, run, provenance = load_reviewed_checkpoint(spec, root)
+    result = compare_next_open(checked, model, validation_history=run["validation"]["history"])
+    result.manifest.update(**provenance)
     return result
 
 

@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [api, dashboard]
+        service: [api, dashboard, web]
     steps:
       - uses: actions/checkout@v4
 

@@ -24,6 +24,7 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
     volumes:
       - ./artifacts:/app/artifacts:ro
       - ./models:/app/models:ro
@@ -45,6 +46,21 @@ services:
         condition: service_healthy
     ports:
       - "${DASHBOARD_PORT:-8501}:8501"
+    networks: [robo]
+    restart: unless-stopped
+
+  # 새 웹 프런트. 브라우저 → web(/api/* BFF) → api. API는 외부에 열지 않아도 된다.
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    environment:
+      API_BASE_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-3000}:3000"
     networks: [robo]
     restart: unless-stopped
 

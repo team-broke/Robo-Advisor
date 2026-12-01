@@ -112,16 +112,8 @@ def action_type():
     return "secondary" if _EMBEDDED["on"] else "primary"
 
 
-def demo_mode():
-    return bool(st.session_state.get("demo"))
-
-
 def get_client():
-    """세션 토큰과 상관 ID를 모든 요청에 붙인다. 데모 모드에서는 고정 예시를 돌려준다."""
-    if demo_mode():
-        from dashboard.demo import DemoClient
-
-        return DemoClient()
+    """세션 토큰과 상관 ID를 모든 요청에 붙인다."""
     if "correlation_id" not in st.session_state:
         st.session_state.correlation_id = str(uuid4())
     return APIClient(correlation_id=st.session_state.correlation_id, token=session.token())
@@ -209,21 +201,18 @@ def page(title, description=None, icon=None, preview=(), show_title=True):
 def section(client, name):
     """화면 자료를 받아 평가 시각·산출물·모델 배지를 표시한다."""
     response = client.section(name)
-    tags = [f"기준 {fmt_time(response['as_of'])}"]
-    if demo_mode():
-        tags.insert(0, "데모")
-    else:
-        tags.append(f"산출물 {response['artifact_version'][:8]}")
-        if response.get("model_id"):
-            tags.append(f"모델 {short(response['model_id'], 10)}")
+    tags = [
+        f"기준 {fmt_time(response['as_of'])}",
+        f"산출물 {response['artifact_version'][:8]}",
+    ]
+    if response.get("model_id"):
+        tags.append(f"모델 {short(response['model_id'], 10)}")
     st.markdown(basis_html(tags), unsafe_allow_html=True)
     return response
 
 
 def basis_html(tags):
-    return "".join(
-        f'<span class="ra-tag{" demo" if tag == "데모" else ""}">{tag}</span>' for tag in tags
-    )
+    return "".join(f'<span class="ra-tag">{tag}</span>' for tag in tags)
 
 
 def try_section(client, name):
@@ -343,7 +332,6 @@ def optimize_form(client):
         st.markdown(
             basis_html(
                 [
-                    *(["데모"] if demo_mode() else []),
                     f"기준 {fmt_time(result['as_of'])}",
                     f"모델 {short(result['model_id'], 10)}",
                 ]

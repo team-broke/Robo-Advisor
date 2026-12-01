@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+import math
+from pathlib import Path
 import re
 import secrets
 from uuid import uuid4
@@ -19,6 +21,7 @@ from sqlalchemy import (
     JSON,
     Column,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     MetaData,
@@ -69,6 +72,32 @@ profiles = Table(
     Column("risk_type", String(20), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
 )
+# 사용자가 직접 입력한 보유 자산(원화 평가금액). 비중 계산과 화면 표시에만 쓰고 매매하지 않는다.
+holdings = Table(
+    "holdings",
+    metadata,
+    Column("user_id", String(36), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("positions", JSON, nullable=False),
+    Column("cash", Float, nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+
+# 엔진이 다루는 팀용 12자산(features.dataset.TEAM12_ASSETS와 같아야 한다).
+PORTFOLIO_ASSETS = (
+    "SPY",
+    "IWM",
+    "EFA",
+    "EEM",
+    "IEF",
+    "TIP",
+    "LQD",
+    "GLD",
+    "DBC",
+    "VNQ",
+    "KODEX_200TR",
+    "KTB10Y",
+)
+MAX_AMOUNT = 1e13  # 자산 하나당 10조 원을 넘는 입력은 오타로 본다.
 
 # 금융투자협회 표준 투자자 정보 확인서를 단순화한 5문항. 선택지 점수는 1~4점이다.
 QUESTIONS = (
@@ -208,6 +237,15 @@ def database_url(raw: str) -> str:
     return raw
 
 
+def _ensure_sqlite_parent(engine) -> None:
+    """SQLite 파일 DB의 상위 디렉터리가 없으면 만든다. 메모리 DB는 건너뛴다."""
+    if engine.dialect.name != "sqlite":
+        return
+    path = engine.url.database
+    if path and path != ":memory:" and not path.startswith("file:"):
+        Path(path).expanduser().parent.mkdir(parents=True, exist_ok=True)
+
+
 class AccountStore:
     def __init__(self, url: str):
         url = database_url(url)
@@ -217,6 +255,7 @@ class AccountStore:
             if ":memory:" in url or url.rstrip("/").endswith("sqlite:"):
                 options["poolclass"] = StaticPool
         self.engine = create_engine(url, **options)
+        _ensure_sqlite_parent(self.engine)
         metadata.create_all(self.engine)
 
     def close(self):
@@ -377,6 +416,7 @@ class AccountStore:
             for table, column in (
                 (sessions, sessions.c.user_id),
                 (profiles, profiles.c.user_id),
+                (holdings, holdings.c.user_id),
                 (users, users.c.id),
             ):
                 connection.execute(delete(table).where(column == user_id))
@@ -391,3 +431,65 @@ class AccountStore:
             if not changed:
                 connection.execute(insert(profiles).values(user_id=user_id, **values))
             return self._user(connection, user_id)
+
+    # ------------------------------------------------------------ 보유 자산
+
+    def get_holdings(self, user_id: str) -> dict | None:
+        with self.engine.connect() as connection:
+            row = (
+                connection.execute(select(holdings).where(holdings.c.user_id == user_id))
+                .mappings()
+                .first()
+            )
+        return None if row is None else _portfolio(row["positions"], row["cash"], row["updated_at"])
+
+    def save_holdings(self, user_id: str, positions: dict, cash: float) -> dict:
+        positions, cash = check_holdings(positions, cash)
+        values = {"positions": positions, "cash": cash, "updated_at": _now()}
+        with self.engine.begin() as connection:
+            changed = connection.execute(
+                update(holdings).where(holdings.c.user_id == user_id).values(**values)
+            ).rowcount
+            if not changed:
+                connection.execute(insert(holdings).values(user_id=user_id, **values))
+        return _portfolio(positions, cash, values["updated_at"])
+
+    def delete_holdings(self, user_id: str) -> None:
+        with self.engine.begin() as connection:
+            connection.execute(delete(holdings).where(holdings.c.user_id == user_id))
+
+
+def _amount(value) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise AccountError("invalid_portfolio")
+    value = float(value)
+    if not math.isfinite(value) or not 0 <= value <= MAX_AMOUNT:
+        raise AccountError("invalid_portfolio")
+    return value
+
+
+def check_holdings(positions: dict, cash) -> tuple[dict, float]:
+    """12자산 밖의 자산, 음수·무한대·과대 금액, 합계 0을 거부한다. 0원 자산은 뺀다."""
+    if not isinstance(positions, dict) or any(a not in PORTFOLIO_ASSETS for a in positions):
+        raise AccountError("invalid_portfolio")
+    cleaned = {a: _amount(positions[a]) for a in PORTFOLIO_ASSETS if a in positions}
+    cleaned = {a: v for a, v in cleaned.items() if v > 0}
+    cash = _amount(cash)
+    if sum(cleaned.values()) + cash <= 0:
+        raise AccountError("invalid_portfolio")
+    return cleaned, cash
+
+
+def _portfolio(positions: dict, cash: float, updated_at) -> dict:
+    total = sum(positions.values()) + cash
+    return {
+        "positions": [
+            {"asset": a, "amount": positions[a], "weight": positions[a] / total}
+            for a in PORTFOLIO_ASSETS
+            if a in positions
+        ],
+        "cash": cash,
+        "cash_weight": cash / total,
+        "total": total,
+        "updated_at": _aware(updated_at),
+    }

@@ -28,6 +28,9 @@ class Optimizer(Protocol):
     def optimize(self, as_of: datetime) -> PortfolioWeights:
         """as_of까지 사용 가능한 관측으로 목표 비중을 반환한다."""
 
+    def latest_as_of(self, now: datetime) -> datetime:
+        """now 이하의 가장 최근 저장 관측 시각을 반환한다. 없으면 NotFoundError."""
+
 
 class Explainer(Protocol):
     model_id: str
@@ -67,6 +70,7 @@ class Services:
     backtests: BacktestStore | None = None
     dashboard: DashboardStore | None = None
     accounts: Any | None = None
+    chat: Any | None = None
 
     def loaded(self) -> dict[str, bool]:
         return {field.name: getattr(self, field.name) is not None for field in fields(self)}

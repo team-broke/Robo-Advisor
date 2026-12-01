@@ -49,7 +49,7 @@ class HttpResearchLLM:
             if self.provider == "openai"
             else "https://api.anthropic.com/v1"
         )
-        self._base_url = str(base_url or default).rstrip("/")
+        self._base_url = str(base_url or settings.llm_base_url or default).rstrip("/")
         parts = urlsplit(self._base_url)
         if (
             parts.scheme != "https"

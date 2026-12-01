@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from robo_advisor.api.accounts import QUESTIONS, AccountError, AccountStore
+from robo_advisor.api.accounts import PORTFOLIO_ASSETS, QUESTIONS, AccountError, AccountStore
 from robo_advisor.api.schemas import ErrorResponse
 
 STATUS = {
@@ -22,6 +22,7 @@ STATUS = {
     "wrong_password": 403,
     "email_taken": 409,
     "locked": 429,
+    "invalid_portfolio": 422,
 }
 MESSAGES = {
     "unauthorized": "Authentication is required",
@@ -29,6 +30,7 @@ MESSAGES = {
     "wrong_password": "Current password is incorrect",
     "email_taken": "Email is already registered",
     "locked": "Too many failed attempts; try again later",
+    "invalid_portfolio": "Holdings must use the 12 supported assets with non-negative amounts",
 }
 
 
@@ -85,6 +87,47 @@ class AccountDeletion(Strict):
 
 class ProfileAnswers(Strict):
     answers: dict[str, int]
+
+
+Asset = Literal[PORTFOLIO_ASSETS]  # type: ignore[valid-type]
+
+
+class Position(Strict):
+    asset: Asset
+    amount: float = Field(ge=0, allow_inf_nan=False, description="원화 평가금액")
+
+
+class HoldingsUpdate(Strict):
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [
+                {
+                    "positions": [
+                        {"asset": "SPY", "amount": 3000000},
+                        {"asset": "IEF", "amount": 2000000},
+                    ],
+                    "cash": 500000,
+                }
+            ]
+        },
+    )
+    positions: list[Position] = Field(max_length=len(PORTFOLIO_ASSETS))
+    cash: float = Field(default=0, ge=0, allow_inf_nan=False)
+
+
+class PositionOut(Strict):
+    asset: str
+    amount: float
+    weight: float
+
+
+class Holdings(Strict):
+    positions: list[PositionOut]
+    cash: float
+    cash_weight: float
+    total: float
+    updated_at: datetime
 
 
 class Question(Strict):
@@ -186,3 +229,26 @@ def questions() -> list[Question]:
 @router.put("/me/profile")
 def save_profile(body: ProfileAnswers, store: StoreDep, user: UserDep) -> User:
     return User(**store.save_profile(user["id"], body.answers))
+
+
+@router.get("/me/portfolio")
+def get_portfolio(store: StoreDep, user: UserDep) -> Holdings | None:
+    """직접 입력한 보유 자산과 비중. 아직 입력하지 않았으면 null."""
+    found = store.get_holdings(user["id"])
+    return None if found is None else Holdings(**found)
+
+
+@router.put("/me/portfolio")
+def save_portfolio(body: HoldingsUpdate, store: StoreDep, user: UserDep) -> Holdings:
+    """보유 자산을 통째로 바꾼다. 같은 자산을 두 번 넣으면 422."""
+    assets = [p.asset for p in body.positions]
+    if len(set(assets)) != len(assets):
+        raise AccountError("invalid_portfolio")
+    positions = {p.asset: p.amount for p in body.positions}
+    return Holdings(**store.save_holdings(user["id"], positions, body.cash))
+
+
+@router.delete("/me/portfolio", status_code=status.HTTP_204_NO_CONTENT)
+def delete_portfolio(store: StoreDep, user: UserDep) -> Response:
+    store.delete_holdings(user["id"])
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

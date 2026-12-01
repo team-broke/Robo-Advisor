@@ -39,7 +39,13 @@ class HealthResponse(BaseModel):
 class OptimizeRequest(BaseModel):
     model_config = _examples({"as_of": AS_OF_EXAMPLE})
 
-    as_of: UTCDateTime = Field(description="이 시각까지 사용 가능했던 관측만 쓴다. 시간대 필수.")
+    as_of: UTCDateTime | None = Field(
+        default=None,
+        description=(
+            "이 시각의 저장 관측으로 계산한다. 시간대 필수, 정확히 일치해야 한다. "
+            "생략하거나 null이면 요청 시각 이하의 가장 최근 관측을 쓰고, 응답 as_of로 알려준다."
+        ),
+    )
 
 
 class OptimizeResponse(BaseModel):

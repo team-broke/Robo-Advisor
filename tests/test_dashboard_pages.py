@@ -218,10 +218,11 @@ class FakeClient:
     def delete_account(self, password):
         self.deleted = password
 
-    def optimize(self, as_of):
+    def optimize(self, as_of=None):
         self.check()
         self.optimized = as_of
-        return {"model_id": "m" * 64, "as_of": as_of, "weights": DATA["portfolio"]["weights"]}
+        stamp = as_of or "2025-01-01T00:00:00Z"
+        return {"model_id": "m" * 64, "as_of": stamp, "weights": DATA["portfolio"]["weights"]}
 
     def explain(self, asset, as_of, top_k):
         self.check()
@@ -369,7 +370,7 @@ class EmptyClient:
     def section(self, name):
         return {'section': name, 'as_of': '2025-01-01T00:00:00Z',
                 'artifact_version': 'a'*64, 'data': {}, 'plots': []}
-    def optimize(self, as_of):
+    def optimize(self, as_of=None):
         from dashboard.api_client import APIError
         raise APIError('service_unavailable', 'x', 'r', 503)
 ui.get_client = EmptyClient
@@ -443,15 +444,14 @@ def test_signup_validates_before_calling_api_and_opens_home(client):
     assert "언제쯤 쓸 계획" in values(app.markdown)
 
 
-def test_guest_can_open_demo_from_login(monkeypatch):
-    from dashboard.demo import DemoClient
+def test_guest_sees_only_login_without_demo(monkeypatch):
+    from tests.fake_engine import FakeEngineClient
 
-    monkeypatch.setattr(ui, "get_client", DemoClient)
+    monkeypatch.setattr(ui, "get_client", FakeEngineClient)
     app = run_app()
-    next(item for item in app.button if item.label == "로그인 없이 데모 둘러보기").click().run()
-    assert not app.exception and app.session_state["demo"]
-    assert "데모" in values(app.markdown)
-    assert "비중을 조금 조정하는 걸 제안해요" in values(app.markdown)
+    assert not app.exception
+    assert not any("데모" in item.label for item in app.button)
+    assert "비중을 조금 조정하는 걸 제안해요" not in values(app.markdown)
 
 
 def view(name, client, **state):

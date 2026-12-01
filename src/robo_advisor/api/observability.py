@@ -228,6 +228,7 @@ def _error(status_code, correlation_id):
     code, message = {
         404: ("not_found", "Requested resource was not found"),
         422: ("validation_error", "Request validation failed"),
+        429: ("rate_limited", "Too many requests; try again later"),
         503: ("service_unavailable", "Service is unavailable"),
         500: ("internal_error", "Internal server error"),
     }.get(status_code, ("http_error", "Request could not be completed"))

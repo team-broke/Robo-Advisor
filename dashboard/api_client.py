@@ -189,8 +189,10 @@ class APIClient:
 
     # ---------------------------------------------------------------- 추론·조회
 
-    def optimize(self, as_of):
-        return self._json("POST", "/optimize", json={"as_of": as_of})[1]
+    def optimize(self, as_of=None):
+        """as_of를 생략하면 API가 가장 최근 저장 관측으로 계산하고 응답 as_of로 알려준다."""
+        body = {} if as_of is None else {"as_of": as_of}
+        return self._json("POST", "/optimize", json=body)[1]
 
     def explain(self, asset, as_of, top_k=10):
         body = {"asset": asset, "as_of": as_of, "top_k": top_k}

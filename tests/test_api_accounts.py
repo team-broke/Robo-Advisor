@@ -151,3 +151,89 @@ def test_passwords_are_hashed_and_verified():
     stored = accounts.hash_password(PASSWORD)
     assert PASSWORD not in stored and accounts.verify_password(PASSWORD, stored)
     assert not accounts.verify_password("other123", stored)
+
+
+def test_sqlite_file_store_creates_missing_parent_directory(tmp_path):
+    path = tmp_path / "nested" / "state" / "accounts.db"
+    store = AccountStore(f"sqlite:///{path}")
+    try:
+        client = TestClient(create_app(Services(accounts=store)))
+        assert signup(client).status_code == 201
+    finally:
+        store.close()
+    assert path.is_file()
+
+
+def test_env_example_enables_account_store_by_default():
+    from pathlib import Path
+
+    lines = (Path(__file__).resolve().parents[1] / ".env.example").read_text().splitlines()
+    values = [line.split("=", 1)[1] for line in lines if line.startswith("API_DATABASE_URL=")]
+    assert values == ["sqlite:///state/accounts.db"]
+
+
+# ---------------------------------------------------------------- 보유 자산
+
+
+def test_portfolio_assets_match_engine_universe():
+    from robo_advisor.features.dataset import TEAM12_ASSETS
+
+    assert accounts.PORTFOLIO_ASSETS == TEAM12_ASSETS
+
+
+def test_portfolio_round_trip_weights_and_isolation(client):
+    first = auth(signup(client).json()["token"])
+    other = auth(signup(client, email="other@example.com").json()["token"])
+    assert client.get("/me/portfolio", headers=first).json() is None
+
+    body = {
+        "positions": [{"asset": "SPY", "amount": 6_000_000}, {"asset": "IEF", "amount": 3_000_000}],
+        "cash": 1_000_000,
+    }
+    saved = client.put("/me/portfolio", json=body, headers=first)
+    assert saved.status_code == 200
+    data = saved.json()
+    assert data["total"] == 10_000_000
+    assert [(p["asset"], p["weight"]) for p in data["positions"]] == [("SPY", 0.6), ("IEF", 0.3)]
+    assert data["cash_weight"] == 0.1
+    assert client.get("/me/portfolio", headers=first).json()["positions"] == data["positions"]
+    assert client.get("/me/portfolio", headers=other).json() is None
+
+    replaced = client.put(
+        "/me/portfolio",
+        json={"positions": [{"asset": "GLD", "amount": 1}], "cash": 0},
+        headers=first,
+    ).json()
+    assert [p["asset"] for p in replaced["positions"]] == ["GLD"]
+    assert client.delete("/me/portfolio", headers=first).status_code == 204
+    assert client.get("/me/portfolio", headers=first).json() is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"positions": [{"asset": "TSLA", "amount": 1}], "cash": 0},
+        {"positions": [{"asset": "SPY", "amount": -1}], "cash": 0},
+        {"positions": [], "cash": 0},
+        {"positions": [{"asset": "SPY", "amount": 0}], "cash": 0},
+        {"positions": [{"asset": "SPY", "amount": 1}, {"asset": "SPY", "amount": 2}], "cash": 0},
+        {"positions": [{"asset": "SPY", "amount": 1e14}], "cash": 0},
+        {"positions": [{"asset": "SPY", "amount": 1}], "cash": 0, "extra": True},
+    ],
+)
+def test_portfolio_rejects_invalid_holdings(client, body):
+    headers = auth(signup(client).json()["token"])
+    response = client.put("/me/portfolio", json=body, headers=headers)
+    assert response.status_code == 422
+    assert client.get("/me/portfolio", headers=headers).json() is None
+
+
+def test_portfolio_requires_login_and_is_removed_with_account(client, store):
+    assert client.get("/me/portfolio").status_code == 401
+    token = signup(client).json()["token"]
+    user_id = client.get("/me", headers=auth(token)).json()["id"]
+    body = {"positions": [{"asset": "SPY", "amount": 1}], "cash": 0}
+    client.put("/me/portfolio", json=body, headers=auth(token))
+    response = client.request("DELETE", "/me", json={"password": PASSWORD}, headers=auth(token))
+    assert response.status_code == 204
+    assert store.get_holdings(user_id) is None

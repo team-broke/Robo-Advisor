@@ -22,6 +22,10 @@ class FakeOptimizer:
     def __init__(self):
         self.calls = []
 
+    def latest_as_of(self, now):
+        assert now.tzinfo is not None
+        return STAMP
+
     def optimize(self, as_of):
         self.calls.append(as_of)
         return PortfolioWeights(
@@ -107,6 +111,7 @@ def test_health_reports_which_services_are_loaded():
             "backtests": False,
             "dashboard": False,
             "accounts": False,
+            "chat": False,
         },
     }
 
@@ -123,8 +128,26 @@ def test_optimize_returns_portfolio_weights_and_model_id():
     assert optimizer.calls == [STAMP]
 
 
-@pytest.mark.parametrize("payload", [{}, {"as_of": "2024-03-04T06:30:00"}, {"as_of": "soon"}])
-def test_optimize_rejects_missing_or_naive_timestamp(payload):
+@pytest.mark.parametrize("payload", [{}, {"as_of": None}])
+def test_optimize_without_as_of_uses_latest_observation(payload):
+    optimizer = FakeOptimizer()
+    response = client(optimizer=optimizer).post("/optimize", json=payload)
+    assert response.status_code == 200
+    assert response.json()["as_of"] == "2024-03-04T06:30:00Z"
+    assert optimizer.calls == [STAMP]
+
+
+def test_optimize_without_as_of_and_no_observation_returns_404():
+    class Empty(FakeOptimizer):
+        def latest_as_of(self, now):
+            raise NotFoundError("no observation")
+
+    response = client(optimizer=Empty()).post("/optimize", json={})
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("payload", [{"as_of": "2024-03-04T06:30:00"}, {"as_of": "soon"}])
+def test_optimize_rejects_naive_or_invalid_timestamp(payload):
     response = client(optimizer=FakeOptimizer()).post("/optimize", json=payload)
     assert response.status_code == 422
 
@@ -260,7 +283,9 @@ def test_openapi_documents_examples_for_every_endpoint():
         "/me",
         "/me/password",
         "/me/profile",
+        "/me/portfolio",
         "/profile/questions",
+        "/chat",
     }
     for path, method in [("/optimize", "post"), ("/explain", "post"), ("/research", "post")]:
         body = paths[path][method]["requestBody"]["content"]["application/json"]
@@ -327,3 +352,16 @@ def test_module_app_serves_swagger_with_no_services_loaded():
     with TestClient(app) as test_client:
         assert test_client.get("/docs").status_code == 200
         assert test_client.get("/health").json()["services"]["optimizer"] is False
+
+
+def test_backtest_none_metric_is_null_not_500():
+    class NoneMetrics(FakeBacktests):
+        def get(self, strategy, window):
+            summary = super().get("mvo", window)
+            return {**summary, "metrics": {**summary["metrics"], "sharpe": None}}
+
+    response = client(backtests=NoneMetrics()).get(
+        "/backtest", params={"strategy": "mvo", "window": "2024"}
+    )
+    assert response.status_code == 200
+    assert response.json()["metrics"]["sharpe"] is None
