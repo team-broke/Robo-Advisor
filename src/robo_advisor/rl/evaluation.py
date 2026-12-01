@@ -18,6 +18,7 @@ class EvaluationResult:
     truncated: bool
     reason: str | None
     observation_count: int
+    execution_complete: bool = True
 
 
 def evaluation_env_config(config: EnvironmentConfig) -> EnvironmentConfig:
@@ -53,4 +54,12 @@ def evaluate_policy(model, dataset: TrainingDataset, config: EnvironmentConfig) 
     nav = pd.Series(nav_values, index=pd.DatetimeIndex(nav_dates), name="nav")
     if not np.isfinite(values.to_numpy()).all():
         raise ValueError("evaluated returns must be finite")
-    return EvaluationResult(values, nav, terminated, truncated, info["reason"], len(values))
+    return EvaluationResult(
+        values,
+        nav,
+        terminated,
+        truncated,
+        info["reason"],
+        len(values),
+        info.get("execution_complete", True),
+    )

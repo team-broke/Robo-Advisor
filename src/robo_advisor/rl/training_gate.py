@@ -13,6 +13,8 @@ import inspect
 import pandas as pd
 import yaml
 
+from robo_advisor.rl.market_execution_input import EXECUTION_FILE
+
 # This path is repository owned. A caller-supplied spec is evidence, not authority.
 RESEARCH_REGISTRY = Path(__file__).resolve().parents[3] / "config" / "research_datasets.yaml"
 _DIGEST = re.compile(r"[0-9a-f]{64}\Z")
@@ -49,6 +51,9 @@ def _test_fixture_source():
 def _synthetic_hashes(directory):
     from robo_advisor.features.dataset import TEAM12_ASSETS
     from robo_advisor.ops.ppo_preflight import NATIVE_FILES, RISK_FILE, _load_dataset
+
+    if (directory / EXECUTION_FILE).exists():
+        raise ValueError("the synthetic fixture path cannot train a research execution tape")
 
     files = {name: (directory / name).read_bytes() for name in NATIVE_FILES}
     dataset = _load_dataset(files)
@@ -140,7 +145,9 @@ def _registry():
             "review_ref",
             "limitations",
         }
-        if not isinstance(entry, dict) or set(entry) != required:
+        if not isinstance(entry, dict) or not required <= set(entry) <= required | {
+            "preflight_spec_sha256"
+        }:
             raise ValueError("invalid research dataset entry")
         dataset_id = entry["dataset_id"]
         hashes = entry["file_sha256"]
@@ -151,13 +158,19 @@ def _registry():
         if (
             dataset_id in entries
             or not isinstance(hashes, dict)
-            or set(hashes) not in (_FILES, _FILES | {"risk_tags.parquet"})
+            or not _FILES <= set(hashes) <= _FILES | {"risk_tags.parquet", EXECUTION_FILE}
             or any(
                 not isinstance(value, str) or not _DIGEST.fullmatch(value)
                 for value in hashes.values()
             )
         ):
             raise ValueError("invalid or duplicate research dataset hashes")
+        if EXECUTION_FILE in hashes:
+            pin = entry.get("preflight_spec_sha256")
+            if not isinstance(pin, str) or not _DIGEST.fullmatch(pin):
+                raise ValueError("execution research registry entries require a preflight SHA-256")
+        elif "preflight_spec_sha256" in entry:
+            raise ValueError("preflight registry pins are reserved for execution research entries")
         if not isinstance(entry["review_ref"], str) or not _REVIEW.fullmatch(entry["review_ref"]):
             raise ValueError("research review must reference this repository's PR or issue")
         if (
@@ -183,12 +196,18 @@ def authorize_research(config, preflight_spec):
     from robo_advisor.ops.ppo_preflight import check_inputs
 
     path = Path(preflight_spec).resolve(strict=True)
-    spec = json.loads(path.read_text(encoding="utf-8"))
+    content = path.read_bytes()
+    spec = json.loads(content)
     if not isinstance(spec, dict) or spec.get("kind") != "research":
         raise ValueError("research training requires a research preflight specification")
     entry = _registry().get(spec.get("dataset_id"))
     if entry is None:
         raise ValueError("dataset is absent from the reviewed research registry")
+    if (
+        EXECUTION_FILE in entry["file_sha256"]
+        and hashlib.sha256(content).hexdigest() != entry["preflight_spec_sha256"]
+    ):
+        raise ValueError("preflight SHA-256 differs from the reviewed execution research registry")
     root = path.parent
     checked = check_inputs(spec, root, check_environments=False)
     report = checked.result

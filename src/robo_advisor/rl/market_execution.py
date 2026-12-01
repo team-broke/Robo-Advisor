@@ -387,6 +387,8 @@ class NextOpenPortfolioEnv(PortfolioEnv):
                 "decision timestamps must exactly cover the supplied reference sessions"
             )
         self.tape = tape
+        self._submit_order = True
+        self._target_override = None
         marks, self.observation_evidence = tape.closing_panel(decisions[:right])
         returns = marks.pct_change(fill_method=None)
         macd = marks.apply(lambda series: calculate_macd(series)["macd"])
@@ -430,12 +432,30 @@ class NextOpenPortfolioEnv(PortfolioEnv):
     def _rebalance(self, target):
         decision = self._index[self._cursor]
         valuation = self._index[self._cursor + 1]
-        self.book.submit(target, decision, self._nav)
+        if self._submit_order:
+            self.book.submit(
+                target if self._target_override is None else self._target_override,
+                decision,
+                self._nav,
+            )
         gross, cost = self.book.settle_due(valuation)
         mark, stale = self.tape.valuation_prices(self._sources_by_decision[valuation])
         self._record_stale_valuation(stale, valuation)
         nav, weights = self.book.mark(mark)
         return AccountingResult(nav, weights, gross / self._nav, cost)
+
+    def step_target(self, target):
+        """Apply an exact baseline allocation, or advance existing orders without a new one."""
+        self._submit_order = target is not None
+        self._target_override = target
+        try:
+            observation, reward, terminated, truncated, info = self.step(
+                np.zeros(len(self.tape.assets) + 1)
+            )
+            return observation, reward, terminated, truncated, {**info, "target_weights": target}
+        finally:
+            self._submit_order = True
+            self._target_override = None
 
     def step(self, action):
         start = len(self.book.events) if not self._done else 0

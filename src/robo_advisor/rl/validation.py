@@ -40,9 +40,13 @@ def split_validation(dataset, start, lookback: int):
         *rows(0, position),
         tuple(tag for tag in dataset.risk_tags if tag.available_at < start),
         dataset.file_sha256,
+        dataset.execution,
     )
     validation = TrainingDataset(
-        *rows(position - (lookback - 1), len(index)), dataset.risk_tags, dataset.file_sha256
+        *rows(position - (lookback - 1), len(index)),
+        dataset.risk_tags,
+        dataset.file_sha256,
+        dataset.execution,
     )
     return train, validation
 
@@ -51,7 +55,9 @@ def score_rollout(model, dataset, env_config, metric: str) -> dict:
     """검증 구간을 처음부터 끝까지 결정론적으로 굴려 지표와 점수를 만든다."""
     rollout = evaluate_policy(model, dataset, env_config)
     metrics = {}
-    if len(rollout.returns) >= 2:
+    if len(rollout.returns) >= 2 and (
+        dataset.execution is None or (rollout.execution_complete and not rollout.terminated)
+    ):
         reference = pd.Series(0.0, index=rollout.returns.index)
         metrics = {
             key: float(value) if np.isfinite(value) else None

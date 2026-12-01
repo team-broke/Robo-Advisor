@@ -1,6 +1,6 @@
 # PPO 15:30 관측과 시장별 다음 시가 모의 체결
 
-`NextOpenPortfolioEnv`의 환경 식별자는 `market-next-open-v1`이다. 기존 `PortfolioEnv`와 학습, API, 통합 백테스트의 기본 진입점은 기존 동작을 유지한다. 새 환경은 `rl.market_execution`에서 명시적으로 선택한다.
+`NextOpenPortfolioEnv`의 환경 식별자는 `market-next-open-v1`이다. 검토된 `market_execution.json`을 포함한 연구 입력에서만 기존 학습기가 이 환경을 선택한다. 일반 입력은 기존 `PortfolioEnv`를 사용한다.
 
 ## 시점 계약
 
@@ -31,17 +31,45 @@
 
 관측 벡터와 행동 공간의 형태, PPO 알고리즘, 보상 함수는 유지한다. 기존 체크포인트를 이 환경에서 추론하려면 자산 순서, lookback, 입력 처리 및 manifest를 먼저 대조한다. 같은 모양의 입력도 수익률과 보상의 의미가 달라질 수 있으므로 두 환경의 동일 체크포인트 결과는 환경 민감도로 보고한다.
 
-`PortfolioExecution`은 PPO·EW·MVO의 목표 비중에 동일하게 사용할 수 있는 회계 인터페이스다. 기존 `compare_window()`는 수익률 행 기반 경로를 사용한다. 실제 비교는 세 전략을 같은 신규 회계 경로에 연결하고 벤치마크의 가격지수·FX·시점 조건을 확인한 뒤 실행한다. 비교 평가에서 Safe-Guard를 종료 조건으로 사용하지 않는 #125 조건도 이 연결 시 반영한다. 학습 입력 승인과 `run_training()`의 동작은 그대로다.
+`next_open_comparison` 실행기는 PPO·월간 동일가중·MVO를 같은 `NextOpenPortfolioEnv`에 연결한다. 세 전략의 첫 판단을 Test 안으로 제한한다. 월간 전략의 재조정은 첫 전이와 서울 기준 월이 바뀌는 전이에 요청하며, 그 외 전이에서는 기존 보유 및 미체결 주문을 유지한다. MVO는 판단 시각 미만 252개 관측으로 추정한다. 검토된 정책의 `safeguard`가 `observe_only`이면 세 전략 모두 조기 종료를 해제한다. 공통 조건이 입증된 시장 벤치마크가 확보되기 전에는 시장 성과 판정을 보류한다.
 
 
 ## ALFRED W2 적용 조건
 
 11월 복구 ALFRED는 W2 평가의 우선 후보다. 현재 실제 공시·가격·환율 가용 시각과
 원천 이용 범위는 미확인이다. 기존 연구용 변환은 원천 이용 증빙 누락으로 중단되었다.
-정식 native 변환 manifest와 체결용 시가·환율을 고정한 입력이 확보되면
-기존 preflight와 #141 등록에서 별도로 검토한다. 이 환경은 연구 승인 게이트에
-등록하지 않으며, ALFRED 체크포인트와 금융 백테스트는 아직 없다.
+원천 이용과 시점 증빙이 확보되면 아래 변환 명령으로 native 입력을 만들고 #141 등록을 검토한다. ALFRED 체크포인트와 금융 백테스트는 아직 없다.
 
 관측 근거에는 `reference_at`, `available_at`, `assumed_usable_at`이 기록된다.
 보상 전이에는 `decision_at`, `reward_start_at`, `reward_end_at`이 기록되며
 시장별 `execution_at`과는 분리된다. 가격과 환율의 연구 가정은 실제 공개 시각을 채우지 않는다.
+
+## 변환·학습·비교 실행
+
+변환 명세에는 `dataset_id`, `window_id`, 배타 종료의 Train·Validation·Test `periods`,
+그리고 `lineage`, `source_audit`, `calendar`, `evaluation_policy`, `training_config`,
+`execution_tape`의 상대 경로 및 SHA-256을 기록한다. 설정의 `dataset_dir`는 `native`다.
+거래 일정에는 목표 판단 세션을, 테이프에는 최소 33개 선행 판단과 KRX/미국 시장의 실제
+정규장 개장·폐장 일정을 입력한다. 해당 테이프는 `version`, `asset_order`, `decisions`,
+`sessions`(시장별 `open_at`과 `close_at`), `assets`(자산별 `currency`, `market`, `opens`,
+`closes`), `fx`, `fx_direction=KRW_per_USD`, `fx_max_age_days`를 담는다. 가격·환율마다
+`timing_status`와 `rows`가 필요하다. 행의 `reference_at`·`value`에 실제 공개시각이 확인된
+경우 `available_at`, 가정이 필요한 경우 `assumed_usable_at`을 더한다. 실측과 가정이 혼재하면
+현재 시리즈 단위 계약에서 가정이 포함된 시리즈 전체를 가정으로 검토한다.
+
+원천 감사에는 `source_use.status=confirmed` 및 `source_use.review_ref`, 원본 계보 해시를
+기록한다. 평가 정책에는 검토된 `execution_model`, `approval_ref`와 정렬된 `assumed_sources`
+(예: `FX`, `SPY.close`)를 담는다. 가정을 쓰면 `source_status=unverified` 상태를 유지한다.
+허용 목록 등록은 기존 입력 SHA-256에 테이프 해시 및 `preflight_spec_sha256`을 포함해
+권리·정책·일정의 정확한 검토본을 고정한다. 등록은 별도 리뷰를 거친다.
+
+```sh
+python -m robo_advisor.features.next_open_input recipe.json approved-W2
+python -m robo_advisor.ops.ppo_reproducibility preflight --root approved-W2 --spec approved-W2/preflight.json
+python -m robo_advisor.rl.train --config approved-W2/training_config.json --dataset-dir approved-W2/native --preflight-spec approved-W2/preflight.json --run-id alfred-w2-return-seed42-v1
+python -m robo_advisor.backtest.next_open_comparison --root . --spec comparison.json --output w2-comparison
+```
+
+비교 명세는 `preflight`, `training_manifest`, `checkpoint` 상대 경로 및 SHA-256을 받는다.
+학습 manifest가 기록한 Validation 선택 체크포인트와 데이터 해시에 일치해야 한다.
+기존 비교 저장 형식으로 수익률·NAV·배분·체결·성과 CSV를 생성한다.
