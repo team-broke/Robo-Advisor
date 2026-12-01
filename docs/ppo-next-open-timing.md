@@ -76,3 +76,11 @@ python -m robo_advisor.backtest.next_open_comparison --root . --spec comparison.
 비교 명세는 `preflight`, `training_manifest`, `checkpoint` 상대 경로 및 SHA-256을 받는다.
 학습 manifest가 기록한 Validation 선택 체크포인트와 데이터 해시에 일치해야 한다.
 기존 비교 저장 형식으로 수익률·NAV·배분·체결·성과 CSV를 생성한다.
+같은 체크포인트를 Train·Validation·Test 각 구간으로 평가해 `generalization_metrics.csv`,
+`generalization_nav.csv`, `train_test_gap.csv`를 생성한다. Train 성과는 in-sample이며
+Validation은 모델 선택 구간이다. 구간 미완주 시 해당 지표와 이를 요구하는 차이를 비워 둔다.
+누적수익률 차이는 구간별 관측수와 함께 읽으며 단일 seed의 과적합 판정에 사용하지 않는다.
+`validation_history.csv`는 원본 학습 manifest의 실제 선택 점수를 보존한다.
+`test_regime_metrics.csv`는 과거 60판단의 자산 평균 관측 수익률로 21판단 블록의 국면을
+정하고 Test 수익률의 관측수와 평균을 기록한다. 이는 연구용 시장 대용 지표로, 독립적인
+시장 벤치마크나 과적합 판정 근거는 아니다.

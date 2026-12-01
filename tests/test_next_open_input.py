@@ -196,6 +196,7 @@ def test_conversion_pins_tape_and_uses_first_in_partition_decision(tmp_path, rec
     assert subset.returns.index[3] == pd.Timestamp(test.start)
 
 
+@pytest.mark.leakage
 def test_comparison_uses_identical_test_transitions_without_training(tmp_path, recipe):
     root, spec = convert(tmp_path, recipe)
     checked = check_inputs(spec, root)
@@ -204,7 +205,9 @@ def test_comparison_uses_identical_test_transitions_without_training(tmp_path, r
         def predict(self, observation, deterministic=True):
             return np.zeros(13), None
 
-    result = compare_next_open(checked, FixedPolicy())
+    result = compare_next_open(
+        checked, FixedPolicy(), validation_history=[{"timesteps": 500, "score": 0.3}]
+    )
     assert result.manifest["strategy_dates_match"]
     assert not result.manifest["comparable"]
     paths = result.tables["daily_returns"]
@@ -212,6 +215,23 @@ def test_comparison_uses_identical_test_transitions_without_training(tmp_path, r
     assert paths.groupby("strategy").return_start.first().nunique() == 1
     fills = result.tables["rebalance_history"].dropna(subset=["execution_at"])
     assert (fills.execution_at > fills.order_at).all()
+    generalization = result.tables["generalization_metrics"].set_index("period")
+    assert generalization.scope.to_dict() == {
+        "train": "in_sample",
+        "validation": "model_selection",
+        "test": "held_out",
+    }
+    assert generalization.rows.to_dict() == {"train": 237, "validation": 39, "test": 36}
+    assert result.tables["train_test_gap"].iloc[0].sharpe == pytest.approx(
+        generalization.at["test", "sharpe"] - generalization.at["train", "sharpe"]
+    )
+    assert result.tables["test_regime_metrics"].observed_transitions.sum() == 36
+    assert result.tables["validation_history"].score.tolist() == [0.3]
+    paths = result.tables["generalization_nav"]
+    for period in checked.periods:
+        transitions = paths[paths.period.eq(period.name)]
+        assert transitions.return_start.min() >= pd.Timestamp(period.start)
+        assert transitions.return_end.max() < pd.Timestamp(period.end)
 
 
 def test_unconfirmed_rights_leave_no_conversion_output(tmp_path, recipe):

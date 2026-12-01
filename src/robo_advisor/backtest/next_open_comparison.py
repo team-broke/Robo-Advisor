@@ -13,6 +13,7 @@ from robo_advisor.backtest.comparison import ComparisonResult, save_comparison
 from robo_advisor.backtest.metrics import calculate_metrics
 from robo_advisor.baselines.mvo import rolling_markowitz
 from robo_advisor.diagnostics.ppo_diagnostics import _validate_contract
+from robo_advisor.experiments.regimes import label_market_regimes
 from robo_advisor.ops.ppo_preflight import execution_period, object_json, pinned, sha256
 from robo_advisor.rl.evaluation import evaluation_env_config
 from robo_advisor.rl.market_execution import ENVIRONMENT_VERSION
@@ -80,7 +81,90 @@ def _monthly(target):
     return orders
 
 
-def compare_next_open(checked, model):
+def _generalization(checked, model, environment, test_path, test_summary, validation_history):
+    dataset = checked.dataset
+    dates = dataset.returns.index
+    lookback = checked.config.env.lookback
+    summaries = []
+    histories = []
+    for period, scope in zip(checked.periods, ("in_sample", "model_selection")):
+        start, end = pd.Timestamp(period.start), pd.Timestamp(period.end)
+        if period.name == "train":
+            # Start inside Train exactly as the learner does. Earlier sessions are not evaluated.
+            in_period = (dates >= start) & (dates < end)
+            start = dates[in_period][lookback - 1]
+        subset = execution_period(dataset, start, end, lookback)
+        decisions = subset.returns.index[lookback - 1 :]
+        path, _, complete, reason = _rollout(subset, environment, decisions, model=model)
+        stats = calculate_metrics(path.set_index("return_end")["return"]) if complete else {}
+        summaries.append(
+            {
+                "period": period.name,
+                "scope": scope,
+                "complete": complete,
+                "reason": reason,
+                "rows": len(path),
+                **stats,
+            }
+        )
+        histories.append(path.assign(period=period.name, strategy="ppo"))
+    summaries.append(
+        {**test_summary, "period": "test", "scope": "held_out", "rows": len(test_path)}
+    )
+    histories.append(test_path.assign(period="test", strategy="ppo"))
+    keys = ("cumulative_return", "sharpe", "mdd", "volatility")
+    gap = {
+        key: (
+            summaries[2][key] - summaries[0][key]
+            if key in summaries[2] and key in summaries[0]
+            else None
+        )
+        for key in keys
+    }
+
+    # The label is a research proxy using portfolio-input returns, with preceding data only.
+    proxy = dataset.returns.mean(axis=1)
+    regimes = label_market_regimes(
+        proxy,
+        trading_calendar=dates,
+        block_anchor=test_path["return_start"].iloc[0],
+        block_size=21,
+        min_blocks_per_regime=1,
+    )
+    labels = test_path["return_start"].map(regimes.labels).fillna("unknown")
+    by_regime = []
+    for regime, group in test_path.groupby(labels):
+        by_regime.append(
+            {
+                "regime": regime,
+                "observed_transitions": len(group),
+                "mean_daily_return": group["return"].mean(),
+                "first_decision_at": group["return_start"].iloc[0],
+                "test_complete": test_summary["complete"],
+                "label_source": "prior_60_decisions_equal_weight_asset_return_proxy",
+            }
+        )
+    scores = [
+        {
+            "timesteps": row["timesteps"],
+            "score": row.get("score"),
+            "reason": row.get("reason"),
+            **(row.get("metrics") or {}),
+        }
+        for row in validation_history
+    ]
+    return {
+        "generalization_metrics": pd.DataFrame(summaries),
+        "generalization_nav": pd.concat(histories, ignore_index=True),
+        "train_test_gap": pd.DataFrame([{"direction": "test_minus_train", **gap}]),
+        "test_regime_metrics": pd.DataFrame(by_regime),
+        "validation_history": pd.DataFrame(
+            scores, columns=None if scores else ["timesteps", "score"]
+        ),
+    }
+
+
+def compare_next_open(checked, model, *, validation_history=()):
     dataset, config = checked.dataset, checked.config
     policy = object_json(checked.evidence["evaluation_policy"])
     period = checked.periods[-1]
@@ -132,6 +216,9 @@ def compare_next_open(checked, model):
         initial = pd.DataFrame({"evaluation_at": [decisions[0]], "nav": [1.0]})
         curve = path[["return_end", "nav"]].rename(columns={"return_end": "evaluation_at"})
         nav.append(pd.concat([initial, curve]).assign(strategy=name))
+    diagnostic = _generalization(
+        checked, model, environment, allocations[0], metrics[0], validation_history
+    )
     return ComparisonResult(
         {
             "schema_version": 1,
@@ -148,6 +235,7 @@ def compare_next_open(checked, model):
             "mvo_fallbacks": fallback,
             "safeguard": safeguard,
             "assumed_sources": list(dataset.execution.assumed_sources),
+            "generalization_scope": "descriptive_single_checkpoint",
         },
         {
             "daily_returns": pd.concat(ledgers, ignore_index=True),
@@ -155,6 +243,7 @@ def compare_next_open(checked, model):
             "nav_history": pd.concat(nav, ignore_index=True),
             "allocation_history": pd.concat(allocations),
             "rebalance_history": pd.DataFrame(fills),
+            **diagnostic,
         },
     )
 
@@ -193,7 +282,11 @@ def run_comparison(spec, root):
         "validation", {}
     ).get("best"):
         raise ValueError("comparison requires the hash-pinned Validation-selected checkpoint")
-    result = compare_next_open(checked, PPO.load(io.BytesIO(checkpoint), device="cpu"))
+    result = compare_next_open(
+        checked,
+        PPO.load(io.BytesIO(checkpoint), device="cpu"),
+        validation_history=run["validation"]["history"],
+    )
     result.manifest.update(
         run_id=run["run_id"],
         checkpoint_sha256=digest,
