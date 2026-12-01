@@ -56,6 +56,9 @@
 `timing_status`와 `rows`가 필요하다. 행의 `reference_at`·`value`에 실제 공개시각이 확인된
 경우 `available_at`, 가정이 필요한 경우 `assumed_usable_at`을 더한다. 실측과 가정이 혼재하면
 현재 시리즈 단위 계약에서 가정이 포함된 시리즈 전체를 가정으로 검토한다.
+시가와 종가는 모든 자산에서 동일한 `price_basis`를 사용한다. 배당을 제외한 분할수정
+가격은 `split_adjusted_price_only`, 배당을 반영해 조정된 가격은 `total_return_adjusted`다.
+기준이 다른 복구 종가와 시가를 섞는 입력은 변환에서 차단한다.
 
 원천 감사에는 `source_use.status=confirmed` 및 `source_use.review_ref`, 원본 계보 해시를
 기록한다. 평가 정책에는 검토된 `execution_model`, `approval_ref`와 정렬된 `assumed_sources`

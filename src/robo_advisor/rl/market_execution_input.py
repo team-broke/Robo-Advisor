@@ -103,12 +103,18 @@ def read_execution(payload, assets):
     }
     if set(clocks) != {"KRX", "US"} or set(payload["assets"]) != set(assets):
         raise ValueError("execution tape requires KRX/US calendars and all declared assets")
-    entries, assumed = {}, []
+    entries, assumed, price_bases = {}, [], set()
     for asset in assets:
         block = payload["assets"][asset]
         domestic = asset in {"KODEX_200TR", "KTB10Y"}
         if (block["market"], block["currency"]) != (("KRX", "KRW") if domestic else ("US", "USD")):
             raise ValueError(f"execution market or currency differs for {asset}")
+        basis = block["closes"].get("price_basis")
+        if basis not in {"split_adjusted_price_only", "total_return_adjusted"} or basis != block[
+            "opens"
+        ].get("price_basis"):
+            raise ValueError(f"execution open and close price bases differ or are unknown: {asset}")
+        price_bases.add(basis)
         # Open marks may be assumed, but policy review must cover that assumption.
         opening, closing = _quotes(block["opens"]), _quotes(block["closes"])
         for name, series in (("open", opening), ("close", closing)):
@@ -123,6 +129,8 @@ def read_execution(payload, assets):
             values,
             pd.Series([_utc_time(row[field]) for row in block["opens"]["rows"]], values.index),
         )
+    if len(price_bases) != 1:
+        raise ValueError("research tape mixes price-only and total-return-adjusted assets")
     if payload["fx_direction"] != "KRW_per_USD":
         raise ValueError("execution exchange rates must be KRW per USD")
     days = payload["fx_max_age_days"]

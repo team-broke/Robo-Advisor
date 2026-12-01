@@ -71,9 +71,14 @@ def recipe(tmp_path):
             "currency": "KRW" if domestic else "USD",
             "closes": {
                 "timing_status": "verified",
+                "price_basis": "split_adjusted_price_only",
                 "rows": quotes(closing, prices, "available_at", 5),
             },
-            "opens": {"timing_status": "verified", "rows": quotes(opening, prices, "available_at")},
+            "opens": {
+                "timing_status": "verified",
+                "price_basis": "split_adjusted_price_only",
+                "rows": quotes(opening, prices, "available_at"),
+            },
         }
     tape["fx"] = {
         "timing_status": "assumed",
@@ -224,6 +229,14 @@ def test_assumed_clock_cannot_be_relabelled_verified(tmp_path, recipe):
     tape["fx"]["timing_status"] = "verified"
     recipe["execution_tape"] = write(tmp_path, "tape.json", tape)
     with pytest.raises(ValueError, match="actual and assumed"):
+        convert(tmp_path, recipe)
+
+
+def test_recovered_closes_cannot_be_mixed_with_incompatible_opens(tmp_path, recipe):
+    tape = json.loads((tmp_path / "tape.json").read_bytes())
+    tape["assets"]["KTB10Y"]["opens"]["price_basis"] = "total_return_adjusted"
+    recipe["execution_tape"] = write(tmp_path, "tape.json", tape)
+    with pytest.raises(ValueError, match="execution open and close price bases differ"):
         convert(tmp_path, recipe)
 
 
