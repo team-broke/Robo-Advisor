@@ -641,7 +641,7 @@ function EngineEmpty() {
     "PPO 백테스트 누적 수익 곡선",
     "현재 → 제안 자산군 비교",
     "이번 점검 요약(3%p 이상 바뀌는 자산)",
-    "PPO·MVO·동일가중·벤치마크 비교",
+    "PPO·MVO·동일가중 비교",
     "왜 이렇게 제안했나요(SHAP 신호)",
     "위험 지표(VaR·CVaR·Safe-Guard)",
   ];

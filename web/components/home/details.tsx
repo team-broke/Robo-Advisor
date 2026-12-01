@@ -96,8 +96,8 @@ export function DetailBody({ id, data, rows, answers, onClose }: { id: DetailId 
         <div>
           <StrategyExplorer strategies={data.strategies} />
           <Note>
-            같은 기간·비용·시작 상태에서 PPO와 MVO(최대 샤프), 월간 동일가중, 시장 벤치마크를 비교했어요. 과거 성과는 미래
-            수익을 보장하지 않아요.
+            학습에 쓰지 않은 같은 기간·비용(수수료·슬리피지)·시작 상태에서 PPO와 MVO(최대 샤프), 월간 동일가중을
+            비교했어요. 시장 벤치마크 비교는 아직 없어요. 과거 성과는 미래 수익을 보장하지 않아요.
           </Note>
         </div>
       ) : (
