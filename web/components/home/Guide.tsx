@@ -120,7 +120,7 @@ function QuestionCard({
               key={choice.value}
               type="button"
               onClick={() => onAnswer(question.key, choice.value)}
-              className="rounded-full border border-line-strong px-3.5 py-2 text-[13px] transition-colors hover:border-ink hover:bg-white/5"
+              className="rounded-full border border-line-strong px-3.5 py-2 text-[13px] transition-colors hover:border-ink hover:bg-tint/5"
             >
               {choice.label}
             </button>
@@ -147,7 +147,7 @@ function QuestionCard({
             maxLength={200}
             autoFocus
             placeholder="메모로만 남고 비중에는 반영되지 않아요"
-            className="min-w-0 flex-1 rounded-md border border-line bg-black/30 px-3 py-2 text-[13px] outline-none placeholder:text-ink-4 focus:border-ink-2"
+            className="min-w-0 flex-1 rounded-md border border-line bg-shade/30 px-3 py-2 text-[13px] outline-none placeholder:text-ink-4 focus:border-ink-2"
           />
           <button type="submit" className="rounded-md border border-line px-3 text-[13px] text-ink-2 hover:text-ink">
             보내기

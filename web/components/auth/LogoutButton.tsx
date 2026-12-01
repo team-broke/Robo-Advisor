@@ -16,7 +16,7 @@ export function LogoutButton() {
         router.push("/");
         router.refresh();
       }}
-      className="rounded-md border border-line-strong px-3 py-1.5 hover:bg-white/5 disabled:opacity-60"
+      className="rounded-md border border-line-strong px-3 py-1.5 hover:bg-tint/5 disabled:opacity-60"
     >
       로그아웃
     </button>

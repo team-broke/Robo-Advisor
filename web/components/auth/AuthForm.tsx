@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { FormEvent, useState } from "react";
 
 import { Mark } from "@/components/Mark";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { EASE } from "@/components/motion/primitives";
 
 const ERRORS: Record<string, string> = {
@@ -72,10 +73,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
         transition={{ duration: 0.7, ease: EASE }}
         className="glass w-full max-w-[400px] rounded-2xl p-7 sm:p-9"
       >
-        <Link href="/" className="flex items-center gap-2 text-[15px] font-medium">
-          <Mark className="size-5" />
-          Robo-Advisor
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2 text-[15px] font-medium">
+            <Mark className="size-5" />
+            Robo-Advisor
+          </Link>
+          <ThemeToggle />
+        </div>
         <h1 className="mt-8 text-[26px] font-medium tracking-tight">{signup ? "회원가입" : "로그인"}</h1>
         <p className="mt-2 text-[13px] text-ink-2">
           {signup ? "가입하면 투자 성향을 저장하고 내 기준으로 비교할 수 있어요." : "다시 오셨네요."}
@@ -105,7 +109,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="flex gap-2 overflow-hidden rounded-md border border-line-strong bg-white/5 px-3 py-2.5 text-[13px]"
+                className="flex gap-2 overflow-hidden rounded-md border border-line-strong bg-tint/5 px-3 py-2.5 text-[13px]"
               >
                 <span aria-hidden>!</span>
                 {error}
@@ -116,7 +120,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           <button
             type="submit"
             disabled={pending}
-            className="w-full rounded-md bg-ink py-3 text-[14px] font-medium text-bg transition-colors hover:bg-white disabled:opacity-60"
+            className="w-full rounded-md bg-ink py-3 text-[14px] font-medium text-bg transition-colors hover:bg-ink-hover disabled:opacity-60"
           >
             {pending ? "확인 중…" : signup ? "가입하기" : "로그인"}
           </button>
@@ -159,7 +163,7 @@ function Field({
         type={type}
         autoComplete={autoComplete}
         required
-        className="mt-1.5 w-full rounded-md border border-line-strong bg-black/30 px-3 py-2.5 text-[14px] text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-ink-2"
+        className="mt-1.5 w-full rounded-md border border-line-strong bg-shade/30 px-3 py-2.5 text-[14px] text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-ink-2"
       />
       {hint && <span className="mt-1 block text-[11px] text-ink-3">{hint}</span>}
     </label>

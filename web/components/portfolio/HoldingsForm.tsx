@@ -188,7 +188,7 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
                             );
                           }
                         }}
-                        className={`tabular w-full rounded-md border bg-black/30 px-3 py-2 text-right text-[14px] outline-none focus:border-ink-2 ${
+                        className={`tabular w-full rounded-md border bg-shade/30 px-3 py-2 text-right text-[14px] outline-none focus:border-ink-2 ${
                           bad ? "border-ink" : "border-line-strong"
                         }`}
                       />
@@ -200,7 +200,7 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
                       type="button"
                       onClick={() => setLines((ls) => ls.filter((l) => l.asset !== line.asset))}
                       aria-label={`${displayName(line.asset)} 빼기`}
-                      className="grid size-8 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-white/5 hover:text-ink"
+                      className="grid size-8 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-tint/5 hover:text-ink"
                     >
                       <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
                         <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" />
@@ -245,7 +245,7 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
                                 key={asset}
                                 type="button"
                                 onClick={() => add(asset)}
-                                className="rounded-full border border-line-strong px-3 py-1.5 text-[13px] transition-colors hover:border-ink hover:bg-white/5"
+                                className="rounded-full border border-line-strong px-3 py-1.5 text-[13px] transition-colors hover:border-ink hover:bg-tint/5"
                               >
                                 {displayName(asset)}
                                 {asset !== CASH && <span className="ml-1 text-[11px] text-ink-4">{asset}</span>}
@@ -308,7 +308,7 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
           <button
             type="submit"
             disabled={pending || !dirty}
-            className="rounded-md bg-ink px-5 py-2.5 text-[14px] font-medium text-bg hover:bg-white disabled:opacity-40"
+            className="rounded-md bg-ink px-5 py-2.5 text-[14px] font-medium text-bg hover:bg-ink-hover disabled:opacity-40"
           >
             {pending ? "저장 중…" : "저장하기"}
           </button>

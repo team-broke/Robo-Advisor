@@ -51,7 +51,7 @@ export function Segmented<T extends string>({
   );
 }
 
-const SHADE: Record<AssetClass, string> = { 주식: "#f4f4f2", 채권: "#a9aaa5", 대체: "#64655f", 현금: "#3a3b3d" };
+const SHADE: Record<AssetClass, string> = { 주식: "var(--series-1)", 채권: "var(--series-2)", 대체: "var(--series-3)", 현금: "var(--series-4)" };
 
 // ---------------------------------------------------------------- 도넛 + 자산 표
 
@@ -84,7 +84,7 @@ export function WeightsExplorer({
       <div className="flex flex-col items-center gap-6">
         <div className="relative size-56">
           <svg viewBox="0 0 42 42" className="size-full" role="img" aria-label="자산군 비중 도넛 차트">
-            <circle cx="21" cy="21" r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="4.2" />
+            <circle cx="21" cy="21" r={r} fill="none" stroke="color-mix(in srgb, var(--tint) 6%, transparent)" strokeWidth="4.2" />
             {CLASSES.map((name) => {
               const value = Math.max(totals[name], 0) * 100;
               if (value <= 0) return null;
@@ -128,7 +128,7 @@ export function WeightsExplorer({
                 onPointerLeave={() => setHover(null)}
                 onClick={() => toggle(name)}
                 className={`flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 transition-colors ${
-                  selected === name ? "bg-white/[0.08]" : "hover:bg-white/[0.04]"
+                  selected === name ? "bg-tint/[0.08]" : "hover:bg-tint/[0.04]"
                 }`}
               >
                 <span className="flex items-center gap-2 text-ink-2">
@@ -166,14 +166,14 @@ export function WeightsExplorer({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className={`border-t border-line ${hover && assetClass(asset) === hover ? "bg-white/[0.05]" : ""}`}
+                  className={`border-t border-line ${hover && assetClass(asset) === hover ? "bg-tint/[0.05]" : ""}`}
                 >
                   <td className="py-2.5 pr-3">
                     {displayName(asset)}
                     {asset !== CASH && <span className="ml-1.5 text-[11px] text-ink-4">{asset}</span>}
                   </td>
                   <td className="w-1/3 py-2.5">
-                    <div className="h-1.5 rounded-sm bg-white/5">
+                    <div className="h-1.5 rounded-sm bg-tint/5">
                       <div className="h-full rounded-sm bg-ink/80" style={{ width: `${Math.min(w * 100 * 2, 100)}%` }} />
                     </div>
                   </td>
@@ -289,20 +289,20 @@ export function TrendExplorer({ points }: { points: Point[] }) {
           }}
           onPointerLeave={() => setHover(null)}
         >
-          <line x1="0" x2={w} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,0.14)" strokeDasharray="4 4" />
-          <motion.path key={`a-${range}`} d={`${d} L${w},${h} L0,${h} Z`} fill="rgba(255,255,255,0.06)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
+          <line x1="0" x2={w} y1={y(0)} y2={y(0)} stroke="color-mix(in srgb, var(--tint) 14%, transparent)" strokeDasharray="4 4" />
+          <motion.path key={`a-${range}`} d={`${d} L${w},${h} L0,${h} Z`} fill="color-mix(in srgb, var(--tint) 6%, transparent)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
           <motion.path
             key={`l-${range}`}
             d={d}
             fill="none"
-            stroke="#f4f4f2"
+            stroke="var(--ink)"
             strokeWidth="1.6"
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
             transition={{ duration: 0.6, ease: EASE }}
           />
-          <line x1={x(i)} x2={x(i)} y1="0" y2={h} stroke="rgba(255,255,255,0.25)" />
-          <circle cx={x(i)} cy={y(stats.rel[i])} r="4.5" fill="#f4f4f2" />
+          <line x1={x(i)} x2={x(i)} y1="0" y2={h} stroke="color-mix(in srgb, var(--tint) 25%, transparent)" />
+          <circle cx={x(i)} cy={y(stats.rel[i])} r="4.5" fill="var(--ink)" />
         </svg>
         <div
           className="pointer-events-none absolute top-1 rounded-md border border-line-strong bg-surface-solid px-2.5 py-1.5 text-[12px] shadow-lg"
@@ -320,9 +320,9 @@ export function TrendExplorer({ points }: { points: Point[] }) {
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
             <p className="mt-4 text-[11px] text-ink-3">고점 대비 낙폭 · {percent(stats.drawdown[i])}</p>
             <svg viewBox={`0 0 ${w} 72`} preserveAspectRatio="none" className="mt-1 h-16 w-full">
-              <path d={`${dd} L${w},0 L0,0 Z`} fill="rgba(255,255,255,0.1)" />
-              <path d={dd} fill="none" stroke="#a9aaa5" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
-              <line x1={x(i)} x2={x(i)} y1="0" y2="72" stroke="rgba(255,255,255,0.25)" vectorEffect="non-scaling-stroke" />
+              <path d={`${dd} L${w},0 L0,0 Z`} fill="color-mix(in srgb, var(--tint) 10%, transparent)" />
+              <path d={dd} fill="none" stroke="var(--ink-2)" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+              <line x1={x(i)} x2={x(i)} y1="0" y2="72" stroke="color-mix(in srgb, var(--tint) 25%, transparent)" vectorEffect="non-scaling-stroke" />
             </svg>
           </motion.div>
         )}
@@ -392,7 +392,7 @@ export function ChangeExplorer({
               onClick={() => setSelected((s) => (s === r.asset ? null : r.asset))}
               aria-pressed={selected === r.asset}
               className={`grid w-full grid-cols-[minmax(84px,120px)_1fr_64px] items-center gap-3 rounded-md px-1.5 py-1 text-left transition-colors ${
-                active === r.asset ? "bg-white/[0.07]" : "hover:bg-white/[0.03]"
+                active === r.asset ? "bg-tint/[0.07]" : "hover:bg-tint/[0.03]"
               }`}
             >
               <span className="truncate text-[12px] text-ink-2">{displayName(r.asset)}</span>
@@ -444,7 +444,7 @@ export function ChangeExplorer({
               key={r.asset}
               onPointerEnter={() => setHover(r.asset)}
               onPointerLeave={() => setHover(null)}
-              className={`border-t border-line transition-colors ${active === r.asset ? "bg-white/[0.07]" : ""}`}
+              className={`border-t border-line transition-colors ${active === r.asset ? "bg-tint/[0.07]" : ""}`}
             >
               <td className="py-2.5 pr-3">
                 {displayName(r.asset)}
@@ -462,7 +462,7 @@ export function ChangeExplorer({
         쓰였어요. 이 화면은 매매를 실행하지 않아요.
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" onClick={onKeep} className="rounded-md border border-line-strong px-4 py-2.5 text-[13px] hover:bg-white/5">
+        <button type="button" onClick={onKeep} className="rounded-md border border-line-strong px-4 py-2.5 text-[13px] hover:bg-tint/5">
           지금 비중 유지하기
         </button>
         <button type="button" onClick={onClose} className="px-2 py-2.5 text-[13px] text-ink-2 hover:text-ink">
@@ -541,7 +541,7 @@ export function StrategyExplorer({ strategies }: { strategies: StrategyRow[] }) 
               key={s.name}
               onPointerEnter={() => setHover(s.name)}
               onPointerLeave={() => setHover(null)}
-              className={`border-t border-line ${hover === s.name ? "bg-white/[0.06]" : ""}`}
+              className={`border-t border-line ${hover === s.name ? "bg-tint/[0.06]" : ""}`}
             >
               <td className="py-2.5">{s.name}</td>
               <td className="py-2.5 text-right">{s.cumulative !== null ? percent(s.cumulative) : "–"}</td>
@@ -585,7 +585,7 @@ export function SignalExplorer({ signals, output }: { signals: Signal[]; output:
               exit={{ opacity: 0 }}
               onPointerEnter={() => setHover(s.feature)}
               onPointerLeave={() => setHover(null)}
-              className={`rounded-md px-2 py-2 transition-colors ${hover === s.feature ? "bg-white/[0.06]" : ""}`}
+              className={`rounded-md px-2 py-2 transition-colors ${hover === s.feature ? "bg-tint/[0.06]" : ""}`}
             >
               <div className="flex justify-between gap-3 text-[14px]">
                 <span>{featureLabel(s.feature, displayName)}</span>
@@ -594,7 +594,7 @@ export function SignalExplorer({ signals, output }: { signals: Signal[]; output:
                   {Math.abs(s.value).toFixed(3)}
                 </span>
               </div>
-              <div className="mt-1.5 h-2 rounded-sm bg-white/5">
+              <div className="mt-1.5 h-2 rounded-sm bg-tint/5">
                 <motion.div
                   className={`h-full rounded-sm ${!s.signed || s.value > 0 ? "bg-ink" : "hatch"}`}
                   initial={{ width: 0 }}
@@ -634,7 +634,7 @@ export function AnovaExplorer({ anova }: { anova: Anova }) {
             key={r.effect}
             onPointerEnter={() => setHover(r.effect)}
             onPointerLeave={() => setHover(null)}
-            className={`rounded-xl border px-4 py-3 transition-colors ${hover === r.effect ? "border-line-strong bg-white/[0.04]" : "border-line"}`}
+            className={`rounded-xl border px-4 py-3 transition-colors ${hover === r.effect ? "border-line-strong bg-tint/[0.04]" : "border-line"}`}
           >
             <div className="flex items-center justify-between gap-3">
               <span className="text-[14px]">{r.effect}</span>
@@ -644,7 +644,7 @@ export function AnovaExplorer({ anova }: { anova: Anova }) {
             </div>
             <div className="mt-2 flex items-center gap-3">
               <span className="w-12 text-[11px] text-ink-3">η²</span>
-              <div className="h-1.5 flex-1 rounded-sm bg-white/5">
+              <div className="h-1.5 flex-1 rounded-sm bg-tint/5">
                 <motion.div
                   className={`h-full rounded-sm ${significant ? "bg-ink" : "hatch"}`}
                   initial={{ width: 0 }}

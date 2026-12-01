@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MotionValue, motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { MotionValue, motion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
 
 import {
@@ -14,7 +14,9 @@ import {
   TrendCard,
 } from "@/components/landing/cards";
 import { Mark } from "@/components/Mark";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { BlurIn, MaskReveal, Marquee, Rise } from "@/components/motion/primitives";
+import { useReducedMotionSafe } from "@/lib/motion";
 import type { EngineSnapshot } from "@/lib/server-api";
 
 const FACTS = [
@@ -48,12 +50,15 @@ function Nav() {
           로그인
         </Link>
       </nav>
-      <Link
-        href="/app"
-        className="rounded-md bg-ink px-3.5 py-2 text-[13px] font-medium text-bg transition-colors hover:bg-white"
-      >
-        시작하기
-      </Link>
+      <div className="flex items-center gap-3">
+        <ThemeToggle className="hidden sm:flex" />
+        <Link
+          href="/app"
+          className="rounded-md bg-ink px-3.5 py-2 text-[13px] font-medium text-bg transition-colors hover:bg-ink-hover"
+        >
+          시작하기
+        </Link>
+      </div>
     </header>
   );
 }
@@ -62,7 +67,7 @@ function HeroCopy() {
   return (
     <div className="mx-auto flex max-w-[680px] flex-col items-center text-center">
       <BlurIn delay={0.15}>
-        <p className="rounded bg-white/[0.06] px-2.5 py-1.5 text-[11px] tracking-[0.08em] text-ink-2">
+        <p className="rounded bg-tint/[0.06] px-2.5 py-1.5 text-[11px] tracking-[0.08em] text-ink-2">
           PPO 자산배분 엔진 · 12개 자산
         </p>
       </BlurIn>
@@ -80,13 +85,13 @@ function HeroCopy() {
       <Rise delay={1.0} className="mt-9 flex flex-wrap justify-center gap-3">
         <Link
           href="/app"
-          className="rounded-md bg-ink px-5 py-3 text-[14px] font-medium text-bg transition-colors hover:bg-white"
+          className="rounded-md bg-ink px-5 py-3 text-[14px] font-medium text-bg transition-colors hover:bg-ink-hover"
         >
           시작하기
         </Link>
         <Link
           href="/login"
-          className="rounded-md border border-line-strong px-5 py-3 text-[14px] text-ink transition-colors hover:bg-white/5"
+          className="rounded-md border border-line-strong px-5 py-3 text-[14px] text-ink transition-colors hover:bg-tint/5"
         >
           로그인
         </Link>
@@ -163,11 +168,11 @@ function ExpandingHero() {
           <motion.div style={{ clipPath }} className="grain-panel absolute inset-0">
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-shade/45 to-transparent"
             />
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/70 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-shade/70 to-transparent"
             />
             <motion.div
               style={{ opacity: heroCardsOpacity, y: heroCardsY }}
@@ -190,7 +195,7 @@ function ExpandingHero() {
               style={{ opacity: bentoOpacity, scale: bentoScale }}
               className="absolute inset-0 flex flex-col items-center justify-center gap-10 px-[7%] pt-16"
             >
-              <div className="w-full max-w-[1080px] rounded-[26px] border border-line bg-black/55 p-3 shadow-2xl backdrop-blur-sm">
+              <div className="w-full max-w-[1080px] rounded-[26px] border border-line bg-shade/55 p-3 shadow-2xl backdrop-blur-sm">
                 <Bento />
               </div>
               <motion.p
@@ -237,7 +242,7 @@ function StaticHero() {
           <div className="mb-8">
             <PanelCaption />
           </div>
-          <div className="rounded-[22px] border border-line bg-black/55 p-2.5">
+          <div className="rounded-[22px] border border-line bg-shade/55 p-2.5">
             <Bento />
           </div>
           <MaskReveal className="mt-8 text-center text-[24px] font-medium tracking-tight">{CLOSING}</MaskReveal>
@@ -263,7 +268,7 @@ const STEPS = [
 ];
 
 export function Landing({ snapshot }: { snapshot: EngineSnapshot }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   return (
     <SnapshotProvider value={snapshot}>
     <main>
@@ -310,13 +315,13 @@ export function Landing({ snapshot }: { snapshot: EngineSnapshot }) {
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
               href="/app"
-              className="rounded-md bg-ink px-5 py-3 text-[14px] font-medium text-bg transition-colors hover:bg-white"
+              className="rounded-md bg-ink px-5 py-3 text-[14px] font-medium text-bg transition-colors hover:bg-ink-hover"
             >
               시작하기
             </Link>
             <Link
               href="/signup"
-              className="rounded-md border border-line-strong px-5 py-3 text-[14px] transition-colors hover:bg-white/5"
+              className="rounded-md border border-line-strong px-5 py-3 text-[14px] transition-colors hover:bg-tint/5"
             >
               회원가입
             </Link>

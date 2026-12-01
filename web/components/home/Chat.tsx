@@ -112,7 +112,7 @@ export function Chat({
           로그인하면 내 자산과 엔진 제안을 근거로 궁금한 점에 답해 드려요.
         </p>
         {!loggedIn && (
-          <Link href="/login" className="mt-4 inline-block rounded-md bg-ink px-4 py-2.5 text-[13px] font-medium text-bg hover:bg-white">
+          <Link href="/login" className="mt-4 inline-block rounded-md bg-ink px-4 py-2.5 text-[13px] font-medium text-bg hover:bg-ink-hover">
             로그인
           </Link>
         )}
@@ -180,7 +180,7 @@ export function Chat({
           </p>
         )}
         {error && (
-          <p role="alert" className="rounded-md border border-line-strong bg-white/5 px-3 py-2 text-[12px]">
+          <p role="alert" className="rounded-md border border-line-strong bg-tint/5 px-3 py-2 text-[12px]">
             {error}
           </p>
         )}
@@ -203,12 +203,12 @@ export function Chat({
             }
           }}
           placeholder="예: 금 비중을 늘리는 이유가 뭐예요?"
-          className="max-h-32 min-w-0 flex-1 resize-none rounded-md border border-line bg-black/30 px-3 py-2 text-[13px] outline-none placeholder:text-ink-4 focus:border-ink-2"
+          className="max-h-32 min-w-0 flex-1 resize-none rounded-md border border-line bg-shade/30 px-3 py-2 text-[13px] outline-none placeholder:text-ink-4 focus:border-ink-2"
         />
         <button
           type="submit"
           disabled={pending || !draft.trim()}
-          className="rounded-md bg-ink px-3.5 text-[13px] font-medium text-bg hover:bg-white disabled:opacity-40"
+          className="rounded-md bg-ink px-3.5 text-[13px] font-medium text-bg hover:bg-ink-hover disabled:opacity-40"
         >
           보내기
         </button>

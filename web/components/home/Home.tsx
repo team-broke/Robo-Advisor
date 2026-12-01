@@ -342,9 +342,9 @@ function Skeleton() {
     >
       {[0, 1].map((i) => (
         <div key={i} className="glass animate-pulse rounded-2xl p-7">
-          <div className="h-7 w-2/3 rounded bg-white/10" />
-          <div className="mt-3 h-4 w-1/2 rounded bg-white/5" />
-          <div className="mt-8 h-32 rounded-xl bg-white/5" />
+          <div className="h-7 w-2/3 rounded bg-tint/10" />
+          <div className="mt-3 h-4 w-1/2 rounded bg-tint/5" />
+          <div className="mt-8 h-32 rounded-xl bg-tint/5" />
         </div>
       ))}
     </div>
@@ -356,9 +356,9 @@ function daysSince(iso: string) {
 }
 
 const primary =
-  "inline-block rounded-md bg-ink px-5 py-3 text-[14px] font-medium text-bg hover:bg-white";
+  "inline-block rounded-md bg-ink px-5 py-3 text-[14px] font-medium text-bg hover:bg-ink-hover";
 const secondary =
-  "inline-block rounded-md border border-line-strong px-4 py-2.5 text-[13px] hover:bg-white/5";
+  "inline-block rounded-md border border-line-strong px-4 py-2.5 text-[13px] hover:bg-tint/5";
 
 /** 판단 한 줄과 주 버튼 하나 */
 function VerdictCard({
@@ -510,7 +510,7 @@ function DriftAlert({ row, onOpen }: { row: Row; onOpen: () => void }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: EASE }}
       role="status"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-strong bg-white/[0.04] px-4 py-3 text-[13px]"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-strong bg-tint/[0.04] px-4 py-3 text-[13px]"
     >
       <p>
         <span className="mr-2 rounded bg-ink px-1.5 py-0.5 text-[11px] font-medium text-bg">
@@ -650,7 +650,7 @@ function EngineEmpty() {
       aria-label="엔진 결과 준비 중"
       className="rounded-2xl border border-dashed border-line-strong p-6 sm:p-7"
     >
-      <p className="w-fit rounded bg-white/5 px-1.5 py-0.5 text-[11px] text-ink-3">
+      <p className="w-fit rounded bg-tint/5 px-1.5 py-0.5 text-[11px] text-ink-3">
         준비 중
       </p>
       <h2 className="mt-3 text-[18px] font-medium">

@@ -1,8 +1,9 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { ReactNode, useId } from "react";
 
+import { useReducedMotionSafe } from "@/lib/motion";
 import { CountUp, EASE, Sparkline } from "@/components/motion/primitives";
 import { type Row, type Weights, displayName, percent, pp } from "@/lib/advisor";
 import { readableWon } from "@/lib/amount";
@@ -57,13 +58,13 @@ export function Tag({ children }: { children: ReactNode }) {
 export function Pending({ text = "엔진 결과가 연결되면 보여드려요." }: { text?: string }) {
   return (
     <div className="flex min-h-24 flex-col justify-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-5">
-      <span className="w-fit rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-ink-3">준비 중</span>
+      <span className="w-fit rounded bg-tint/5 px-1.5 py-0.5 text-[10px] text-ink-3">준비 중</span>
       <p className="text-[13px] text-ink-2">{text}</p>
     </div>
   );
 }
 
-const SHADE: Record<AssetClass, string> = { 주식: "#f4f4f2", 채권: "#a9aaa5", 대체: "#64655f", 현금: "#3a3b3d" };
+const SHADE: Record<AssetClass, string> = { 주식: "var(--series-1)", 채권: "var(--series-2)", 대체: "var(--series-3)", 현금: "var(--series-4)" };
 
 function ClassSwatch({ name }: { name: AssetClass }) {
   return name === "현금" ? (
@@ -76,7 +77,7 @@ function ClassSwatch({ name }: { name: AssetClass }) {
 // ---------------------------------------------------------------- 도넛
 
 export function Donut({ weights, size = 148, label, sub }: { weights: Weights; size?: number; label: ReactNode; sub?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const hatchId = useId();
   const totals = classTotals(weights);
   const r = 15.9155; // 둘레 100
@@ -86,11 +87,11 @@ export function Donut({ weights, size = 148, label, sub }: { weights: Weights; s
       <svg viewBox="0 0 42 42" className="size-full -rotate-0" role="img" aria-label="자산군 비중 도넛 차트">
         <defs>
           <pattern id={hatchId} width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="1.6" height="1.6" fill="#1b1c1e" />
-            <line x1="0" y1="0" x2="0" y2="1.6" stroke="#8a8b87" strokeWidth="0.5" />
+            <rect width="1.6" height="1.6" fill="var(--surface-solid)" />
+            <line x1="0" y1="0" x2="0" y2="1.6" stroke="var(--ink-3)" strokeWidth="0.5" />
           </pattern>
         </defs>
-        <circle cx="21" cy="21" r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="4.2" />
+        <circle cx="21" cy="21" r={r} fill="none" stroke="color-mix(in srgb, var(--tint) 6%, transparent)" strokeWidth="4.2" />
         {CLASSES.map((name, i) => {
           const value = Math.max(totals[name], 0) * 100;
           if (value <= 0) return null;
@@ -230,7 +231,7 @@ export function AllocationCard({
           </div>
           {rows && (
             <>
-              <p className="mt-4 inline-block rounded bg-white/10 px-2 py-1 text-[11px] tracking-wide">
+              <p className="mt-4 inline-block rounded bg-tint/10 px-2 py-1 text-[11px] tracking-wide">
                 {adjust ? "조정 제안" : "유지 가능"}
               </p>
               {top && Math.abs(top.change) >= 0.0005 && (
@@ -299,7 +300,7 @@ export function TrendCard({ points, tag, delay = 0 }: { points: Point[] | null; 
 
 /** 자산군별 현재(빗금) → 제안(흰색) 막대 */
 export function CompareCard({ current, proposal, tag }: { current: Weights | null; proposal: Weights | null; tag?: ReactNode }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   if (!current || !proposal) {
     return (
       <Card title="현재 → 제안" tag={tag}>
@@ -367,7 +368,7 @@ export function DigestCard({ rows, tag, action }: { rows: Row[] | null; tag?: Re
   const moved = rows.filter((r) => Math.abs(r.change) >= 0.03).length;
   return (
     <Card title="이번 점검 요약" tag={tag} action={action}>
-      <p className="inline-block rounded bg-white/10 px-2 py-1 text-[11px] tracking-wide">
+      <p className="inline-block rounded bg-tint/10 px-2 py-1 text-[11px] tracking-wide">
         {moved ? "조정 제안" : "유지 가능"}
       </p>
       <p className="mt-1.5 text-xs text-ink-3">3%p 이상 바뀌는 자산 {moved}개</p>
@@ -385,7 +386,7 @@ export function DigestCard({ rows, tag, action }: { rows: Row[] | null; tag?: Re
 
 /** 전략별 누적 수익 막대 */
 export function StrategyCard({ strategies, tag }: { strategies: StrategyRow[] | null; tag?: ReactNode }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const rows = strategies?.filter((s) => s.cumulative !== null) ?? [];
   if (!rows.length) {
     return (
@@ -440,7 +441,7 @@ export function SignalsCard({ signals, output, tag }: { signals: Signal[] | null
                 {Math.abs(s.value).toFixed(3)}
               </span>
             </div>
-            <div className="mt-1 h-1.5 rounded-sm bg-white/5">
+            <div className="mt-1 h-1.5 rounded-sm bg-tint/5">
               <div
                 className={`h-full rounded-sm ${!s.signed || s.value > 0 ? "bg-ink" : "hatch"}`}
                 style={{ width: `${(Math.abs(s.value) / top) * 100}%` }}
@@ -482,7 +483,7 @@ export function RiskCard({ risk, tag }: { risk: Risk | null; tag?: ReactNode }) 
               </span>
             </div>
             {value !== null && limit ? (
-              <div className="mt-1.5 h-1.5 rounded-sm bg-white/5">
+              <div className="mt-1.5 h-1.5 rounded-sm bg-tint/5">
                 <div
                   className={`h-full rounded-sm ${value > limit ? "hatch" : "bg-ink"}`}
                   style={{ width: `${Math.min(value / limit, 1) * 100}%` }}

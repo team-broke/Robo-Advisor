@@ -46,7 +46,7 @@ export function ChatFab({ enabled, loggedIn, guide }: { enabled: boolean; logged
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="대화 닫기"
-                className="grid size-8 place-items-center rounded-md text-ink-2 hover:bg-white/5 hover:text-ink"
+                className="grid size-8 place-items-center rounded-md text-ink-2 hover:bg-tint/5 hover:text-ink"
               >
                 <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
                   <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" />
@@ -66,7 +66,7 @@ export function ChatFab({ enabled, loggedIn, guide }: { enabled: boolean; logged
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.6, ease: EASE }}
-        className={`fixed bottom-6 right-6 z-50 items-center gap-2 rounded-full bg-ink px-5 py-3.5 text-[14px] font-medium text-bg shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] transition-colors hover:bg-white ${
+        className={`fixed bottom-6 right-6 z-50 items-center gap-2 rounded-full bg-ink px-5 py-3.5 text-[14px] font-medium text-bg shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] transition-colors hover:bg-ink-hover ${
           open ? "hidden sm:flex" : "flex"
         }`}
       >

@@ -1,11 +1,16 @@
 "use client";
 
-import { animate, motion, useInView, useReducedMotion } from "motion/react";
+import { animate, motion, useInView } from "motion/react";
 import { ReactNode, useEffect, useId, useRef, useState } from "react";
+
+import { useReducedMotionSafe } from "@/lib/motion";
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** 블러·투명도·살짝 위에서 등장. reduced-motion이면 즉시 표시. */
+/**
+ * 블러·투명도·살짝 위에서 등장. reduced-motion이면 즉시 표시.
+ * 마크업은 항상 같게 두고(하이드레이션 일치) 움직임 줄이기에서는 전환 시간만 0으로 한다.
+ */
 export function BlurIn({
   children,
   delay = 0,
@@ -17,15 +22,14 @@ export function BlurIn({
   className?: string;
   as?: "div" | "span" | "p" | "h1";
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const Tag = motion[as];
-  if (reduce) return <Tag className={className}>{children}</Tag>;
   return (
     <Tag
       className={className}
       initial={{ opacity: 0, filter: "blur(12px)", y: 14 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-      transition={{ duration: 0.9, delay, ease: EASE }}
+      transition={reduce ? { duration: 0 } : { duration: 0.9, delay, ease: EASE }}
     >
       {children}
     </Tag>
@@ -44,15 +48,14 @@ export function Rise({
   className?: string;
   inView?: boolean;
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
+  const reduce = useReducedMotionSafe();
   const target = { opacity: 1, y: 0 };
   return (
     <motion.div
       className={className}
       initial={{ opacity: 0, y: 16 }}
-      {...(inView ? { whileInView: target, viewport: { once: true, amount: 0.4 } } : { animate: target })}
-      transition={{ duration: 0.7, delay, ease: EASE }}
+      {...(inView && !reduce ? { whileInView: target, viewport: { once: true, amount: 0.4 } } : { animate: target })}
+      transition={reduce ? { duration: 0 } : { duration: 0.7, delay, ease: EASE }}
     >
       {children}
     </motion.div>
@@ -73,7 +76,7 @@ export function CountUp({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.6 });
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const [shown, setShown] = useState(reduce ? value : 0);
 
   useEffect(() => {
@@ -112,7 +115,7 @@ export function Sparkline({
   delay?: number;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const fillId = useId();
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -124,8 +127,8 @@ export function Sparkline({
     <svg viewBox={`0 0 ${width} ${height}`} className={className} role="img" aria-label="누적 수익 추이">
       <defs>
         <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--tint)" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="var(--tint)" stopOpacity="0" />
         </linearGradient>
       </defs>
       <motion.path
@@ -139,7 +142,7 @@ export function Sparkline({
       <motion.path
         d={d}
         fill="none"
-        stroke="#f4f4f2"
+        stroke="var(--ink)"
         strokeWidth={1.4}
         strokeLinejoin="round"
         initial={reduce ? false : { pathLength: 0 }}
@@ -153,15 +156,14 @@ export function Sparkline({
 
 /** 왼쪽부터 마스크로 드러나는 문장. */
 export function MaskReveal({ children, className }: { children: ReactNode; className?: string }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <p className={className}>{children}</p>;
+  const reduce = useReducedMotionSafe();
+  const shown = { clipPath: "inset(0 0% 0 0)" };
   return (
     <motion.p
       className={className}
       initial={{ clipPath: "inset(0 100% 0 0)" }}
-      whileInView={{ clipPath: "inset(0 0% 0 0)" }}
-      viewport={{ once: true, amount: 0.8 }}
-      transition={{ duration: 1.4, ease: EASE }}
+      {...(reduce ? { animate: shown } : { whileInView: shown, viewport: { once: true, amount: 0.8 } })}
+      transition={reduce ? { duration: 0 } : { duration: 1.4, ease: EASE }}
     >
       {children}
     </motion.p>

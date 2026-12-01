@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, ReactNode, useState } from "react";
 
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { call } from "@/lib/source";
 import type { User } from "@/lib/server-api";
 
@@ -34,7 +35,7 @@ function Note({ status }: { status: Status }) {
   return (
     <p
       role={status.kind === "error" ? "alert" : "status"}
-      className="mt-4 rounded-md border border-line-strong bg-white/5 px-3 py-2.5 text-[13px]"
+      className="mt-4 rounded-md border border-line-strong bg-tint/5 px-3 py-2.5 text-[13px]"
     >
       {status.text}
     </p>
@@ -48,13 +49,13 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement> & { label: str
       <span className="text-[12px] text-ink-2">{label}</span>
       <input
         {...rest}
-        className="mt-1.5 w-full rounded-md border border-line-strong bg-black/30 px-3 py-2.5 text-[14px] outline-none focus:border-ink-2"
+        className="mt-1.5 w-full rounded-md border border-line-strong bg-shade/30 px-3 py-2.5 text-[14px] outline-none focus:border-ink-2"
       />
     </label>
   );
 }
 
-const primary = "rounded-md bg-ink px-4 py-2.5 text-[13px] font-medium text-bg hover:bg-white disabled:opacity-60";
+const primary = "rounded-md bg-ink px-4 py-2.5 text-[13px] font-medium text-bg hover:bg-ink-hover disabled:opacity-60";
 
 export function AccountForms({ user, questions }: { user: User; questions: Question[] }) {
   return (
@@ -64,6 +65,9 @@ export function AccountForms({ user, questions }: { user: User; questions: Quest
       </div>
       <div className="space-y-5">
         <NameForm user={user} />
+        <Card title="화면 테마" description="시스템을 고르면 기기의 다크·라이트 설정에 맞춰 블랙·실버로 바뀌어요. 이 브라우저에만 저장돼요.">
+          <ThemeToggle className="w-fit" />
+        </Card>
         <PasswordForm />
         <DeleteForm />
       </div>
@@ -225,7 +229,7 @@ function DeleteForm() {
     <Card title="회원 탈퇴" description="계정, 투자 성향, 입력한 보유 자산이 모두 삭제되고 되돌릴 수 없어요.">
       <form onSubmit={submit} className="space-y-4">
         <Input label="비밀번호 확인" name="password" type="password" autoComplete="current-password" required />
-        <button type="submit" className="rounded-md border border-line-strong px-4 py-2.5 text-[13px] hover:bg-white/5">
+        <button type="submit" className="rounded-md border border-line-strong px-4 py-2.5 text-[13px] hover:bg-tint/5">
           탈퇴하기
         </button>
       </form>

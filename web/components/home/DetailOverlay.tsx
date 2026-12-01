@@ -1,8 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { MouseEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
+import { useReducedMotionSafe } from "@/lib/motion";
 import { EASE } from "@/components/motion/primitives";
 import { DETAIL_TITLES, DetailBody, type DetailId } from "@/components/home/details";
 import type { Answers, Row } from "@/lib/advisor";
@@ -68,7 +69,7 @@ export function Expandable({
   onSettled?: (id: DetailId) => void;
   children: ReactNode;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   // 카드 안의 링크·버튼(예: '수정', '자세히')은 원래 동작을 하고, 나머지 영역을 누르면 상세가 열린다.
   const activate = (event: MouseEvent) => {
     const interactive = (event.target as HTMLElement).closest("a,button,input,textarea,summary");
@@ -120,7 +121,7 @@ export function DetailOverlay({
   rows: Row[] | null;
   answers: Answers;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -142,7 +143,7 @@ export function DetailOverlay({
       {open && (
         <div className="fixed inset-0 z-[60]" role="presentation">
           <motion.div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-shade/70 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.25 }}
@@ -169,7 +170,7 @@ export function DetailOverlay({
                   type="button"
                   onClick={onClose}
                   aria-label="닫기"
-                  className="grid size-9 place-items-center rounded-full border border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink"
+                  className="grid size-9 place-items-center rounded-full border border-line-strong text-ink-2 hover:bg-tint/5 hover:text-ink"
                 >
                   <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
                     <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" />

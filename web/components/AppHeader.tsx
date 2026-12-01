@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Mark } from "@/components/Mark";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { User } from "@/lib/server-api";
 
 /** 로그인 후 화면 공통 머리글. */
@@ -10,7 +11,7 @@ export function AppHeader({ user, active }: { user: User | null; active: "home" 
     <Link
       href={href}
       aria-current={active === key ? "page" : undefined}
-      className={`rounded-md px-2.5 py-1.5 ${active === key ? "bg-white/[0.07] text-ink" : "text-ink-2 hover:text-ink"}`}
+      className={`rounded-md px-2.5 py-1.5 ${active === key ? "bg-tint/[0.07] text-ink" : "text-ink-2 hover:text-ink"}`}
     >
       {label}
     </Link>
@@ -29,6 +30,7 @@ export function AppHeader({ user, active }: { user: User | null; active: "home" 
         </nav>
       </div>
       <div className="flex items-center gap-4 text-[13px] text-ink-2">
+        <ThemeToggle className="hidden sm:flex" />
         {user ? (
           <>
             <span className="hidden sm:inline">{user.name}님</span>
@@ -39,7 +41,7 @@ export function AppHeader({ user, active }: { user: User | null; active: "home" 
             <Link href="/signup" className="hover:text-ink">
               회원가입
             </Link>
-            <Link href="/login" className="rounded-md bg-ink px-3 py-1.5 font-medium text-bg hover:bg-white">
+            <Link href="/login" className="rounded-md bg-ink px-3 py-1.5 font-medium text-bg hover:bg-ink-hover">
               로그인
             </Link>
           </>
