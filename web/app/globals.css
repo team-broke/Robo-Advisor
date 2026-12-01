@@ -49,7 +49,8 @@ body {
   color: var(--bg);
 }
 
-:focus-visible {
+/* 프로그램으로만 포커스를 받는 요소(tabindex=-1, 예: 상세 패널)에는 테두리를 그리지 않는다. */
+:focus-visible:not([tabindex="-1"]) {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
   border-radius: 6px;

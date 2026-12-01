@@ -13,25 +13,28 @@ export function Comparison({
   focus,
   onKeep,
   onClose,
+  bare = false,
 }: {
   rows: Row[];
   answers: Answers;
   focus: string | null;
   onKeep: () => void;
   onClose: () => void;
+  /** 상세 화면 안에서 카드 테두리·제목 없이 그린다. */
+  bare?: boolean;
 }) {
-  const [table, setTable] = useState(false);
+  const [table, setTable] = useState(bare);
   return (
     <motion.section
-      initial={{ opacity: 0, y: 16, filter: "blur(6px)" }}
+      initial={bare ? false : { opacity: 0, y: 16, filter: "blur(6px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.6, ease: EASE }}
-      className="glass rounded-2xl p-6 sm:p-7"
+      className={bare ? "" : "glass rounded-2xl p-6 sm:p-7"}
       aria-label="현재 비중과 제안 비중 비교"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[18px] font-medium">조정안 비교</h2>
+        {!bare && <h2 className="text-[18px] font-medium">조정안 비교</h2>}
         <p className="text-[12px] text-ink-3">변화가 큰 순서 · 막대는 %p 변화</p>
       </div>
       <Diverging rows={rows} focus={focus} />
