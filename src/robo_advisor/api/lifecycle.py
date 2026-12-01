@@ -46,6 +46,9 @@ class PreloadSettings(BaseSettings):
     checkpoint_sha256: str | None = Field(default=None, pattern=_DIGEST)
     policy_manifest: Path | None = None
     policy_manifest_sha256: str | None = Field(default=None, pattern=_DIGEST)
+    # 파생 결과만 서빙하는 실행: 체크포인트·관측 대신 사전 계산한 결정 표를 읽는다.
+    policy_decisions: Path | None = None
+    policy_decisions_sha256: str | None = Field(default=None, pattern=_DIGEST)
     shap_dir: Path | None = None
     shap_manifest_sha256: str | None = Field(default=None, pattern=_DIGEST)
     backtest_dir: Path | None = None
@@ -169,7 +172,64 @@ class PolicyOptimizer:
         )
 
 
+class DecisionTableOptimizer:
+    """학습 PC에서 미리 계산한 평가 시각별 비중만 조회한다. 모델·관측을 갖지 않는다."""
+
+    def __init__(self, table, assets, model_id):
+        index = table.index
+        if (
+            not isinstance(index, pd.DatetimeIndex)
+            or index.tz is None
+            or index.hasnans
+            or not index.is_unique
+            or not index.is_monotonic_increasing
+        ):
+            raise ValueError("decision table requires ordered unique aware timestamps")
+        if list(table.columns) != [*assets, "CASH"]:
+            raise ValueError("decision table columns differ from the declared assets")
+        self._weights = {
+            stamp: PortfolioWeights(
+                asset_weights=tuple(
+                    AssetWeight(asset=asset, weight=float(row[asset])) for asset in assets
+                ),
+                cash_weight=float(row["CASH"]),
+            )
+            for stamp, row in table.iterrows()
+        }
+        self.index, self.model_id = index, model_id
+
+    def latest_as_of(self, now):
+        stamp = pd.Timestamp(now)
+        if stamp.tzinfo is None:
+            raise NotFoundError("reference time must be timezone-aware")
+        available = self.index[self.index <= stamp]
+        if available.empty:
+            raise NotFoundError("no precomputed decision at or before requested time")
+        return available.max().to_pydatetime()
+
+    def optimize(self, as_of):
+        stamp = pd.Timestamp(as_of)
+        if stamp.tzinfo is None or stamp not in self._weights:
+            raise NotFoundError("no precomputed decision at requested timestamp")
+        return self._weights[stamp]
+
+
+def _load_decision_table(settings):
+    manifest = _manifest(settings.policy_decisions, settings.policy_decisions_sha256)
+    if manifest.get("schema_version") != 1 or manifest.get("kind") != "derived_policy_decisions":
+        raise ValueError("invalid policy decision manifest")
+    root = settings.policy_decisions.expanduser().parent
+    _, content = _payload(root, manifest["decisions"]["path"], manifest["decisions"])
+    table = pd.read_csv(io.BytesIO(content))
+    table.index = pd.DatetimeIndex(pd.to_datetime(table.pop("as_of"), utc=True))
+    return DecisionTableOptimizer(table, list(manifest["assets"]), manifest["model_id"])
+
+
 def _load_optimizer(settings):
+    if settings.policy_decisions is not None:
+        if settings.checkpoint_path is not None or settings.policy_manifest is not None:
+            raise ValueError("choose either a decision table or a checkpoint, not both")
+        return _load_decision_table(settings)
     from stable_baselines3 import PPO
     from robo_advisor.data.snapshot import read_frame
     from robo_advisor.explain.policy import ObservationLayout, PPOPolicyWrapper
@@ -344,7 +404,7 @@ def _load_research(settings):
 
 # 서비스별 필수 설정. 모두 비어 있으면 로드를 시도하지 않고 not_configured로 보고한다.
 _REQUIRED_SETTINGS = {
-    "optimizer": ("checkpoint_path", "policy_manifest"),
+    "optimizer": ("checkpoint_path", "policy_manifest", "policy_decisions"),
     "explainer": ("shap_dir",),
     "research": ("research_manifest",),
     "backtests": ("backtest_dir",),
