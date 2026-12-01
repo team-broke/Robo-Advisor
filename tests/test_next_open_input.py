@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from robo_advisor.backtest.comparison import save_comparison
 from robo_advisor.backtest.next_open_comparison import compare_next_open
 from robo_advisor.data.research_source_use import (
     DERIVED_OUTPUTS_ONLY,
@@ -241,6 +242,10 @@ def test_comparison_uses_identical_test_transitions_without_training(tmp_path, r
     )
     assert result.tables["test_regime_metrics"].observed_transitions.sum() == 36
     assert result.tables["validation_history"].score.tolist() == [0.3]
+    saved = save_comparison(result, tmp_path / "saved")
+    assert json.loads((saved / "manifest.json").read_text())["kind"] == "checkpoint_inference"
+    stamped = pd.read_csv(saved / "strategy_metrics.csv")
+    assert set(stamped.policy_version) == {result.manifest["policy_version"]}
     paths = result.tables["generalization_nav"]
     for period in checked.periods:
         transitions = paths[paths.period.eq(period.name)]
