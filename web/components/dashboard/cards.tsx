@@ -391,7 +391,7 @@ export function StrategyCard({ strategies, tag }: { strategies: StrategyRow[] | 
   if (!rows.length) {
     return (
       <Card title="전략 비교" tag={tag}>
-        <Pending text="PPO·MVO·동일가중·벤치마크 비교 결과가 연결되면 보여드려요." />
+        <Pending text="PPO·MVO·동일가중 비교 결과가 연결되면 보여드려요." />
       </Card>
     );
   }

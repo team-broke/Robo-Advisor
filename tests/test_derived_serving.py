@@ -86,7 +86,8 @@ def run(tmp_path):
     (training / "manifest.json").write_text(
         json.dumps({"run_id": "run-1", "input_gate": gate,
                     "checkpoint_sha256": {"best_model.zip": CHECKPOINT},
-                    "validation": {"history": [{"timesteps": 100, "score": 0.4}]}})  # fmt: skip
+                    "validation": {"history": [{"timesteps": 100, "score": 0.4}]},
+                    "config": {"env": {"mdd_limit": 0.15}}})  # fmt: skip
     )
     pd.DataFrame({"timesteps": [10, 10, 20], "reward_smoothed": [0.1, 0.2, 0.3]}).to_csv(
         training / "curves.csv", index=False
@@ -137,6 +138,7 @@ def test_exported_bundle_serves_every_derived_endpoint_without_checkpoint(run):
         assert [p["step"] for p in performance["learning_curve"]] == [10, 20, 100]
         risk = client.get("/dashboard/risk_monitor").json()["data"]
         assert min(p["value"] for p in risk["drawdown"]) < 0
+        assert risk["mdd_limit"] == pytest.approx(0.15)
 
 
 def test_export_refuses_inputs_not_registered_for_derived_serving(run):

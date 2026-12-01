@@ -318,6 +318,8 @@ def export_derived(comparison_dir, training_dir, output, shap_dir=None):
         "risk_monitor": {
             "var_95": ppo_metrics.get("var_95"),
             "cvar_95": ppo_metrics.get("cvar_95"),
+            # 학습·평가 환경의 Safe-Guard 낙폭 한도(설정값). 없으면 표시하지 않는다.
+            "mdd_limit": _finite((training.get("config") or {}).get("env", {}).get("mdd_limit")),
             "drawdown": series(curves["ppo"], ppo_nav / ppo_nav.cummax() - 1, "portfolio"),
         },
     }
