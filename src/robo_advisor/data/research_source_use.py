@@ -3,6 +3,24 @@
 import re
 
 LOCAL_ACADEMIC_POLICY = "local_academic_unverified_v1"
+# 원천은 재배포하지 않고, 모델이 계산한 파생 결과(비중·집계 지표·곡선·SHAP·태그 요약)만
+# 비상업 대학 연구 서비스에서 공개할 수 있다(#156). 원천 이용 근거는 여전히 미확인이다.
+DERIVED_SERVING_POLICY = "academic_derived_serving_unverified_v1"
+DERIVED_OUTPUTS_ONLY = "derived_outputs_only"
+# 정책별로 원천 감사가 정확히 기록해야 하는 허용 범위. 변환기·preflight·학습 게이트가 함께 쓴다.
+POLICY_SCOPES = {
+    LOCAL_ACADEMIC_POLICY: {
+        "scope": "local_noncommercial_academic",
+        "redistribution_allowed": False,
+        "public_serving_allowed": False,
+    },
+    DERIVED_SERVING_POLICY: {
+        "scope": "noncommercial_academic_service",
+        "redistribution_allowed": False,
+        "public_serving_allowed": DERIVED_OUTPUTS_ONLY,
+    },
+}
+ACADEMIC_POLICIES = frozenset(POLICY_SCOPES)
 _DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 _STATUSES = {"confirmed", "unverified", "prohibited"}
 
@@ -37,14 +55,16 @@ def source_use_policy(audit, assets, lineage_sha256):
         if "policy" in rights:
             raise ValueError("confirmed source use does not require an unverified-source policy")
         return None
-    if status != "unverified" or rights.get("policy") != LOCAL_ACADEMIC_POLICY:
+    policy = rights.get("policy")
+    if status != "unverified" or policy not in POLICY_SCOPES:
         raise ValueError("Research PPO source-use rights have not been confirmed")
-    if audit.get("status") != "unverified" or (
-        rights.get("scope") != "local_noncommercial_academic"
-        or rights.get("redistribution_allowed") is not False
-        or rights.get("public_serving_allowed") is not False
+    expected = POLICY_SCOPES[policy]
+    # True·1처럼 값만 같은 다른 타입을 막기 위해 타입까지 같아야 한다.
+    if audit.get("status") != "unverified" or any(
+        type(rights.get(key)) is not type(value) or rights.get(key) != value
+        for key, value in expected.items()
     ):
-        raise ValueError("unverified sources must be restricted to local noncommercial research")
+        raise ValueError("unverified sources must match the noncommercial research policy scope")
     if (
         set(sources) != set(assets) | {"FX"}
         or not any(row.get("status") == "unverified" for row in sources.values())
@@ -59,4 +79,4 @@ def source_use_policy(audit, assets, lineage_sha256):
         raise ValueError(
             "every asset and FX require source-use status, provenance and acquisition SHA-256"
         )
-    return LOCAL_ACADEMIC_POLICY
+    return policy
