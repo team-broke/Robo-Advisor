@@ -7,7 +7,12 @@ import pandas as pd
 import pytest
 
 from robo_advisor.backtest.next_open_comparison import compare_next_open
-from robo_advisor.data.research_source_use import LOCAL_ACADEMIC_POLICY
+from robo_advisor.data.research_source_use import (
+    DERIVED_OUTPUTS_ONLY,
+    DERIVED_SERVING_POLICY,
+    LOCAL_ACADEMIC_POLICY,
+    POLICY_SCOPES,
+)
 from robo_advisor.features.dataset import TEAM12_ASSETS
 from robo_advisor.features.next_open_input import convert_next_open
 from robo_advisor.ops.ppo_preflight import check_inputs, execution_period, json_bytes, sha256
@@ -245,14 +250,12 @@ def test_unconfirmed_rights_leave_no_conversion_output(tmp_path, recipe):
     assert not (tmp_path / "derived").exists()
 
 
-def academic_audit(tmp_path):
+def academic_audit(tmp_path, policy=LOCAL_ACADEMIC_POLICY):
     audit = json.loads((tmp_path / "audit.json").read_bytes())
     audit["source_use"] = {
         "status": "unverified",
-        "policy": LOCAL_ACADEMIC_POLICY,
-        "scope": "local_noncommercial_academic",
-        "redistribution_allowed": False,
-        "public_serving_allowed": False,
+        "policy": policy,
+        **POLICY_SCOPES[policy],
         "sources": {
             source: {
                 "source_ref": f"fixture/{source}",
@@ -266,8 +269,9 @@ def academic_audit(tmp_path):
 
 
 @pytest.mark.leakage
+@pytest.mark.parametrize("use_policy", [LOCAL_ACADEMIC_POLICY, DERIVED_SERVING_POLICY])
 def test_academic_source_evidence_passes_technical_checks_but_requires_review(
-    tmp_path, recipe, monkeypatch
+    tmp_path, recipe, monkeypatch, use_policy
 ):
     policy = json.loads((tmp_path / "policy.json").read_bytes())
     policy["fx_max_age_days"] = 14
@@ -275,13 +279,13 @@ def test_academic_source_evidence_passes_technical_checks_but_requires_review(
     tape["fx_max_age_days"] = 14
     recipe["execution_tape"] = write(tmp_path, "tape.json", tape)
     recipe["evaluation_policy"] = write(tmp_path, "policy.json", dict(policy, status="draft"))
-    recipe["source_audit"] = write(tmp_path, "audit.json", academic_audit(tmp_path))
+    recipe["source_audit"] = write(tmp_path, "audit.json", academic_audit(tmp_path, use_policy))
     root, spec = convert(tmp_path, recipe)
     checked = check_inputs(spec, root)
     assert checked.result["technical_status"] == "passed", checked.result
     assert checked.result["source_status"] == "unverified"
     assert checked.result["status"] == "blocked"
-    assert checked.result["source_use_policy"] == LOCAL_ACADEMIC_POLICY
+    assert checked.result["source_use_policy"] == use_policy
     assert checked.result["training_approved"] is False
 
     config = checked.config.model_copy(
@@ -306,7 +310,13 @@ def test_academic_source_evidence_passes_technical_checks_but_requires_review(
     write(tmp_path, registry.name, registry_data)
     with pytest.raises(ValueError, match="does not authorize this source-use policy"):
         authorize_research(config, pin)
-    entry["source_use_policy"] = LOCAL_ACADEMIC_POLICY
+    # 다른 연구 정책으로 등록된 항목은 이 입력을 허용하지 않는다.
+    other = DERIVED_SERVING_POLICY if use_policy == LOCAL_ACADEMIC_POLICY else LOCAL_ACADEMIC_POLICY
+    entry["source_use_policy"] = other
+    write(tmp_path, registry.name, registry_data)
+    with pytest.raises(ValueError, match="does not authorize this source-use policy"):
+        authorize_research(config, pin)
+    entry["source_use_policy"] = use_policy
     write(tmp_path, registry.name, registry_data)
     with pytest.raises(ValueError, match="requires an approved evaluation policy"):
         authorize_research(config, pin)
@@ -317,8 +327,10 @@ def test_academic_source_evidence_passes_technical_checks_but_requires_review(
     write(tmp_path, registry.name, registry_data)
     auth, _ = authorize_research(config, pin)
     assert auth["training_approved"] is False
+    assert auth["source_use_policy"] == use_policy
     assert auth["redistribution_allowed"] is False
-    assert auth["public_serving_allowed"] is False
+    expected_serving = False if use_policy == LOCAL_ACADEMIC_POLICY else DERIVED_OUTPUTS_ONLY
+    assert auth["public_serving_allowed"] == expected_serving
     with pytest.raises(ValueError, match="bars handoff bundles"):
         pack_run(spec, root, tmp_path / "handoff")
     assert not (tmp_path / "handoff").exists()
@@ -358,7 +370,7 @@ def test_academic_run_cannot_be_repackaged_with_confirmed_source_evidence(tmp_pa
         ("prohibited", "explicitly prohibits"),
         ("confirmed_with_prohibition", "explicitly prohibits"),
         ("failed", "unresolved failures"),
-        ("public_serving", "restricted to local noncommercial research"),
+        ("public_serving", "match the noncommercial research policy scope"),
         ("missing_fx", "every asset and FX"),
         ("unbound_lineage", "must be bound to the source lineage"),
     ],
@@ -430,3 +442,53 @@ def test_registry_binds_the_entire_next_open_preflight(tmp_path, recipe, monkeyp
     pin.write_bytes(pin.read_bytes() + b"\n")
     with pytest.raises(ValueError, match="preflight SHA-256 differs"):
         authorize_research(config, pin)
+
+
+@pytest.mark.parametrize(
+    ("policy", "field", "value"),
+    [
+        # 파생 서빙 정책도 원천 재배포·전체 공개는 허용하지 않는다.
+        (DERIVED_SERVING_POLICY, "public_serving_allowed", True),
+        (DERIVED_SERVING_POLICY, "public_serving_allowed", False),
+        (DERIVED_SERVING_POLICY, "redistribution_allowed", True),
+        (DERIVED_SERVING_POLICY, "scope", "local_noncommercial_academic"),
+        # 로컬 정책에 파생 서빙 범위를 섞어 기록할 수 없다.
+        (LOCAL_ACADEMIC_POLICY, "public_serving_allowed", DERIVED_OUTPUTS_ONLY),
+        (LOCAL_ACADEMIC_POLICY, "scope", "noncommercial_academic_service"),
+        # 값만 같은 다른 타입(0 == False)은 받지 않는다.
+        (LOCAL_ACADEMIC_POLICY, "redistribution_allowed", 0),
+    ],
+)
+def test_academic_policies_require_their_exact_scope(tmp_path, recipe, policy, field, value):
+    audit = academic_audit(tmp_path, policy)
+    audit["source_use"][field] = value
+    recipe["source_audit"] = write(tmp_path, "audit.json", audit)
+    with pytest.raises(ValueError, match="match the noncommercial research policy scope"):
+        convert(tmp_path, recipe)
+    assert not (tmp_path / "derived").exists()
+
+
+def test_unknown_academic_policy_is_not_confirmed(tmp_path, recipe):
+    audit = academic_audit(tmp_path)
+    audit["source_use"]["policy"] = "public_unverified_v1"
+    recipe["source_audit"] = write(tmp_path, "audit.json", audit)
+    with pytest.raises(ValueError, match="rights have not been confirmed"):
+        convert(tmp_path, recipe)
+
+
+def test_derived_serving_run_still_cannot_be_repackaged_with_source_data(tmp_path, recipe):
+    root, spec = convert(tmp_path, recipe)
+    spec["training_manifest"] = write(
+        root,
+        "run.json",
+        {
+            "input_gate": {
+                "source_use_policy": DERIVED_SERVING_POLICY,
+                "redistribution_allowed": False,
+                "public_serving_allowed": DERIVED_OUTPUTS_ONLY,
+            }
+        },
+    )
+    with pytest.raises(ValueError, match="training authorization bars handoff bundles"):
+        pack_run(spec, root, tmp_path / "handoff")
+    assert not (tmp_path / "handoff").exists()

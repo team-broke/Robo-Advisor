@@ -13,7 +13,7 @@ import inspect
 import pandas as pd
 import yaml
 
-from robo_advisor.data.research_source_use import LOCAL_ACADEMIC_POLICY
+from robo_advisor.data.research_source_use import ACADEMIC_POLICIES, POLICY_SCOPES
 from robo_advisor.rl.market_execution_input import EXECUTION_FILE
 
 # This path is repository owned. A caller-supplied spec is evidence, not authority.
@@ -174,7 +174,7 @@ def _registry():
         elif "preflight_spec_sha256" in entry:
             raise ValueError("preflight registry pins are reserved for execution research entries")
         if "source_use_policy" in entry and (
-            EXECUTION_FILE not in hashes or entry["source_use_policy"] != LOCAL_ACADEMIC_POLICY
+            EXECUTION_FILE not in hashes or entry["source_use_policy"] not in ACADEMIC_POLICIES
         ):
             raise ValueError("invalid execution research source-use policy")
         if not isinstance(entry["review_ref"], str) or not _REVIEW.fullmatch(entry["review_ref"]):
@@ -225,7 +225,7 @@ def authorize_research(config, preflight_spec):
     if use_policy != entry.get("source_use_policy"):
         raise ValueError("research registry does not authorize this source-use policy")
     if (
-        use_policy == LOCAL_ACADEMIC_POLICY
+        use_policy in ACADEMIC_POLICIES
         and report["evaluation_policy"]["reported_status"] != "approved"
     ):
         raise ValueError("local academic research requires an approved evaluation policy")
@@ -255,9 +255,12 @@ def authorize_research(config, preflight_spec):
         "file_sha256": hashes,
         "training_approved": False,
     }
-    if use_policy == LOCAL_ACADEMIC_POLICY:
+    if use_policy in ACADEMIC_POLICIES:
+        scope = POLICY_SCOPES[use_policy]
         authorization.update(
-            source_use_policy=use_policy, redistribution_allowed=False, public_serving_allowed=False
+            source_use_policy=use_policy,
+            redistribution_allowed=scope["redistribution_allowed"],
+            public_serving_allowed=scope["public_serving_allowed"],
         )
     return authorization, checked
 

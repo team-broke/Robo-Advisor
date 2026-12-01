@@ -45,7 +45,16 @@ jobs:
             requirements.txt
             requirements-dev.txt
 
+      # 고정 버전 파일이 같으면 설치된 파이썬 환경을 그대로 복원해 설치(약 1분 30초)를 건너뛴다.
+      - name: 의존성 캐시
+        id: deps
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.pythonLocation }}
+          key: deps-${{ runner.os }}-${{ env.pythonLocation }}-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
+
       - name: 런타임·개발 의존성 설치
+        if: steps.deps.outputs.cache-hit != 'true'
         run: pip install -r requirements.txt -r requirements-dev.txt
 
       - name: 패키지 설치
@@ -56,11 +65,13 @@ jobs:
 
       # 기존 필수 체크 "테스트" 안에서 실행하므로 누수 실패도 병합을 차단한다.
       # pytest는 선택된 테스트가 없어도 종료 코드 5로 실패한다.
+      # 러너 코어 수만큼 병렬로 실행한다(pytest-xdist).
       - name: 누수 검증
-        run: pytest -q -m leakage --strict-markers
+        run: pytest -q -n auto -m leakage --strict-markers
 
+      # 누수 테스트는 위 단계에서 이미 실행했으므로 중복 실행하지 않는다.
       - name: pytest
-        run: pytest -q --cov=robo_advisor --cov-report=term-missing
+        run: pytest -q -n auto -m "not leakage" --strict-markers --cov=robo_advisor --cov-report=term-missing
 
   web:
     name: 웹

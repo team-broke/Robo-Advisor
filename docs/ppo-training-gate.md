@@ -49,6 +49,26 @@ python -m robo_advisor.rl.train --config ROOT/config.json \
   재현 패키지 생성은 차단된다. 로컬 실행 범위 준수는 팀이 통제하며, 공개 서빙은 별도의
   이용 근거와 팀 검토가 필요하다.
 
+## 파생 결과만 공개 서빙하는 비상업 연구 서비스
+
+`academic_derived_serving_unverified_v1`(#156)은 `local_academic_unverified_v1`과 같은 원천 조건
+(이용 근거 미확인, 명시적 금지·품질 `failed` 차단, 12자산과 `FX`별 출처·수집 증빙)을 요구한다.
+차이는 학습한 run의 **파생 결과**를 비상업 대학 연구 서비스(웹)에서 공개할 수 있다는 점뿐이다.
+
+- 원천 감사의 `source_use`에 `policy: academic_derived_serving_unverified_v1`,
+  `scope: noncommercial_academic_service`, `redistribution_allowed: false`,
+  `public_serving_allowed: "derived_outputs_only"`를 기록한다. 값과 타입이 정확히 같아야 한다.
+- 공개할 수 있는 것: 목표 비중, 집계 성과지표, 누적 수익 곡선, SHAP 기여도, 리스크 태그 요약.
+- 공개·재배포하지 않는 것: 원천 가격·OHLC·체결 테이프, 학습 입력 파일, 모델 가중치, 관측 원본.
+  원천을 담는 handoff 번들 생성은 이 정책에서도 차단된다.
+- 서비스 화면에 연구용 결과, 투자 권유 아님, 데이터 출처와 한계를 표시하고 상업적으로 이용하지 않는다.
+- 학습 manifest의 `input_gate`에 `public_serving_allowed: "derived_outputs_only"`가 기록된다.
+  두 정책 모두 허용 목록의 `source_use_policy`와 preflight 결과가 같아야 학습할 수 있다.
+- 기존 `local_academic_unverified_v1` 등록과 해시는 바뀌지 않는다. W2를 이 정책으로 서빙하려면
+  원천 감사의 `source_use`를 바꿔 다시 변환하고, v2 평가 정책
+  (`config/research_policies/w2-h10-next-open-price-only-v2.json`) 승인 사본으로 preflight를 만든 뒤
+  허용 목록 항목의 `source_use_policy`, 파일 해시, preflight 해시를 리뷰로 다시 고정한다.
+
 ### W2 H.10 가격수익률 명세
 
 `config/research_policies/w2-h10-next-open-price-only-v1.json`은 PR #155의 검토 초안이다.
