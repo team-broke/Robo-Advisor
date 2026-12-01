@@ -513,6 +513,8 @@ def save_comparison(result, output):
     metadata = result.manifest
     if metadata["status"] != "unverified" or metadata["training_approved"] is not False:
         raise ValueError("comparison output cannot certify training or performance")
+    # 기준선 비교는 comparison_policy에, next-open 체크포인트 비교는 최상위 policy_version에 버전을 둔다.
+    version = metadata.get("comparison_policy", {}).get("version") or metadata["policy_version"]
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     files = {}
@@ -520,7 +522,7 @@ def save_comparison(result, output):
         path = output / f"{name}.csv"
         table.assign(
             result_kind=metadata["kind"],
-            policy_version=metadata["comparison_policy"]["version"],
+            policy_version=version,
             status="unverified",
             training_approved=False,
         ).to_csv(path, index=False, encoding="utf-8", lineterminator="\n")
