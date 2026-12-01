@@ -109,18 +109,25 @@ ssh train-pc "wsl -e bash -c 'tar -C ~/ra-runs -czf - models/$RUN artifacts/trai
 # 비교 스펙: preflight·training_manifest·checkpoint(best_model.zip)를 --root 기준 경로와 SHA-256으로 고정한다.
 $PY -m robo_advisor.backtest.next_open_comparison --root ~ \
   --spec ~/ra-runs/w2-comparison-spec.json --output ~/ra-runs/w2-comparison
+# SHAP(Test 결정 233개 × 출력 13개, 학습 PC에서 약 40분). 결과에 관측이 들어 있어 학습 PC 밖으로 옮기지 않는다.
+nohup $PY -W ignore -m robo_advisor.experiments.next_open_shap --root ~ \
+  --spec ~/ra-runs/w2-comparison-spec.json --output ~/ra-runs/w2-shap > ~/ra-runs/w2-shap.out 2>&1 &
 $PY -m robo_advisor.experiments.derived_serving --comparison ~/ra-runs/w2-comparison \
-  --training ~/ra-runs/artifacts/training/$RUN --output ~/ra-runs/served/$RUN
+  --training ~/ra-runs/artifacts/training/$RUN --output ~/ra-runs/served/$RUN --shap ~/ra-runs/w2-shap
 ```
+
+`--shap`을 주면 결정 표는 SHAP이 설명한 것과 같은 관측에서 계산한 목표 비중(경계로 자른 정책 평균의
+softmax)이 되고, `explanations/`에 기여도·정책 평균·기준값만 담긴다(관측값 없음). 없으면 결정 표는 체결 뒤
+보유 비중이고 `/explain`은 꺼진다.
 
 내보내기는 `input_gate.public_serving_allowed`가 `derived_outputs_only`이고 비교 결과가 그 실행의 선택
 체크포인트에서 나온 경우에만 동작한다. 결과 폴더에는 평가 시각별 PPO 보유 비중(`decisions/`), 전략·구간별
-집계 지표(`backtests/`), 화면 JSON(`dashboard/`), API 설정(`serving.env`)만 있다. 체결 가격(`rebalance_history`)·
+집계 지표(`backtests/`), 화면 JSON(`dashboard/`), SHAP 기여도(`explanations/`), API 설정(`serving.env`)만 있다. 체결 가격(`rebalance_history`)·
 관측·모델 가중치는 넣지 않는다.
 
 ```bash
 # 작업자 PC: 파생 산출물만 가져와 로컬 API에 연결한다(artifacts/는 Git 제외).
 mkdir -p artifacts/served
 ssh train-pc 'wsl -e bash -s' <<<"tar -C ~/ra-runs/served/$RUN -czf - ." | tar -xzf - -C artifacts/served
-./scripts/dev.sh api    # serving.env를 읽어 optimizer·backtests·dashboard를 켠다
+./scripts/dev.sh api    # serving.env를 읽어 optimizer·explainer·backtests·dashboard를 켠다
 ```
