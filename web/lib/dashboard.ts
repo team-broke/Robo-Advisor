@@ -1,0 +1,194 @@
+/**
+ * 홈 대시보드가 쓰는 데이터를 한 번에 읽어 화면용 모양으로 정리한다.
+ * 랜딩의 데모 카드와 실제 홈이 같은 모양을 써서, 랜딩에서 보여 준 화면이 곧 실제 화면이 되게 한다.
+ */
+
+import { CASH, type Weights, weightsDict } from "@/lib/advisor";
+import type { Failure, Holdings, Source } from "@/lib/source";
+
+export type AssetClass = "주식" | "채권" | "대체" | "현금";
+export const CLASSES: AssetClass[] = ["주식", "채권", "대체", "현금"];
+
+const CLASS_OF: Record<string, AssetClass> = {
+  SPY: "주식",
+  IWM: "주식",
+  EFA: "주식",
+  EEM: "주식",
+  KODEX_200TR: "주식",
+  IEF: "채권",
+  TIP: "채권",
+  LQD: "채권",
+  KTB10Y: "채권",
+  GLD: "대체",
+  DBC: "대체",
+  VNQ: "대체",
+  [CASH]: "현금",
+};
+
+export function assetClass(asset: string): AssetClass {
+  return CLASS_OF[asset] ?? "대체";
+}
+
+export function classTotals(weights: Weights): Record<AssetClass, number> {
+  const totals: Record<AssetClass, number> = { 주식: 0, 채권: 0, 대체: 0, 현금: 0 };
+  for (const [asset, weight] of Object.entries(weights)) totals[assetClass(asset)] += weight;
+  return totals;
+}
+
+export type Point = { timestamp: string; value: number };
+export type StrategyRow = { name: string; cumulative: number | null; sharpe: number | null; mdd: number | null };
+export type Signal = { feature: string; value: number; signed: boolean };
+export type Risk = {
+  var95: number | null;
+  varLimit: number | null;
+  cvar95: number | null;
+  cvarLimit: number | null;
+  mddLimit: number | null;
+  events: number;
+  tags: { asset: string; kind: string; severity: number | null }[];
+};
+export type Anova = { metric: string | null; alpha: number; rows: { effect: string; F: number | null; p: number | null; eta: number | null }[] };
+
+export type DashboardData = {
+  current: Weights | null;
+  currentAsOf: string | null;
+  /** mine: 사용자가 입력한 보유 자산, engine: 엔진 산출물의 기준 포트폴리오 */
+  currentSource: "mine" | "engine" | null;
+  holdingsTotal: number | null;
+  proposal: Weights | null;
+  proposalAsOf: string | null;
+  modelId: string | null;
+  cumulative: Point[] | null;
+  cumulativeAsOf: string | null;
+  strategies: StrategyRow[] | null;
+  signals: Signal[] | null;
+  signalOutput: string | null;
+  risk: Risk | null;
+  anova: Anova | null;
+  failures: Failure[];
+};
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+export async function loadDashboard(source: Source, holdings: Holdings | null): Promise<DashboardData> {
+  const [portfolio, optimized, performance, shap, risk, anova] = await Promise.all([
+    source.section("portfolio"),
+    source.optimize(),
+    source.section("rl_performance"),
+    source.section("shap"),
+    source.section("risk_monitor"),
+    source.section("anova"),
+  ]);
+  const failures: Failure[] = [];
+  const data: DashboardData = {
+    current: null,
+    currentAsOf: null,
+    currentSource: null,
+    holdingsTotal: null,
+    proposal: null,
+    proposalAsOf: null,
+    modelId: null,
+    cumulative: null,
+    cumulativeAsOf: null,
+    strategies: null,
+    signals: null,
+    signalOutput: null,
+    risk: null,
+    anova: null,
+    failures,
+  };
+
+  if (!source.demo && holdings) {
+    data.current = weightsDict({
+      asset_weights: holdings.positions.map((p) => ({ asset: p.asset, weight: p.weight })),
+      cash_weight: holdings.cash_weight,
+    });
+    data.currentAsOf = holdings.updated_at;
+    data.currentSource = "mine";
+    data.holdingsTotal = holdings.total;
+  }
+  if (portfolio.ok) {
+    const d = portfolio.value.data as { weights?: Parameters<typeof weightsDict>[0] | null; cumulative_returns?: unknown };
+    if (!data.current && d.weights) {
+      data.current = weightsDict(d.weights);
+      data.currentAsOf = portfolio.value.as_of;
+      data.currentSource = "engine";
+    }
+    const points = (Array.isArray(d.cumulative_returns) ? d.cumulative_returns : [])
+      .map((p: { timestamp: string; value: unknown }) => ({ timestamp: p.timestamp, value: num(p.value) }))
+      .filter((p): p is Point => p.value !== null);
+    if (points.length > 1) {
+      data.cumulative = points;
+      data.cumulativeAsOf = portfolio.value.as_of;
+    }
+  } else failures.push(portfolio);
+
+  if (optimized.ok) {
+    data.proposal = weightsDict(optimized.value.weights);
+    data.proposalAsOf = optimized.value.as_of;
+    data.modelId = optimized.value.model_id;
+  } else failures.push(optimized);
+
+  if (performance.ok) {
+    const rows = (performance.value.data.metrics as { strategy: string; metrics: Record<string, unknown> }[]) ?? [];
+    if (rows.length) {
+      data.strategies = rows.map((r) => ({
+        name: r.strategy,
+        cumulative: num(r.metrics.cumulative_return),
+        sharpe: num(r.metrics.sharpe),
+        mdd: num(r.metrics.mdd),
+      }));
+    }
+  }
+
+  if (shap.ok) {
+    const d = shap.value.data as {
+      force?: { feature: string; contribution: number }[];
+      summary?: { feature: string; mean_abs_shap: number }[];
+      output?: string | null;
+    };
+    const force = (d.force ?? []).filter((f) => num(f.contribution) !== null);
+    const summary = (d.summary ?? []).filter((s) => num(s.mean_abs_shap) !== null);
+    // 방향이 있는 force가 있으면 그것을, 없으면 크기만 있는 summary를 쓴다.
+    data.signals = force.length
+      ? force.map((f) => ({ feature: f.feature, value: f.contribution, signed: true }))
+      : summary.length
+        ? summary.map((s) => ({ feature: s.feature, value: s.mean_abs_shap, signed: false }))
+        : null;
+    data.signals = data.signals?.sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 6) ?? null;
+    data.signalOutput = d.output ?? null;
+  }
+
+  if (risk.ok) {
+    const d = risk.value.data as Record<string, unknown>;
+    const tags = (Array.isArray(d.tags) ? d.tags : []) as { asset: string; event_type: string; severity?: unknown }[];
+    data.risk = {
+      var95: num(d.var_95),
+      varLimit: num(d.var_limit),
+      cvar95: num(d.cvar_95),
+      cvarLimit: num(d.cvar_limit),
+      mddLimit: num(d.mdd_limit),
+      events: Array.isArray(d.safeguard_events) ? d.safeguard_events.length : 0,
+      tags: tags.map((t) => ({ asset: t.asset, kind: t.event_type, severity: num(t.severity) })),
+    };
+  }
+
+  if (anova.ok) {
+    const d = anova.value.data as { metric?: string | null; alpha?: number; results?: Record<string, unknown>[] };
+    const rows = (d.results ?? []).map((r) => ({
+      effect: String(r.effect ?? ""),
+      F: num(r.F),
+      p: num(r.p),
+      eta: num(r.eta_squared),
+    }));
+    if (rows.length) data.anova = { metric: d.metric ?? null, alpha: d.alpha ?? 0.05, rows };
+  }
+  return data;
+}
+
+const FEATURE_KIND: Record<string, string> = { rsi14: "RSI(14)", macd: "MACD", volatility20: "20일 변동성" };
+
+export function featureLabel(name: string, displayName: (asset: string) => string): string {
+  const [kind, asset] = name.split("__");
+  return asset ? `${displayName(asset)} ${FEATURE_KIND[kind] ?? kind}` : name;
+}

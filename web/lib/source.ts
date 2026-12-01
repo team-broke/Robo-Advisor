@@ -3,7 +3,7 @@
  * 실패는 숨기지 않고 code·status로 돌려줘 화면이 '준비 중'과 오류를 구분하게 한다.
  */
 
-import type { ApiWeights } from "@/lib/advisor";
+import { type ApiWeights, compare, weightsDict } from "@/lib/advisor";
 import {
   ASSETS,
   CURRENT,
@@ -89,8 +89,19 @@ function metrics(curve: number[]) {
   };
 }
 
+/** 기준일에서 거슬러 올라간 영업일 시계열(데모). */
+function demoSeries(values: number[]) {
+  const days: string[] = [];
+  const day = new Date(DEMO_AS_OF);
+  while (days.length < values.length) {
+    if (day.getUTCDay() !== 0 && day.getUTCDay() !== 6) days.unshift(day.toISOString());
+    day.setUTCDate(day.getUTCDate() - 1);
+  }
+  return values.map((value, i) => ({ timestamp: days[i], value, series: "portfolio" }));
+}
+
 const DEMO_SECTIONS: Record<Section, Record<string, unknown>> = {
-  portfolio: { weights: weights(CURRENT, CURRENT_CASH) },
+  portfolio: { weights: weights(CURRENT, CURRENT_CASH), cumulative_returns: demoSeries(STRATEGIES[0].curve) },
   rl_performance: {
     metrics: STRATEGIES.map((s) => ({ strategy: s.name, metrics: metrics(s.curve) })),
   },
@@ -102,6 +113,12 @@ const DEMO_SECTIONS: Record<Section, Record<string, unknown>> = {
       { feature: "volatility20__IEF", mean_abs_shap: 0.061 },
       { feature: "macd__KTB10Y", mean_abs_shap: 0.044 },
       { feature: "rsi14__EEM", mean_abs_shap: 0.031 },
+    ],
+    force: [
+      { feature: "volatility20__SPY", contribution: -0.21 },
+      { feature: "macd__GLD", contribution: 0.14 },
+      { feature: "rsi14__SPY", contribution: -0.09 },
+      { feature: "volatility20__IEF", contribution: 0.06 },
     ],
     output: "SPY",
     unit: "raw_policy_mean_logit",
@@ -175,3 +192,27 @@ export const chatApi = {
   send: (messages: ChatTurn[], guide: Record<string, string>) =>
     call<ChatReply>("chat", { method: "POST", body: JSON.stringify({ messages, guide }) }),
 };
+
+// ---------------------------------------------------------------- 랜딩용 데모 데이터
+
+/** 랜딩 카드가 홈과 같은 컴포넌트로 그리도록 데모 대시보드 데이터를 동기로 만든다. */
+export function demoDashboard() {
+  const proposal = weightsDict(weights(PROPOSED, PROPOSED_CASH));
+  const current = weightsDict(weights(CURRENT, CURRENT_CASH));
+  const shap = DEMO_SECTIONS.shap as { force: { feature: string; contribution: number }[]; output: string };
+  return {
+    current,
+    proposal,
+    rows: compare(current, proposal),
+    asOf: DEMO_AS_OF,
+    points: (DEMO_SECTIONS.portfolio.cumulative_returns as { timestamp: string; value: number }[]).map(
+      ({ timestamp, value }) => ({ timestamp, value }),
+    ),
+    strategies: STRATEGIES.map((s) => {
+      const m = metrics(s.curve);
+      return { name: s.name, cumulative: m.cumulative_return, sharpe: m.sharpe, mdd: m.mdd };
+    }),
+    signals: shap.force.map((f) => ({ feature: f.feature, value: f.contribution, signed: true })),
+    signalOutput: shap.output,
+  };
+}
