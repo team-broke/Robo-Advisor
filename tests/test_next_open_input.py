@@ -456,6 +456,47 @@ def test_registry_binds_the_entire_next_open_preflight(tmp_path, recipe, monkeyp
         authorize_research(config, pin)
 
 
+def test_registry_accepts_only_listed_experiment_preflights(tmp_path, recipe, monkeypatch):
+    """보상·seed만 다른 실험 preflight 여러 개를 같은 데이터셋 항목에 목록으로 등록한다."""
+    root, spec = convert(tmp_path, recipe)
+    checked = check_inputs(spec, root)
+    config = checked.config.model_copy(
+        update={
+            "data": checked.config.data.model_copy(update={"dataset_dir": root / "native"}),
+        }
+    )
+    pin = root / "preflight.json"
+    entry = {
+        "dataset_id": spec["dataset_id"],
+        "file_sha256": checked.dataset.file_sha256,
+        "allowed_train_start": config.data.train_start.isoformat(),
+        "allowed_train_end": config.data.train_end.isoformat(),
+        "review_ref": "https://github.com/team-broke/Robo-Advisor/pull/153",
+        "limitations": ["isolated test fixture registry"],
+    }
+    registry = tmp_path / "registry.json"
+    monkeypatch.setattr(training_gate, "RESEARCH_REGISTRY", registry)
+    other = "0" * 64
+
+    def register(pins):
+        write(
+            tmp_path,
+            registry.name,
+            {"schema_version": 1, "research_datasets": [{**entry, "preflight_spec_sha256": pins}]},
+        )
+
+    register([other, sha256(pin.read_bytes())])
+    result, _ = authorize_research(config, pin)
+    assert result["training_approved"] is False
+    register([other])
+    with pytest.raises(ValueError, match="preflight SHA-256 differs"):
+        authorize_research(config, pin)
+    for invalid in ([], [other, other], [other, "not-a-digest"], {"a": other}):
+        register(invalid)
+        with pytest.raises(ValueError, match="require a preflight SHA-256"):
+            authorize_research(config, pin)
+
+
 @pytest.mark.parametrize(
     ("policy", "field", "value"),
     [

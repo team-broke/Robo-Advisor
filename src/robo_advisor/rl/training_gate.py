@@ -168,8 +168,15 @@ def _registry():
         ):
             raise ValueError("invalid or duplicate research dataset hashes")
         if EXECUTION_FILE in hashes:
-            pin = entry.get("preflight_spec_sha256")
-            if not isinstance(pin, str) or not _DIGEST.fullmatch(pin):
+            # 보상·seed처럼 preflight에 고정되는 설정만 다른 실험은 같은 데이터셋 항목에 해시 목록으로 둔다.
+            pins = entry.get("preflight_spec_sha256")
+            pins = [pins] if isinstance(pins, str) else pins
+            if (
+                not isinstance(pins, list)
+                or not pins
+                or len(set(pins)) != len(pins)
+                or any(not isinstance(pin, str) or not _DIGEST.fullmatch(pin) for pin in pins)
+            ):
                 raise ValueError("execution research registry entries require a preflight SHA-256")
         elif "preflight_spec_sha256" in entry:
             raise ValueError("preflight registry pins are reserved for execution research entries")
@@ -209,10 +216,9 @@ def authorize_research(config, preflight_spec):
     entry = _registry().get(spec.get("dataset_id"))
     if entry is None:
         raise ValueError("dataset is absent from the reviewed research registry")
-    if (
-        EXECUTION_FILE in entry["file_sha256"]
-        and hashlib.sha256(content).hexdigest() != entry["preflight_spec_sha256"]
-    ):
+    pins = entry.get("preflight_spec_sha256")
+    pins = {pins} if isinstance(pins, str) else set(pins or ())
+    if EXECUTION_FILE in entry["file_sha256"] and hashlib.sha256(content).hexdigest() not in pins:
         raise ValueError("preflight SHA-256 differs from the reviewed execution research registry")
     root = path.parent
     checked = check_inputs(spec, root, check_environments=False)
