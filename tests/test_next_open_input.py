@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from robo_advisor.backtest.comparison import save_comparison
 from robo_advisor.backtest.next_open_comparison import compare_next_open
 from robo_advisor.data.research_source_use import (
     DERIVED_OUTPUTS_ONLY,
@@ -201,6 +202,13 @@ def test_conversion_pins_tape_and_uses_first_in_partition_decision(tmp_path, rec
     test = checked.periods[-1]
     subset = execution_period(checked.dataset, pd.Timestamp(test.start), pd.Timestamp(test.end), 4)
     assert subset.returns.index[3] == pd.Timestamp(test.start)
+    # Train 진단처럼 시작은 인덱스(UTC)에서, 끝은 서울 시각 문자열에서 와도 같은 구간이어야 한다.
+    index = checked.dataset.returns.index
+    seoul_end = pd.Timestamp(test.end).tz_convert("Asia/Seoul")
+    mixed = execution_period(
+        checked.dataset, index[index >= pd.Timestamp(test.start)][0], seoul_end, 4
+    )
+    assert mixed.returns.index.equals(subset.returns.index)
 
 
 @pytest.mark.leakage
@@ -234,6 +242,10 @@ def test_comparison_uses_identical_test_transitions_without_training(tmp_path, r
     )
     assert result.tables["test_regime_metrics"].observed_transitions.sum() == 36
     assert result.tables["validation_history"].score.tolist() == [0.3]
+    saved = save_comparison(result, tmp_path / "saved")
+    assert json.loads((saved / "manifest.json").read_text())["kind"] == "checkpoint_inference"
+    stamped = pd.read_csv(saved / "strategy_metrics.csv")
+    assert set(stamped.policy_version) == {result.manifest["policy_version"]}
     paths = result.tables["generalization_nav"]
     for period in checked.periods:
         transitions = paths[paths.period.eq(period.name)]

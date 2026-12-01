@@ -402,7 +402,13 @@ def _check_environments(dataset, config, bounds):
 
 def execution_period(dataset, start, end, lookback):
     """Borrow context, with the first decision itself inside the selected period."""
-    begin, stop = dataset.returns.index.searchsorted([start, end])
+    index = dataset.returns.index
+    # 시작은 인덱스(UTC)에서, 끝은 기간 문자열(+09:00)에서 올 수 있다. 시간대가 섞인 리스트는
+    # object 배열이 되어 searchsorted가 실패하므로 둘 다 인덱스 시간대로 맞춘다.
+    bounds = [pd.Timestamp(value) for value in (start, end)]
+    if index.tz is not None:
+        bounds = [stamp.tz_convert(index.tz) if stamp.tzinfo else stamp for stamp in bounds]
+    begin, stop = index.searchsorted(bounds)
     if begin < lookback - 1 or stop - begin < 2:
         raise ValueError("execution partition lacks context or at least two decisions")
     cut = slice(begin - lookback + 1, stop)
