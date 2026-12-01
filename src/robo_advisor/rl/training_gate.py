@@ -13,6 +13,7 @@ import inspect
 import pandas as pd
 import yaml
 
+from robo_advisor.data.research_source_use import LOCAL_ACADEMIC_POLICY
 from robo_advisor.rl.market_execution_input import EXECUTION_FILE
 
 # This path is repository owned. A caller-supplied spec is evidence, not authority.
@@ -146,7 +147,8 @@ def _registry():
             "limitations",
         }
         if not isinstance(entry, dict) or not required <= set(entry) <= required | {
-            "preflight_spec_sha256"
+            "preflight_spec_sha256",
+            "source_use_policy",
         }:
             raise ValueError("invalid research dataset entry")
         dataset_id = entry["dataset_id"]
@@ -171,6 +173,10 @@ def _registry():
                 raise ValueError("execution research registry entries require a preflight SHA-256")
         elif "preflight_spec_sha256" in entry:
             raise ValueError("preflight registry pins are reserved for execution research entries")
+        if "source_use_policy" in entry and (
+            EXECUTION_FILE not in hashes or entry["source_use_policy"] != LOCAL_ACADEMIC_POLICY
+        ):
+            raise ValueError("invalid execution research source-use policy")
         if not isinstance(entry["review_ref"], str) or not _REVIEW.fullmatch(entry["review_ref"]):
             raise ValueError("research review must reference this repository's PR or issue")
         if (
@@ -215,6 +221,14 @@ def authorize_research(config, preflight_spec):
         raise ValueError(f"research preflight rejected input: {report['reasons']}")
     if checked.config is None or checked.dataset is None:
         raise ValueError("research preflight did not return checked inputs")
+    use_policy = report.get("source_use_policy")
+    if use_policy != entry.get("source_use_policy"):
+        raise ValueError("research registry does not authorize this source-use policy")
+    if (
+        use_policy == LOCAL_ACADEMIC_POLICY
+        and report["evaluation_policy"]["reported_status"] != "approved"
+    ):
+        raise ValueError("local academic research requires an approved evaluation policy")
     actual = config.model_dump(mode="json")
     expected = checked.config.model_dump(mode="json")
     expected["data"]["dataset_dir"] = str((root / expected["data"]["dataset_dir"]).resolve())
@@ -231,7 +245,7 @@ def authorize_research(config, preflight_spec):
         entry["allowed_train_end"]
     ):
         raise ValueError("training period exceeds the reviewed research interval")
-    return {
+    authorization = {
         "kind": "research",
         "dataset_id": spec["dataset_id"],
         "review_ref": entry["review_ref"],
@@ -240,7 +254,12 @@ def authorize_research(config, preflight_spec):
         "source_status": report["source_status"],
         "file_sha256": hashes,
         "training_approved": False,
-    }, checked
+    }
+    if use_policy == LOCAL_ACADEMIC_POLICY:
+        authorization.update(
+            source_use_policy=use_policy, redistribution_allowed=False, public_serving_allowed=False
+        )
+    return authorization, checked
 
 
 def authorize_training_input(config, *, smoke, preflight_spec=None):

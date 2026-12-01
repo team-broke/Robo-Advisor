@@ -7,9 +7,11 @@ import pandas as pd
 import pytest
 
 from robo_advisor.backtest.next_open_comparison import compare_next_open
+from robo_advisor.data.research_source_use import LOCAL_ACADEMIC_POLICY
 from robo_advisor.features.dataset import TEAM12_ASSETS
 from robo_advisor.features.next_open_input import convert_next_open
 from robo_advisor.ops.ppo_preflight import check_inputs, execution_period, json_bytes, sha256
+from robo_advisor.ops.ppo_reproducibility import pack_run
 from robo_advisor.rl.market_execution import ENVIRONMENT_VERSION
 from robo_advisor.rl.training import _make_env, load_training_dataset
 from robo_advisor.rl import training_gate
@@ -239,6 +241,145 @@ def test_unconfirmed_rights_leave_no_conversion_output(tmp_path, recipe):
     audit["source_use"] = {"status": "unverified"}
     recipe["source_audit"] = write(tmp_path, "audit.json", audit)
     with pytest.raises(ValueError, match="rights have not been confirmed"):
+        convert(tmp_path, recipe)
+    assert not (tmp_path / "derived").exists()
+
+
+def academic_audit(tmp_path):
+    audit = json.loads((tmp_path / "audit.json").read_bytes())
+    audit["source_use"] = {
+        "status": "unverified",
+        "policy": LOCAL_ACADEMIC_POLICY,
+        "scope": "local_noncommercial_academic",
+        "redistribution_allowed": False,
+        "public_serving_allowed": False,
+        "sources": {
+            source: {
+                "source_ref": f"fixture/{source}",
+                "acquisition_sha256": sha256(source.encode()),
+                "status": "confirmed" if source == "FX" else "unverified",
+            }
+            for source in (*TEAM12_ASSETS, "FX")
+        },
+    }
+    return audit
+
+
+@pytest.mark.leakage
+def test_academic_source_evidence_passes_technical_checks_but_requires_review(
+    tmp_path, recipe, monkeypatch
+):
+    policy = json.loads((tmp_path / "policy.json").read_bytes())
+    policy["fx_max_age_days"] = 14
+    tape = json.loads((tmp_path / "tape.json").read_bytes())
+    tape["fx_max_age_days"] = 14
+    recipe["execution_tape"] = write(tmp_path, "tape.json", tape)
+    recipe["evaluation_policy"] = write(tmp_path, "policy.json", dict(policy, status="draft"))
+    recipe["source_audit"] = write(tmp_path, "audit.json", academic_audit(tmp_path))
+    root, spec = convert(tmp_path, recipe)
+    checked = check_inputs(spec, root)
+    assert checked.result["technical_status"] == "passed", checked.result
+    assert checked.result["source_status"] == "unverified"
+    assert checked.result["status"] == "blocked"
+    assert checked.result["source_use_policy"] == LOCAL_ACADEMIC_POLICY
+    assert checked.result["training_approved"] is False
+
+    config = checked.config.model_copy(
+        update={"data": checked.config.data.model_copy(update={"dataset_dir": root / "native"})}
+    )
+    registry = tmp_path / "registry.json"
+    monkeypatch.setattr(training_gate, "RESEARCH_REGISTRY", registry)
+    pin = root / "preflight.json"
+    write(tmp_path, registry.name, {"schema_version": 1, "research_datasets": []})
+    with pytest.raises(ValueError, match="absent from the reviewed research registry"):
+        authorize_research(config, pin)
+    entry = {
+        "dataset_id": spec["dataset_id"],
+        "file_sha256": checked.dataset.file_sha256,
+        "allowed_train_start": config.data.train_start.isoformat(),
+        "allowed_train_end": config.data.train_end.isoformat(),
+        "review_ref": "https://github.com/team-broke/Robo-Advisor/pull/153",
+        "limitations": ["isolated test fixture registry"],
+        "preflight_spec_sha256": sha256(pin.read_bytes()),
+    }
+    registry_data = {"schema_version": 1, "research_datasets": [entry]}
+    write(tmp_path, registry.name, registry_data)
+    with pytest.raises(ValueError, match="does not authorize this source-use policy"):
+        authorize_research(config, pin)
+    entry["source_use_policy"] = LOCAL_ACADEMIC_POLICY
+    write(tmp_path, registry.name, registry_data)
+    with pytest.raises(ValueError, match="requires an approved evaluation policy"):
+        authorize_research(config, pin)
+
+    policy_path = spec["evaluation_policy"]["path"]
+    spec["evaluation_policy"] = write(root, policy_path, policy)
+    entry["preflight_spec_sha256"] = write(root, pin.name, spec)["sha256"]
+    write(tmp_path, registry.name, registry_data)
+    auth, _ = authorize_research(config, pin)
+    assert auth["training_approved"] is False
+    assert auth["redistribution_allowed"] is False
+    assert auth["public_serving_allowed"] is False
+    with pytest.raises(ValueError, match="bars handoff bundles"):
+        pack_run(spec, root, tmp_path / "handoff")
+    assert not (tmp_path / "handoff").exists()
+
+
+@pytest.mark.parametrize("age_days", [None, 14, 15])
+def test_local_academic_fx_age_limit_requires_matching_policy(tmp_path, recipe, age_days):
+    recipe["source_audit"] = write(tmp_path, "audit.json", academic_audit(tmp_path))
+    policy = json.loads((tmp_path / "policy.json").read_bytes())
+    policy["fx_max_age_days"] = age_days
+    recipe["evaluation_policy"] = write(tmp_path, "policy.json", policy)
+    with pytest.raises(ValueError, match="FX age limit must match the tape"):
+        convert(tmp_path, recipe)
+    assert not (tmp_path / "derived").exists()
+
+
+def test_academic_run_cannot_be_repackaged_with_confirmed_source_evidence(tmp_path, recipe):
+    root, spec = convert(tmp_path, recipe)
+    spec["training_manifest"] = write(
+        root,
+        "run.json",
+        {
+            "input_gate": {
+                "source_use_policy": LOCAL_ACADEMIC_POLICY,
+                "redistribution_allowed": False,
+            }
+        },
+    )
+    with pytest.raises(ValueError, match="training authorization bars handoff bundles"):
+        pack_run(spec, root, tmp_path / "handoff")
+    assert not (tmp_path / "handoff").exists()
+
+
+@pytest.mark.parametrize(
+    ("defect", "message"),
+    [
+        ("prohibited", "explicitly prohibits"),
+        ("confirmed_with_prohibition", "explicitly prohibits"),
+        ("failed", "unresolved failures"),
+        ("public_serving", "restricted to local noncommercial research"),
+        ("missing_fx", "every asset and FX"),
+        ("unbound_lineage", "must be bound to the source lineage"),
+    ],
+)
+def test_local_academic_conversion_rejects_ineligible_sources(tmp_path, recipe, defect, message):
+    audit = academic_audit(tmp_path)
+    rights = audit["source_use"]
+    if defect in {"prohibited", "confirmed_with_prohibition"}:
+        rights["sources"][TEAM12_ASSETS[0]]["status"] = "prohibited"
+        if defect == "confirmed_with_prohibition":
+            rights.update(status="confirmed", review_ref="fixture only")
+    elif defect == "failed":
+        audit["status"] = "failed"
+    elif defect == "public_serving":
+        rights["public_serving_allowed"] = True
+    elif defect == "missing_fx":
+        del rights["sources"]["FX"]
+    else:
+        audit["source_lineage_sha256"] = "0" * 64
+    recipe["source_audit"] = write(tmp_path, "audit.json", audit)
+    with pytest.raises(ValueError, match=message):
         convert(tmp_path, recipe)
     assert not (tmp_path / "derived").exists()
 

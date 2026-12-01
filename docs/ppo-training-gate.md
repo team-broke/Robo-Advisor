@@ -29,6 +29,27 @@ python -m robo_advisor.rl.train --config ROOT/config.json \
 검증 실패는 모델·환경·학습 산출물 디렉터리 생성 전에 중단된다. 학습 manifest에는
 `input_gate`에 자료 유형, ID, 검토 근거, 입력 해시, 기술·원천 상태 및 한계를 기록한다.
 
+## 이용 근거가 미확인된 원천의 로컬 연구 검토
+
+`market-next-open-v1`은 비상업적 대학 과제의 로컬 연구에 한해
+`local_academic_unverified_v1`을 검토할 수 있다. 이용 근거가 미확인된 원천은
+`unverified`로 기록한다. 명시적으로 이용이 금지된 원천과 품질 감사 `failed` 입력은 차단한다.
+팀의 연구용 등록은 공급자 허가를 발급하지 않는다.
+
+- 원천 감사의 `source_use`에 `status: unverified`, `policy: local_academic_unverified_v1`,
+  `scope: local_noncommercial_academic`, `redistribution_allowed: false`,
+  `public_serving_allowed: false`를 기록한다. `sources`에는 12자산과 `FX`의 상태,
+  출처 참조 `source_ref`, 수집 증빙의 `acquisition_sha256`을 각각 기재한다. 검토자가
+  원본의 증빙 해시와 이용 범위를 대조한다.
+- 시점 정책이 초안이어도 변환과 기술 검사는 가능하다. 실제 학습에는 승인된 평가 정책과
+  이 정책을 명시한 허용 목록 항목이 모두 필요하다. 평가 정책의 `fx_max_age_days`는
+  테이프에 기록된 1~14일의 한도와 일치해야 하며, 14일 적용도 검토 대상이다.
+  허용 목록은 체결 테이프를 포함한
+  파일별 해시, 전체 preflight 해시, 검토 근거 및 허용 학습 범위를 고정한다.
+- 학습 manifest에 원천 미확인과 공개 서빙·재배포 금지 범위를 남긴다. 원천을 복사하는
+  재현 패키지 생성은 차단된다. 로컬 실행 범위 준수는 팀이 통제하며, 공개 서빙은 별도의
+  이용 근거와 팀 검토가 필요하다.
+
 ## 합성 테스트와 신뢰 경계
 
 기존 합성 smoke 테스트는 저장소의 지정된 pytest fixture 모듈이 만든 임시 입력의 해시를
