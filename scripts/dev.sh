@@ -7,14 +7,15 @@
 # - 루트 .env가 섞이지 않게 API는 artifacts/dev에서 실행하고 필요한 API_* 값만 넘긴다.
 # - 계정 DB는 artifacts/dev/accounts.db에 남아 재시작해도 유지된다(artifacts/는 Git 제외).
 # - 루트 .env의 LLM_* 값(대화용 게이트웨이)만 API에 넘긴다.
-# - 합성 산출물(모델·SHAP·백테스트·대시보드)은 #61 통합 후 `fixtures` 모드로 추가한다.
-#   그 전까지 api 모드에서 계정 외 서비스는 503(not_configured)이고 화면은 '준비 중'을 보여준다.
+# - 학습 결과의 파생 산출물(SERVED_DIR, 기본 artifacts/served)에 serving.env가 있으면 그 API_* 값을
+#   절대 경로로 바꿔 넘긴다(결정 표·백테스트 지표·대시보드). 없으면 해당 서비스는 503(not_configured).
 # - Ctrl-C 한 번이면 띄운 프로세스를 모두 정리한다.
 set -euo pipefail
 
 MODE="${1:-demo}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEV_DIR="$ROOT/artifacts/dev"
+SERVED_DIR="${SERVED_DIR:-$ROOT/artifacts/served}"
 API_PORT="${API_PORT:-8000}"
 WEB_PORT="${WEB_PORT:-3000}"
 PYTHON="${PYTHON:-$ROOT/.venv/bin/python}"
@@ -60,11 +61,22 @@ start_api() {
       esac
     done < "$ROOT/.env"
   fi
-  say "API  → http://127.0.0.1:$API_PORT  (계정 DB: artifacts/dev/accounts.db, LLM 설정 ${#llm_env[@]}개)"
+  # 파생 산출물(학습 PC에서 내보낸 결과). 경로 값은 serving.env 폴더 기준이라 절대 경로로 바꾼다.
+  local served_env=()
+  if [[ -f "$SERVED_DIR/serving.env" ]]; then
+    while IFS='=' read -r key value; do
+      case "$key" in
+        API_POLICY_DECISIONS|API_BACKTEST_DIR|API_DASHBOARD_MANIFEST) served_env+=("$key=$SERVED_DIR/$value") ;;
+        API_*_SHA256) served_env+=("$key=$value") ;;
+      esac
+    done < "$SERVED_DIR/serving.env"
+  fi
+  say "API  → http://127.0.0.1:$API_PORT  (계정 DB: artifacts/dev/accounts.db, LLM 설정 ${#llm_env[@]}개, 파생 산출물 ${#served_env[@]}개)"
   (
     cd "$DEV_DIR"
     exec env -i PATH="$PATH" HOME="$HOME" LANG="${LANG:-en_US.UTF-8}" \
       ${llm_env[@]+"${llm_env[@]}"} \
+      ${served_env[@]+"${served_env[@]}"} \
       API_DATABASE_URL="sqlite:///$DEV_DIR/accounts.db" \
       "$PYTHON" -m uvicorn robo_advisor.api.app:app \
       --host 127.0.0.1 --port "$API_PORT" --reload --reload-dir "$ROOT/src" --log-level warning
