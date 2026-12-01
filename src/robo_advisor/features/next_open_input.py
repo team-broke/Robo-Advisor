@@ -6,6 +6,7 @@ import tempfile
 
 import pandas as pd
 
+from robo_advisor.data.research_source_use import source_use_policy
 from robo_advisor.features.dataset import TEAM12_ASSETS
 from robo_advisor.ops.ppo_preflight import check_inputs, json_bytes, object_json, pinned, sha256
 from robo_advisor.rl.market_execution import ENVIRONMENT_VERSION
@@ -24,10 +25,7 @@ def convert_next_open(recipe_path, output):
         for name in ("lineage", "source_audit", "calendar", "evaluation_policy", "training_config")
     }
     audit = object_json(evidence["source_audit"])
-    if audit.get("source_use", {}).get("status") != "confirmed":
-        raise ValueError("Research PPO source-use rights have not been confirmed")
-    if audit.get("status") == "failed":
-        raise ValueError("The source audit has unresolved failures")
+    source_use_policy(audit, TEAM12_ASSETS, sha256(evidence["lineage"]))
     tape_bytes = pinned(recipe_path.parent, recipe["execution_tape"])
     execution = read_execution(object_json(tape_bytes), TEAM12_ASSETS)
     evaluation = object_json(evidence["calendar"])

@@ -255,8 +255,13 @@ def _bundle(spec, root, *, relocated=False):
         raise ValueError(f"preflight {report['status']}: {report['reasons']}")
     if report["source_status"] == "failed":
         raise ValueError("failed source audit blocks run handoff")
+    if report.get("source_use_policy") is not None:
+        raise ValueError("local academic policy bars handoff bundles containing source data")
     run_content = pinned(root, spec["training_manifest"])
     manifest = object_json(run_content)
+    recorded_gate = manifest.get("input_gate")
+    if isinstance(recorded_gate, dict) and recorded_gate.get("redistribution_allowed") is False:
+        raise ValueError("training authorization bars handoff bundles containing source data")
     run_id = _validate_run(manifest, checked.config, checked, spec)
     _native_path(spec["training_manifest"]["path"], run_id, "manifest.json")
     if not relocated:

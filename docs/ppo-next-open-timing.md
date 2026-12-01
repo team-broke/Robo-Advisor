@@ -60,9 +60,11 @@
 가격은 `split_adjusted_price_only`, 배당을 반영해 조정된 가격은 `total_return_adjusted`다.
 기준이 다른 복구 종가와 시가를 섞는 입력은 변환에서 차단한다.
 
-원천 감사에는 `source_use.status=confirmed` 및 `source_use.review_ref`, 원본 계보 해시를
-기록한다. 평가 정책에는 검토된 `execution_model`, `approval_ref`와 정렬된 `assumed_sources`
-(예: `FX`, `SPY.close`)를 담는다. 가정을 쓰면 `source_status=unverified` 상태를 유지한다.
+원천 감사에는 원본 계보 해시와 이용 근거를 기록한다. 이용이 확인된 경우
+`source_use.status=confirmed`와 `source_use.review_ref`를 사용한다. 미확인 원천의
+로컬 연구 검토 절차는 [PPO 연구 입력 게이트](ppo-training-gate.md)를 따른다.
+평가 정책에는 `execution_model`과 정렬된 `assumed_sources`(예: `FX`, `SPY.close`)를 담고,
+승인 시 `approval_ref`를 기록한다. 가정을 쓰면 `source_status=unverified` 상태를 유지한다.
 허용 목록 등록은 기존 입력 SHA-256에 테이프 해시 및 `preflight_spec_sha256`을 포함해
 권리·정책·일정의 정확한 검토본을 고정한다. 등록은 별도 리뷰를 거친다.
 

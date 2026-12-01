@@ -13,6 +13,11 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from robo_advisor.data.research_source_use import (
+    LOCAL_ACADEMIC_POLICY,
+    source_use_evidence,
+    source_use_policy,
+)
 from robo_advisor.diagnostics.inputs import read_pinned
 from robo_advisor.diagnostics.ppo_diagnostics import DiagnosticPeriod, _period_dataset, _timestamp
 from robo_advisor.features.dataset import TEAM12_ASSETS
@@ -168,17 +173,22 @@ def _check_execution_manifest(manifest, dataset, kind, evidence, window_id):
     ):
         raise ValueError("next-open manifest differs from its source lineage or input hashes")
     audit = object_json(evidence["source_audit"])
-    rights = audit.get("source_use", {})
-    if (
-        rights.get("status") != "confirmed"
-        or not rights.get("review_ref")
-        or audit.get("source_lineage_sha256") != manifest["source_lineage_sha256"]
-    ):
-        raise ValueError("next-open source-use rights require reviewed, lineage-bound evidence")
+    use_policy = source_use_policy(audit, TEAM12_ASSETS, manifest["source_lineage_sha256"])
     policy = object_json(evidence["evaluation_policy"])
+    if use_policy == LOCAL_ACADEMIC_POLICY:
+        age_days = policy.get("fx_max_age_days")
+        if (
+            type(age_days) is not int
+            or not 1 <= age_days <= 14
+            or pd.Timedelta(days=age_days) != dataset.execution.tape.fx_max_age
+        ):
+            raise ValueError(
+                "local academic FX age limit must match the tape and be at most 14 days"
+            )
     assumed = sorted(dataset.execution.assumed_sources)
     if (
-        policy.get("status") != "approved"
+        policy.get("status")
+        not in ({"draft", "approved"} if use_policy == LOCAL_ACADEMIC_POLICY else {"approved"})
         or policy.get("execution_model") != ENVIRONMENT_VERSION
         or policy.get("assumed_sources") != assumed
         or (assumed and audit.get("status") == "passed")
@@ -197,12 +207,12 @@ def _check_execution_manifest(manifest, dataset, kind, evidence, window_id):
             observed.to_numpy(), replay.to_numpy()
         ):
             raise ValueError("next-open native observations do not match the tape replay")
+    return use_policy
 
 
 def _check_dataset_manifest(manifest, dataset, kind, evidence, bounds, window_id):
     if dataset.execution is not None:
-        _check_execution_manifest(manifest, dataset, kind, evidence, window_id)
-        return
+        return _check_execution_manifest(manifest, dataset, kind, evidence, window_id)
     native = manifest.get("conversion_version") == CONVERSION_VERSION
     if not native and (
         kind != "synthetic"
@@ -456,6 +466,7 @@ def check_inputs(spec, root, *, relocated=False, check_environments=True):
         evidence = checked.evidence
         if "source_audit" in evidence:
             audit = object_json(evidence["source_audit"])
+            source_use_evidence(audit)
             if audit.get("training_approved") is not False:
                 raise ValueError("source audit must explicitly record training_approved=false")
             if audit.get("status") not in {"passed", "unverified", "failed"}:
@@ -479,7 +490,7 @@ def check_inputs(spec, root, *, relocated=False, check_environments=True):
             _check_config_location(root, config, descriptors)
         checked.dataset = _load_dataset(checked.files)
         checked.periods, bounds = _periods(spec["periods"])
-        _check_dataset_manifest(
+        use_policy = _check_dataset_manifest(
             object_json(evidence["dataset_manifest"]),
             checked.dataset,
             kind,
@@ -487,6 +498,8 @@ def check_inputs(spec, root, *, relocated=False, check_environments=True):
             bounds,
             spec.get("window_id"),
         )
+        if use_policy is not None:
+            result["source_use_policy"] = use_policy
         result["calendar"] = _check_schedule(
             object_json(evidence["calendar"]), checked.dataset, bounds, kind
         )
