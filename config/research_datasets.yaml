@@ -3,10 +3,11 @@
 # training interval, review reference, and unresolved source limitations.
 schema_version: 1
 research_datasets:
-  # The preflight pin is for the post-review specification. The draft cannot match it.
+  # #155 inputs re-audited for derived-output serving (#156) and rebound on the x86_64 train PC
+  # with scripts/rebind_derived_serving.py. Native input hashes are unchanged from #155.
   - dataset_id: team12-w2-h10-next-open-price-only-v1
-    source_use_policy: local_academic_unverified_v1
-    review_ref: https://github.com/team-broke/Robo-Advisor/pull/155
+    source_use_policy: academic_derived_serving_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/pull/157
     allowed_train_start: "2021-01-01T00:00:00+09:00"
     allowed_train_end: "2024-12-30T15:30:00+09:00"
     file_sha256:
@@ -14,10 +15,10 @@ research_datasets:
       rsi.parquet: 40c6678688a2ea1389fb07fc338ec3fb2dbc1e08ff8e30dc491d32574e4bafe4
       macd.parquet: 22ab8d1bd0342d0c9f8e469b6c9d9cf3325df0bae471b553a967dd7f652aee83
       market_execution.json: 4ce39fabf66b8e37b48fb5b6b2ddf45490b242034cbdd8b01cec14cca7a10113
-    preflight_spec_sha256: 1d4abff9e5ebe57d53dcbbc4b5260ee36f3fc976088e5a6d130116249eefe8c8
+    preflight_spec_sha256: 0529fd01813bf14efcd6742926a2950815f8195d00823ccdd253456d63c39301
     limitations:
-      - Noncommercial local university research only. ETF source-use permissions remain unverified.
-      - No source data redistribution or public serving. Explicit supplier restrictions still apply.
+      - Noncommercial academic research service only. ETF source-use permissions remain unverified.
+      - No redistribution of source prices, execution tape, training inputs or model weights. Only derived outputs (target weights, aggregate metrics, return curves, SHAP attributions, risk tag summaries) may be served publicly. Explicit supplier restrictions still apply.
       - Historical price and FX release times are assumed. H.10 maximum observation age is 14 calendar days.
       - Price-only returns omit cash distributions. Historical vintages and the reference calendar remain unverified.
       - PPO updates end before Validation begins in 2024. The execution cutoff includes Validation for checkpoint selection only.
