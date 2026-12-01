@@ -53,7 +53,7 @@ def _require(service: Any, name: str) -> Any:
 
 
 def _finite_or_none(value: Any) -> float | None:
-    if value is None:  # 스키마·저장소가 허용하는 정의되지 않은 지표
+    if value is None:
         return None
     number = float(value)
     return number if math.isfinite(number) else None

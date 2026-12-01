@@ -13,12 +13,19 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from robo_advisor.data.research_source_use import (
+    LOCAL_ACADEMIC_POLICY,
+    source_use_evidence,
+    source_use_policy,
+)
 from robo_advisor.diagnostics.inputs import read_pinned
 from robo_advisor.diagnostics.ppo_diagnostics import DiagnosticPeriod, _period_dataset, _timestamp
 from robo_advisor.features.dataset import TEAM12_ASSETS
 from robo_advisor.features.dataset_io import _check_lineage, _unique_object
 from robo_advisor.features.ppo_input import CONVERSION_VERSION
 from robo_advisor.rl.evaluation import evaluation_env_config
+from robo_advisor.rl.market_execution import ENVIRONMENT_VERSION
+from robo_advisor.rl.market_execution_input import EXECUTION_FILE, read_execution
 from robo_advisor.rl.training import TrainingConfig, TrainingDataset, _make_env
 from robo_advisor.rl.validation import split_validation
 from robo_advisor.schemas.risk import RiskTag
@@ -135,10 +142,77 @@ def _load_dataset(files):
         tags = tuple(RiskTag.model_validate(row) for row in raw.to_dict(orient="records"))
         if any(tag.asset not in assets for tag in tags):
             raise ValueError("risk_tags must reference assets in the dataset")
-    return TrainingDataset(*frames, tags, hashes)
+    execution = (
+        read_execution(object_json(files[EXECUTION_FILE]), assets)
+        if EXECUTION_FILE in files
+        else None
+    )
+    return TrainingDataset(*frames, tags, hashes, execution)
+
+
+def _check_execution_manifest(manifest, dataset, kind, evidence, window_id):
+    if (
+        kind != "research"
+        or manifest.get("conversion_version") != ENVIRONMENT_VERSION
+        or manifest.get("training_approved") is not False
+        or manifest.get("window_id") != _text(window_id, "window_id")
+        or manifest.get("asset_order") != list(TEAM12_ASSETS)
+        or list(dataset.returns.columns) != list(TEAM12_ASSETS)
+    ):
+        raise ValueError("next-open input requires an explicit Team12 research manifest")
+    lineage = object_json(evidence["lineage"])
+    if (
+        lineage.get("training_approved") is not False
+        or lineage.get("dataset_kind")
+        not in {"experimental_real", "research_only", "validated_research"}
+        or manifest.get("dataset_kind") != lineage["dataset_kind"]
+        or lineage.get("asset_order") != manifest["asset_order"]
+        or manifest.get("source_lineage_sha256") != sha256(evidence["lineage"])
+        or {name: entry["sha256"] for name, entry in manifest["files"].items()}
+        != dataset.file_sha256
+    ):
+        raise ValueError("next-open manifest differs from its source lineage or input hashes")
+    audit = object_json(evidence["source_audit"])
+    use_policy = source_use_policy(audit, TEAM12_ASSETS, manifest["source_lineage_sha256"])
+    policy = object_json(evidence["evaluation_policy"])
+    if use_policy == LOCAL_ACADEMIC_POLICY:
+        age_days = policy.get("fx_max_age_days")
+        if (
+            type(age_days) is not int
+            or not 1 <= age_days <= 14
+            or pd.Timedelta(days=age_days) != dataset.execution.tape.fx_max_age
+        ):
+            raise ValueError(
+                "local academic FX age limit must match the tape and be at most 14 days"
+            )
+    assumed = sorted(dataset.execution.assumed_sources)
+    if (
+        policy.get("status")
+        not in ({"draft", "approved"} if use_policy == LOCAL_ACADEMIC_POLICY else {"approved"})
+        or policy.get("execution_model") != ENVIRONMENT_VERSION
+        or policy.get("assumed_sources") != assumed
+        or (assumed and audit.get("status") == "passed")
+    ):
+        raise ValueError(
+            "next-open policy must approve the listed assumptions and preserve unverified status"
+        )
+    dates = dataset.returns.index
+    if dataset.execution.decisions.searchsorted(dates[0]) < 33:
+        raise ValueError("next-open input requires 33 prior decisions for warmup")
+    for observed, replay in zip(
+        (dataset.returns, dataset.rsi, dataset.macd), dataset.execution.frames()
+    ):
+        replay = replay.reindex(dates)
+        if not np.isfinite(replay.to_numpy()).all() or not np.array_equal(
+            observed.to_numpy(), replay.to_numpy()
+        ):
+            raise ValueError("next-open native observations do not match the tape replay")
+    return use_policy
 
 
 def _check_dataset_manifest(manifest, dataset, kind, evidence, bounds, window_id):
+    if dataset.execution is not None:
+        return _check_execution_manifest(manifest, dataset, kind, evidence, window_id)
     native = manifest.get("conversion_version") == CONVERSION_VERSION
     if not native and (
         kind != "synthetic"
@@ -293,11 +367,23 @@ def _check_environments(dataset, config, bounds):
         *(frame.loc[mask] for frame in frames),
         tuple(tag for tag in dataset.risk_tags if tag.available_at <= cutoff),
         dataset.file_sha256,
+        dataset.execution,
     )
     train, validation = split_validation(limited, validation_start, config.env.lookback)
     _make_env(train, config.env, config.seed).close()
     evaluation = evaluation_env_config(config.env)
     _make_env(validation, evaluation, config.seed).close()
+    if dataset.execution is not None:
+        test = execution_period(dataset, *bounds[-1], config.env.lookback)
+        _make_env(test, evaluation, config.seed).close()
+        coverage = {}
+        for name, subset in zip(PERIODS, (train, validation, test)):
+            decisions = len(subset.returns) - config.env.lookback + 1
+            if decisions - 1 < config.env.min_episode_steps:
+                raise ValueError(f"{name} is shorter than the configured minimum episode")
+            dataset.execution.check_coverage(subset.returns.index, config.env.lookback)
+            coverage[name] = {"rows": decisions, "transitions": decisions - 1}
+        return coverage
     coverage = {}
     for name, (start, end) in zip(PERIODS, bounds):
         subset, requested, missing = _period_dataset(dataset, start, end, config.env.lookback)
@@ -314,6 +400,21 @@ def _check_environments(dataset, config, bounds):
     return coverage
 
 
+def execution_period(dataset, start, end, lookback):
+    """Borrow context, with the first decision itself inside the selected period."""
+    begin, stop = dataset.returns.index.searchsorted([start, end])
+    if begin < lookback - 1 or stop - begin < 2:
+        raise ValueError("execution partition lacks context or at least two decisions")
+    cut = slice(begin - lookback + 1, stop)
+    tags = tuple(tag for tag in dataset.risk_tags if tag.available_at < end)
+    return TrainingDataset(
+        *(frame.iloc[cut] for frame in (dataset.returns, dataset.rsi, dataset.macd)),
+        tags,
+        dataset.file_sha256,
+        dataset.execution,
+    )
+
+
 def _check_config_location(root, config, descriptors):
     original = config.data.dataset_dir
     directory = (root / original).resolve()
@@ -322,6 +423,8 @@ def _check_config_location(root, config, descriptors):
             raise ValueError(f"training config dataset directory differs from pinned {name}")
     if (directory / RISK_FILE).exists() and RISK_FILE not in descriptors:
         raise ValueError("unlisted risk_tags.parquet would be loaded by training")
+    if (directory / EXECUTION_FILE).exists() and EXECUTION_FILE not in descriptors:
+        raise ValueError("unlisted execution tape would be loaded by training")
 
 
 def check_inputs(spec, root, *, relocated=False, check_environments=True):
@@ -346,7 +449,8 @@ def check_inputs(spec, root, *, relocated=False, check_environments=True):
         _text(spec["currency"], "currency")
         descriptors = spec["dataset"]
         required = set(NATIVE_FILES)
-        if set(descriptors) not in (required, required | {RISK_FILE}):
+        optional = {RISK_FILE, EXECUTION_FILE} if kind == "research" else {RISK_FILE}
+        if not required <= set(descriptors) <= required | optional:
             raise ValueError("dataset must list the native PPO input filenames")
         for key in (
             "training_config",
@@ -362,6 +466,7 @@ def check_inputs(spec, root, *, relocated=False, check_environments=True):
         evidence = checked.evidence
         if "source_audit" in evidence:
             audit = object_json(evidence["source_audit"])
+            source_use_evidence(audit)
             if audit.get("training_approved") is not False:
                 raise ValueError("source audit must explicitly record training_approved=false")
             if audit.get("status") not in {"passed", "unverified", "failed"}:
@@ -385,7 +490,7 @@ def check_inputs(spec, root, *, relocated=False, check_environments=True):
             _check_config_location(root, config, descriptors)
         checked.dataset = _load_dataset(checked.files)
         checked.periods, bounds = _periods(spec["periods"])
-        _check_dataset_manifest(
+        use_policy = _check_dataset_manifest(
             object_json(evidence["dataset_manifest"]),
             checked.dataset,
             kind,
@@ -393,6 +498,8 @@ def check_inputs(spec, root, *, relocated=False, check_environments=True):
             bounds,
             spec.get("window_id"),
         )
+        if use_policy is not None:
+            result["source_use_policy"] = use_policy
         result["calendar"] = _check_schedule(
             object_json(evidence["calendar"]), checked.dataset, bounds, kind
         )

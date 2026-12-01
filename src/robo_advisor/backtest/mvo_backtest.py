@@ -28,6 +28,7 @@ class MVOBacktestResult:
     nav: pd.Series
     weights: pd.DataFrame
     rebalances: pd.DataFrame
+    allocations: pd.DataFrame
 
 
 def _boundary(value: str | pd.Timestamp, tz) -> pd.Timestamp:
@@ -75,7 +76,7 @@ def run_mvo_backtest(
     columns = [*returns.columns, CASH]
     weights = np.r_[np.zeros(len(returns.columns)), 1.0]
     nav = 1.0
-    daily, navs, targets, records = [], [], [], []
+    daily, navs, targets, records, allocations = [], [], [], [], []
     for date, row, rebalance in zip(window.index, window.to_numpy(dtype=float), is_rebalance):
         target = weights
         if rebalance:
@@ -104,6 +105,7 @@ def run_mvo_backtest(
         daily.append(step.nav / nav - 1)
         navs.append(step.nav)
         nav, weights = step.nav, step.weights
+        allocations.append(weights)
 
     index = window.index.rename("date")
     rebalance_index = index[is_rebalance]
@@ -112,4 +114,5 @@ def run_mvo_backtest(
         nav=pd.Series(navs, index=index, name="nav"),
         weights=pd.DataFrame(targets, index=rebalance_index, columns=columns),
         rebalances=pd.DataFrame(records, index=rebalance_index),
+        allocations=pd.DataFrame(allocations, index=index, columns=columns),
     )

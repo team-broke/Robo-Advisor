@@ -581,3 +581,58 @@ def test_verification_detects_tampered_reports_and_external_pin(completed, tmp_p
     _write(out, "diagnostic.json", {**diagnostic, "kind": "checkpoint_inference"})
     with pytest.raises(ValueError, match="diagnostic.json"):
         verify_run(out)
+
+
+@pytest.mark.skipif(
+    os.environ.get("RUN_SYNTHETIC_TEAM12") != "1", reason="explicit 100,000-step synthetic pilot"
+)
+def test_train_synthetic_team12_pilot(tmp_path, monkeypatch):
+    """Train from generated prices in an isolated, registered pytest fixture."""
+    import yaml
+
+    from robo_advisor.experiments.synthetic_team12 import market_fixture
+
+    native, features, labels, bounds = market_fixture()
+    directory = tmp_path / "data"
+    directory.mkdir()
+    for name, frame in native.items():
+        frame.to_parquet(directory / f"{name}.parquet")
+    features.to_parquet(tmp_path / "features-72.parquet")
+    labels.to_csv(tmp_path / "regimes-audit-only.csv")
+    _write(
+        tmp_path,
+        "splits.json",
+        dict(
+            zip(
+                ("train", "validation", "test", "end_exclusive"),
+                (bound.isoformat() for bound in bounds),
+            )
+        ),
+    )
+    register_synthetic_test_fixture(directory)
+    settings = Settings(_env_file=None, models_dir=tmp_path / "models", artifacts_dir=tmp_path)
+    monkeypatch.setattr(training, "get_settings", lambda: settings)
+    config_path = Path(__file__).resolve().parents[1] / "config" / "training.yaml"
+    config_data = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    config_data.update(
+        device="cpu",
+        seed=42,
+        total_timesteps=100000,
+        n_envs=2,
+        vec_env="dummy",
+        data={
+            "dataset_dir": str(directory),
+            "train_start": bounds[0],
+            "train_end": features.index[features.index < bounds[2]][-1],
+        },
+        validation={"start": bounds[1], "eval_freq": 10000, "metric": "sharpe"},
+    )
+    config = training.TrainingConfig.model_validate(config_data, context={"smoke": True})
+    _write(tmp_path, "training-config.json", config.model_dump(mode="json"))
+    result = training.run_training(config, smoke=True, run_id="synthetic-team12-return-seed42")
+    manifest = object_json(result.manifest_path.read_bytes())
+    assert manifest["actual_timesteps"] >= 100000
+    assert manifest["input_gate"]["kind"] == "synthetic_test"
+    assert manifest["input_gate"]["training_approved"] is False
+    assert result.model.action_space.shape == (13,)
+    assert (result.final_model_path.parent / "best_model.zip").is_file()
