@@ -201,6 +201,13 @@ def test_conversion_pins_tape_and_uses_first_in_partition_decision(tmp_path, rec
     test = checked.periods[-1]
     subset = execution_period(checked.dataset, pd.Timestamp(test.start), pd.Timestamp(test.end), 4)
     assert subset.returns.index[3] == pd.Timestamp(test.start)
+    # Train 진단처럼 시작은 인덱스(UTC)에서, 끝은 서울 시각 문자열에서 와도 같은 구간이어야 한다.
+    index = checked.dataset.returns.index
+    seoul_end = pd.Timestamp(test.end).tz_convert("Asia/Seoul")
+    mixed = execution_period(
+        checked.dataset, index[index >= pd.Timestamp(test.start)][0], seoul_end, 4
+    )
+    assert mixed.returns.index.equals(subset.returns.index)
 
 
 @pytest.mark.leakage
