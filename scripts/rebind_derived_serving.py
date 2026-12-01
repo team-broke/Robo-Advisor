@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import platform
 import re
 import sys
 
@@ -146,6 +147,19 @@ def main(argv=None) -> int:
     print(json.dumps(report, ensure_ascii=False, indent=2))
     print("\n# config/research_datasets.yaml 갱신안 (리뷰 PR로 반영)")
     print(yaml.safe_dump([proposal], allow_unicode=True, sort_keys=False))
+    stale = [line for line in proposal.get("limitations", []) if "public serving" in line.lower()]
+    if stale:
+        print(
+            "한계(limitations)에 기존 정책의 공개 서빙 금지 문구가 남아 있습니다. "
+            "PR에서 파생 결과 서빙 범위에 맞게 고쳐 주세요: " + " / ".join(stale),
+            file=sys.stderr,
+        )
+    if platform.machine().lower() in {"arm64", "aarch64"}:
+        print(
+            "ARM(예: Apple Silicon)에서는 RSI·MACD 부동소수점 결과가 달라 입력 해시가 등록값과 다를 수 있습니다. "
+            "재변환은 학습 PC(x86_64)에서 하세요.",
+            file=sys.stderr,
+        )
     if not report["input_hashes_match_registry"]:
         print(
             "입력 해시가 등록값과 다릅니다. 가격·일정이 바뀌었는지 확인하고 재등록 범위를 팀과 다시 검토하세요.",

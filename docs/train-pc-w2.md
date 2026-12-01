@@ -17,20 +17,28 @@ SB3 `2.3.2`, shap `0.45.0`)가 있고 `torch.cuda.is_available()`이 참이다. 
 브랜치이므로 건드리지 않고 별도 worktree(`~/ra-w2`)를 쓴다. develop 대비 추가 의존성은 계정 DB용
 `psycopg`뿐이라 학습에는 기존 venv를 그대로 쓴다.
 
-## 1. 작업자 PC(Mac)에서 입력 준비·전송
+## 1. 입력 전송과 재변환
+
+재변환은 **학습 PC(x86_64)에서** 한다. Apple Silicon(ARM) Mac에서는 numpy·pandas 버전이 같아도
+RSI·MACD의 부동소수점 결과가 달라 `rsi.parquet`·`macd.parquet` 해시가 등록값과 달라진다(2026-12-02 확인:
+Mac은 2/4 불일치, 학습 PC는 4/4 일치). 수익률과 체결 테이프는 두 환경에서 같다.
 
 ```bash
-# 받은 변환 명세 묶음으로 재변환. 입력 해시가 등록값과 다르면 종료 코드 1로 멈춘다.
-python scripts/rebind_derived_serving.py ~/w2-inputs/recipe.json ~/w2-inputs/approved-W2-derived \
-  --approval-ref https://github.com/team-broke/Robo-Advisor/pull/157
-
-# Windows 디스크를 거치지 않고 WSL 홈으로 바로 보낸다(macOS 확장 속성은 제외).
-COPYFILE_DISABLE=1 tar --no-xattrs -C ~/w2-inputs -czf - approved-W2-derived \
-  | ssh train-pc 'wsl -e bash -c "mkdir -p ~/w2-inputs && tar -xzf - -C ~/w2-inputs"'
-ssh train-pc 'wsl -e bash -c "cd ~/w2-inputs/approved-W2-derived && sha256sum preflight.json native/*"'
+# 작업자 PC: 받은 원본 묶음(7개)을 Windows 디스크를 거치지 않고 WSL 홈으로 보낸다.
+COPYFILE_DISABLE=1 tar --no-xattrs -C ~/w2-inputs -czf - source \
+  | ssh train-pc 'wsl -e bash -c "mkdir -p ~/w2-inputs && chmod 700 ~/w2-inputs && tar -xzf - -C ~/w2-inputs"'
 ```
 
-마지막 명령의 해시가 작업자 PC의 같은 파일 해시와 같아야 한다.
+```bash
+# 학습 PC(WSL): 원본은 그대로 두고 복사본으로 재변환한다. 입력 해시가 등록값과 다르면 종료 코드 1.
+cp -R ~/w2-inputs/source ~/w2-inputs/rebind-src
+cd ~/ra-w2 && PYTHONPATH=$PWD/src:$PWD ~/Robo-Advisor/.venv/bin/python scripts/rebind_derived_serving.py \
+  ~/w2-inputs/rebind-src/recipe.json ~/w2-inputs/approved-W2-derived \
+  --approval-ref https://github.com/team-broke/Robo-Advisor/pull/157
+```
+
+출력된 갱신안의 `preflight_spec_sha256`·`source_use_policy`로 허용 목록 PR을 만들고, `limitations`의
+공개 서빙 금지 문구는 파생 결과 서빙 범위에 맞게 고친다.
 
 ## 2. 학습 PC 작업 폴더 (WSL, 처음 한 번)
 
@@ -58,6 +66,7 @@ $PY -m robo_advisor.ops.ppo_reproducibility preflight --root $IN --spec $IN/pref
 ```
 
 `technical_status`가 `passed`, `source_use_policy`가 `academic_derived_serving_unverified_v1`이어야 한다.
+`IN=~/w2-inputs/approved-W2-derived`를 쓴다.
 
 ## 4. 학습
 
