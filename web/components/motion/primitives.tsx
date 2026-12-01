@@ -121,7 +121,7 @@ export function Sparkline({
   const d = values.map((v, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const area = `${d} L${width},${height} L0,${height} Z`;
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className={className} role="img" aria-label="누적 수익 추이(데모)">
+    <svg viewBox={`0 0 ${width} ${height}`} className={className} role="img" aria-label="누적 수익 추이">
       <defs>
         <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0%" stopColor="#fff" stopOpacity="0.16" />

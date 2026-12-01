@@ -1,10 +1,26 @@
 /**
  * 홈 대시보드가 쓰는 데이터를 한 번에 읽어 화면용 모양으로 정리한다.
- * 랜딩의 데모 카드와 실제 홈이 같은 모양을 써서, 랜딩에서 보여 준 화면이 곧 실제 화면이 되게 한다.
+ * 랜딩(서버에서 읽은 공개 엔진 결과)과 홈이 같은 모양을 써서, 랜딩에서 보여 준 카드가 곧 홈 카드가 되게 한다.
  */
 
 import { CASH, type Weights, weightsDict } from "@/lib/advisor";
 import type { Failure, Holdings, Source } from "@/lib/source";
+
+/** 엔진이 다루는 12개 자산(학습 데이터의 자산 순서). */
+export const ASSETS = [
+  "SPY",
+  "IWM",
+  "EFA",
+  "EEM",
+  "IEF",
+  "TIP",
+  "LQD",
+  "GLD",
+  "DBC",
+  "VNQ",
+  "KODEX_200TR",
+  "KTB10Y",
+] as const;
 
 export type AssetClass = "주식" | "채권" | "대체" | "현금";
 export const CLASSES: AssetClass[] = ["주식", "채권", "대체", "현금"];
@@ -98,7 +114,7 @@ export async function loadDashboard(source: Source, holdings: Holdings | null): 
     failures,
   };
 
-  if (!source.demo && holdings) {
+  if (holdings) {
     data.current = weightsDict({
       asset_weights: holdings.positions.map((p) => ({ asset: p.asset, weight: p.weight })),
       cash_weight: holdings.cash_weight,

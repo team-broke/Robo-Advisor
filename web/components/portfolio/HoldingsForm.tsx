@@ -9,8 +9,7 @@ import { ClassLegend, Donut } from "@/components/dashboard/cards";
 import { EASE } from "@/components/motion/primitives";
 import { CASH, type Weights, displayName, percent } from "@/lib/advisor";
 import { formatWon, parseAmount, readableWon } from "@/lib/amount";
-import { type AssetClass, CLASSES, assetClass } from "@/lib/dashboard";
-import { ASSETS } from "@/lib/demo";
+import { ASSETS, type AssetClass, CLASSES, assetClass } from "@/lib/dashboard";
 import { type Holdings, holdingsApi } from "@/lib/source";
 
 const MAX_AMOUNT = 1e13;

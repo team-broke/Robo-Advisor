@@ -109,9 +109,7 @@ export function Chat({
       <section className={embedded ? "p-5" : "glass rounded-2xl p-6"}>
         <p className="text-[16px] font-medium">로보어드바이저와 대화</p>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
-          {loggedIn
-            ? "데모에서는 대화를 쓸 수 없어요. 데모를 끄면 내 자산과 엔진 제안을 근거로 답해 드려요."
-            : "로그인하면 내 자산과 엔진 제안을 근거로 궁금한 점에 답해 드려요."}
+          로그인하면 내 자산과 엔진 제안을 근거로 궁금한 점에 답해 드려요.
         </p>
         {!loggedIn && (
           <Link href="/login" className="mt-4 inline-block rounded-md bg-ink px-4 py-2.5 text-[13px] font-medium text-bg hover:bg-white">

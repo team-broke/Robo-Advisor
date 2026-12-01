@@ -9,11 +9,13 @@ import {
   CompareCard,
   ContributionCard,
   DigestCard,
+  SnapshotProvider,
   StrategyCard,
   TrendCard,
 } from "@/components/landing/cards";
 import { Mark } from "@/components/Mark";
 import { BlurIn, MaskReveal, Marquee, Rise } from "@/components/motion/primitives";
+import type { EngineSnapshot } from "@/lib/server-api";
 
 const FACTS = [
   "12개 자산 ETF",
@@ -50,7 +52,7 @@ function Nav() {
         href="/app"
         className="rounded-md bg-ink px-3.5 py-2 text-[13px] font-medium text-bg transition-colors hover:bg-white"
       >
-        데모 보기
+        시작하기
       </Link>
     </header>
   );
@@ -80,7 +82,7 @@ function HeroCopy() {
           href="/app"
           className="rounded-md bg-ink px-5 py-3 text-[14px] font-medium text-bg transition-colors hover:bg-white"
         >
-          데모로 둘러보기
+          시작하기
         </Link>
         <Link
           href="/login"
@@ -260,9 +262,10 @@ const STEPS = [
   },
 ];
 
-export function Landing() {
+export function Landing({ snapshot }: { snapshot: EngineSnapshot }) {
   const reduce = useReducedMotion();
   return (
+    <SnapshotProvider value={snapshot}>
     <main>
       {reduce ? (
         <StaticHero />
@@ -301,7 +304,7 @@ export function Landing() {
           <ul className="mt-6 space-y-3 text-[14px] leading-relaxed text-ink-2">
             <li>비중은 PPO 강화학습 엔진이 과거 시장 데이터로 학습한 결과예요. 미래 수익을 보장하지 않아요.</li>
             <li>가이드 질문의 답은 비중 계산에 쓰이지 않고, 감수할 점을 설명하는 데만 쓰여요.</li>
-            <li>이 페이지의 숫자와 차트는 모두 데모 데이터예요. 실제 화면에는 기준일과 출처를 함께 표시해요.</li>
+            <li>이 페이지의 숫자와 차트는 연구용 PPO 엔진이 학습에 쓰지 않은 2025년 구간에서 낸 결과예요. 카드마다 기준일을 표시하고, 원천 가격 데이터는 공개하지 않아요(비상업 학술 연구).</li>
             <li>투자 권유가 아니며, 매매를 대신 실행하지 않아요.</li>
           </ul>
           <div className="mt-10 flex flex-wrap gap-3">
@@ -309,7 +312,7 @@ export function Landing() {
               href="/app"
               className="rounded-md bg-ink px-5 py-3 text-[14px] font-medium text-bg transition-colors hover:bg-white"
             >
-              데모로 둘러보기
+              시작하기
             </Link>
             <Link
               href="/signup"
@@ -322,5 +325,6 @@ export function Landing() {
         <p className="mt-10 text-center text-[12px] text-ink-4">© Robo-Advisor · team-broke</p>
       </section>
     </main>
+    </SnapshotProvider>
   );
 }

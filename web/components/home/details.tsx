@@ -29,7 +29,7 @@ export const DETAIL_TITLES: Record<DetailId, string> = {
   anova: "통계적으로 의미 있는 차이인가요",
 };
 
-type Props = { data: DashboardData; rows: Row[] | null; answers: Answers; demo: boolean; onClose: () => void };
+type Props = { data: DashboardData; rows: Row[] | null; answers: Answers; onClose: () => void };
 
 function Note({ children }: { children: React.ReactNode }) {
   return <p className="mt-6 text-[12px] leading-relaxed text-ink-3">{children}</p>;
@@ -45,7 +45,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-export function DetailBody({ id, data, rows, answers, demo, onClose }: { id: DetailId } & Props) {
+export function DetailBody({ id, data, rows, answers, onClose }: { id: DetailId } & Props) {
   switch (id) {
     case "portfolio":
       return data.current ? (
@@ -73,7 +73,7 @@ export function DetailBody({ id, data, rows, answers, demo, onClose }: { id: Det
           <Note>
             PPO 자산배분 엔진이 기준일({data.proposalAsOf?.slice(0, 10)})까지의 시장 데이터만으로 계산한 목표 비중이에요.
             투자 성향이나 가이드 답변은 반영되지 않아요.
-            {data.modelId && !demo ? ` 모델 ${data.modelId.slice(0, 12)}.` : ""}
+            {data.modelId ? ` 모델 ${data.modelId.slice(0, 12)}.` : ""}
           </Note>
         </div>
       ) : (

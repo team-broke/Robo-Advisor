@@ -36,27 +36,17 @@ import {
   verdict,
 } from "@/lib/advisor";
 import { type DashboardData, loadDashboard } from "@/lib/dashboard";
-import { type Holdings, apiSource, demoSource } from "@/lib/source";
+import { type Holdings, apiSource } from "@/lib/source";
 
 const ENGINE = "PPO 자산배분 엔진";
 const STALE_DAYS = 45; // 월말 리밸런싱 기준으로 한 달 반이 지나면 오래된 자료로 본다.
 
 type Profile = { answers?: Record<string, number>; risk_type?: string } | null;
 
-export function Home({
-  demo,
-  profile,
-  holdings,
-  loggedIn,
-}: {
-  demo: boolean;
-  profile: Profile;
-  holdings: Holdings | null;
-  loggedIn: boolean;
-}) {
-  const source = demo ? demoSource : apiSource;
+export function Home({ profile, holdings }: { profile: Profile; holdings: Holdings | null }) {
+  const source = apiSource;
   const [data, setData] = useState<DashboardData | null>(null);
-  const storageKey = `ra-guide:${demo ? "demo" : "api"}`;
+  const storageKey = "ra-guide:api";
   const [answers, setAnswers] = useState<Answers>(() => fromProfile(profile));
   const [last, setLast] = useState<string | null>(null);
   const [showCompare, setShowCompare] = useState(false);
@@ -135,13 +125,11 @@ export function Home({
     setLast(null);
   }, []);
 
-  const tag = (asOf: string | null) =>
-    demo ? <Tag>데모</Tag> : asOf ? <Tag>기준 {asOf.slice(0, 10)}</Tag> : null;
-  const demoTag = demo ? <Tag>데모</Tag> : null;
+  const tag = (asOf: string | null) => (asOf ? <Tag>기준 {asOf.slice(0, 10)}</Tag> : null);
 
   return (
     <div className="space-y-5 pb-24">
-      {!demo && loggedIn && data && (
+      {data && (
         <Onboarding data={data} profile={profile} />
       )}
 
@@ -165,7 +153,6 @@ export function Home({
             <VerdictCard
               data={data}
               rows={rows}
-              demo={demo}
               kept={kept}
               showCompare={showCompare}
               onCompare={openCompare}
@@ -186,14 +173,12 @@ export function Home({
                 total={data.holdingsTotal}
                 tag={tag(data.currentAsOf)}
                 action={
-                  !demo && loggedIn ? (
-                    <Link
-                      href="/app/portfolio"
-                      className="text-[12px] text-ink-2 underline-offset-4 hover:text-ink hover:underline"
-                    >
-                      {data.currentSource === "mine" ? "수정" : "내 자산 입력"}
-                    </Link>
-                  ) : undefined
+                  <Link
+                    href="/app/portfolio"
+                    className="text-[12px] text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+                  >
+                    {data.currentSource === "mine" ? "수정" : "내 자산 입력"}
+                  </Link>
                 }
               />
             </Expandable>
@@ -221,7 +206,7 @@ export function Home({
           !data.strategies &&
           !data.signals &&
           !data.risk ? (
-            <EngineEmpty demo={demo} />
+            <EngineEmpty />
           ) : (
             <section
               aria-label="대시보드"
@@ -286,7 +271,7 @@ export function Home({
                 onOpen={detail.show}
                 hidden={detail.open === "strategy"} returning={detail.returning === "strategy"} onSettled={detail.settled}
               >
-                <StrategyCard strategies={data.strategies} tag={demoTag} />
+                <StrategyCard strategies={data.strategies} />
               </Expandable>
               <Expandable
                 id="signals"
@@ -296,7 +281,6 @@ export function Home({
                 <SignalsCard
                   signals={data.signals}
                   output={data.signalOutput}
-                  tag={demoTag}
                 />
               </Expandable>
               <Expandable
@@ -304,7 +288,7 @@ export function Home({
                 onOpen={detail.show}
                 hidden={detail.open === "risk"} returning={detail.returning === "risk"} onSettled={detail.settled}
               >
-                <RiskCard risk={data.risk} tag={demoTag} />
+                <RiskCard risk={data.risk} />
               </Expandable>
               {data.anova && (
                 <Expandable
@@ -312,7 +296,7 @@ export function Home({
                   onOpen={detail.show}
                   hidden={detail.open === "anova"} returning={detail.returning === "anova"} onSettled={detail.settled}
                 >
-                  <AnovaCard anova={data.anova} demo={demo} />
+                  <AnovaCard anova={data.anova} />
                 </Expandable>
               )}
             </section>
@@ -320,7 +304,7 @@ export function Home({
 
           <p className="text-[12px] leading-relaxed text-ink-4">
             근거 {ENGINE}
-            {data.modelId && !demo
+            {data.modelId
               ? ` · 모델 ${data.modelId.slice(0, 12)}`
               : ""}
             . 비중은 시장 데이터로만 계산하며 가이드 답변과 투자 성향은 반영되지
@@ -336,12 +320,11 @@ export function Home({
           data={data}
           rows={rows}
           answers={answers}
-          demo={demo}
         />
       )}
       <ChatFab
-        enabled={!demo && loggedIn}
-        loggedIn={loggedIn}
+        enabled
+        loggedIn
         guide={answers}
       />
     </div>
@@ -381,7 +364,6 @@ const secondary =
 function VerdictCard({
   data,
   rows,
-  demo,
   kept,
   showCompare,
   onCompare,
@@ -389,14 +371,13 @@ function VerdictCard({
 }: {
   data: DashboardData;
   rows: Row[] | null;
-  demo: boolean;
   kept: boolean;
   showCompare: boolean;
   onCompare: () => void;
   onKeep: () => void;
 }) {
   const age = data.proposalAsOf ? daysSince(data.proposalAsOf) : null;
-  const stale = !demo && age !== null && age > STALE_DAYS ? age : null;
+  const stale = age !== null && age > STALE_DAYS ? age : null;
   const unexpected = data.failures.find(
     (f) => f.code !== "service_unavailable" && f.status !== 404,
   );
@@ -411,13 +392,6 @@ function VerdictCard({
     detail = data.current
       ? "엔진 결과가 연결되면 지금 포트폴리오와 비교해 바꿔야 할지 알려드려요."
       : "자산배분 엔진의 결과가 연결되면, 바꿔야 할지와 그 이유를 여기에서 알려드려요.";
-    if (!demo) {
-      cta = (
-        <Link href="/app?demo=1" className={secondary}>
-          데모로 미리 보기
-        </Link>
-      );
-    }
   } else {
     const [kind, , moved] = verdict(rows);
     const top = rows[0];
@@ -450,7 +424,6 @@ function VerdictCard({
   }
 
   const tags: string[] = [];
-  if (demo) tags.push("데모");
   if (data.currentAsOf) {
     tags.push(
       data.currentSource === "mine"
@@ -621,18 +594,11 @@ function Onboarding({
   );
 }
 
-function AnovaCard({
-  anova,
-  demo,
-}: {
-  anova: NonNullable<DashboardData["anova"]>;
-  demo: boolean;
-}) {
+function AnovaCard({ anova }: { anova: NonNullable<DashboardData["anova"]> }) {
   return (
     <section className="glass rounded-2xl p-5">
       <header className="flex items-center justify-between">
         <h3 className="label">통계적으로 의미 있는 차이인가요</h3>
-        {demo && <Tag>데모</Tag>}
       </header>
       <ul className="mt-4 space-y-3 text-[13px]">
         {anova.rows.slice(0, 4).map((r) => {
@@ -669,7 +635,7 @@ function AnovaCard({
 }
 
 /** 엔진 결과가 하나도 없을 때: 같은 '준비 중' 카드를 여러 장 늘어놓는 대신 무엇이 채워질지 한 번에 알려준다. */
-function EngineEmpty({ demo }: { demo: boolean }) {
+function EngineEmpty() {
   const upcoming = [
     "엔진 제안 비중과 기준일",
     "PPO 백테스트 누적 수익 곡선",
@@ -701,14 +667,6 @@ function EngineEmpty({ demo }: { demo: boolean }) {
           </li>
         ))}
       </ul>
-      {!demo && (
-        <Link
-          href="/app?demo=1"
-          className="mt-5 inline-block text-[13px] font-medium underline-offset-4 hover:underline"
-        >
-          데모 데이터로 어떻게 보이는지 미리 보기 →
-        </Link>
-      )}
     </section>
   );
 }

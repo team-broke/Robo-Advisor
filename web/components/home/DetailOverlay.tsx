@@ -113,14 +113,12 @@ export function DetailOverlay({
   data,
   rows,
   answers,
-  demo,
 }: {
   open: DetailId | null;
   onClose: () => void;
   data: DashboardData;
   rows: Row[] | null;
   answers: Answers;
-  demo: boolean;
 }) {
   const reduce = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
@@ -164,7 +162,7 @@ export function DetailOverlay({
             >
               <header className="flex items-center justify-between gap-4 border-b border-line px-6 py-5">
                 <div>
-                  <p className="label">{demo ? "데모" : "상세"}</p>
+                  <p className="label">상세</p>
                   <h2 className="mt-1 text-[20px] font-medium tracking-tight">{DETAIL_TITLES[open]}</h2>
                 </div>
                 <button
@@ -185,7 +183,7 @@ export function DetailOverlay({
                 exit={{ opacity: 0, transition: { duration: 0.1 } }}
                 transition={{ duration: 0.35, delay: reduce ? 0 : 0.15, ease: EASE }}
               >
-                <DetailBody id={open} data={data} rows={rows} answers={answers} demo={demo} onClose={onClose} />
+                <DetailBody id={open} data={data} rows={rows} answers={answers} onClose={onClose} />
               </motion.div>
             </motion.div>
           </div>

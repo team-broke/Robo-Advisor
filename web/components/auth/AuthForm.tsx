@@ -17,7 +17,7 @@ const ERRORS: Record<string, string> = {
   invalid_name: "이름을 1~50자로 입력해 주세요.",
   terms_required: "이용 약관에 동의해 주세요.",
   validation_error: "입력값을 확인해 주세요.",
-  service_unavailable: "계정 서비스에 연결할 수 없어요. 잠시 후 다시 시도하거나 데모로 둘러보세요.",
+  service_unavailable: "계정 서비스에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.",
   forbidden: "요청을 확인할 수 없어요. 페이지를 새로고침해 주세요.",
 };
 
@@ -132,9 +132,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
               회원가입
             </Link>
           )}
-          <Link href="/app" className="hover:text-ink">
-            데모로 둘러보기
-          </Link>
         </div>
       </motion.div>
     </main>
