@@ -51,6 +51,9 @@ class PreloadSettings(BaseSettings):
     policy_decisions_sha256: str | None = Field(default=None, pattern=_DIGEST)
     shap_dir: Path | None = None
     shap_manifest_sha256: str | None = Field(default=None, pattern=_DIGEST)
+    # 파생 결과 서빙: 관측 없이 SHAP 기여도·정책 평균만 담은 묶음(derived_serving --shap).
+    shap_derived: Path | None = None
+    shap_derived_sha256: str | None = Field(default=None, pattern=_DIGEST)
     backtest_dir: Path | None = None
     backtest_manifest_sha256: str | None = Field(default=None, pattern=_DIGEST)
     backtest_summary_sha256: str | None = Field(default=None, pattern=_DIGEST)
@@ -259,7 +262,74 @@ def _load_optimizer(settings):
     return PolicyOptimizer(wrapper, observations, model_id, tags)
 
 
+class DerivedShapExplainer:
+    """사전 계산한 기여도만 조회한다. 관측값이 없으므로 응답의 feature value는 null이다."""
+
+    def __init__(self, values, base_values, predictions, feature_groups, model_id):
+        self._values, self._base = values, base_values
+        self._predictions, self._groups = predictions, list(feature_groups)
+        self.model_id = model_id
+
+    def explain(self, asset, as_of):
+        if asset not in self._values:
+            raise NotFoundError("unknown explained output")
+        stamp = pd.Timestamp(as_of)
+        if stamp.tzinfo is None:
+            raise NotFoundError("timestamp must be timezone-aware")
+        stamp = stamp.tz_convert("UTC")
+        frame = self._values[asset]
+        if stamp not in frame.index:
+            raise NotFoundError("no precomputed explanation at requested timestamp")
+        contributions = frame.loc[stamp].copy()
+        groups = pd.Series(contributions.to_numpy(), index=self._groups)
+        return {
+            "output": asset,
+            "timestamp": stamp.isoformat(),
+            "base_value": self._base[asset],
+            "prediction": float(self._predictions.loc[stamp, asset]),
+            "contributions": contributions,
+            "group_contributions": groups.groupby(level=0, sort=False).sum(),
+            "observation": None,
+        }
+
+
+def _load_derived_shap(settings):
+    manifest = _manifest(settings.shap_derived, settings.shap_derived_sha256)
+    if manifest.get("schema_version") != 1 or manifest.get("kind") != "derived_shap_attributions":
+        raise ValueError("invalid derived SHAP manifest")
+    root = settings.shap_derived.expanduser().parent
+    features, groups = manifest["feature_names"], manifest["feature_groups"]
+    if len(features) != len(groups):
+        raise ValueError("feature groups must align with features")
+
+    def frame(name):
+        _, content = _payload(root, name, manifest["files"][name])
+        table = pd.read_csv(io.BytesIO(content))
+        table.index = pd.DatetimeIndex(pd.to_datetime(table.pop("timestamp"), utc=True))
+        if not table.index.is_unique or not table.index.is_monotonic_increasing:
+            raise ValueError("derived SHAP rows must be ordered and unique")
+        return table
+
+    predictions = frame("predictions.csv")
+    values = {}
+    for output in manifest["outputs"]:
+        values[output] = frame(f"contributions__{output}.csv")
+        if list(values[output].columns) != features or not values[output].index.equals(
+            predictions.index
+        ):
+            raise ValueError("derived SHAP table does not match its manifest")
+        total = values[output].sum(axis=1) + manifest["base_values"][output]
+        if not np.allclose(total, predictions[output], atol=1e-4):
+            raise ValueError("derived SHAP values are not additive")
+    base = {name: float(manifest["base_values"][name]) for name in manifest["outputs"]}
+    return DerivedShapExplainer(values, base, predictions, groups, manifest["model_id"])
+
+
 def _load_explainer(settings):
+    if settings.shap_derived is not None:
+        if settings.shap_dir is not None:
+            raise ValueError("choose either derived SHAP or a full SHAP result, not both")
+        return _load_derived_shap(settings)
     from robo_advisor.explain.shap_values import load_shap_result
 
     if settings.shap_dir is None or settings.shap_manifest_sha256 is None:
@@ -405,7 +475,7 @@ def _load_research(settings):
 # 서비스별 필수 설정. 모두 비어 있으면 로드를 시도하지 않고 not_configured로 보고한다.
 _REQUIRED_SETTINGS = {
     "optimizer": ("checkpoint_path", "policy_manifest", "policy_decisions"),
-    "explainer": ("shap_dir",),
+    "explainer": ("shap_dir", "shap_derived"),
     "research": ("research_manifest",),
     "backtests": ("backtest_dir",),
     "dashboard": ("dashboard_manifest",),

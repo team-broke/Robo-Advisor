@@ -164,3 +164,81 @@ def test_decision_table_and_checkpoint_cannot_both_configure_the_optimizer(run, 
     app = create_app(preload_settings=settings)
     with TestClient(app) as client:
         assert client.post("/optimize", json={}).status_code == 503
+
+
+def _shap_result(tmp_path):
+    from robo_advisor.explain.policy import ObservationLayout
+    from robo_advisor.explain.shap_values import ShapResult, save_shap_result
+
+    layout = ObservationLayout(ASSETS, 1)
+    index = pd.date_range("2025-01-02 06:30", periods=5, freq="D", tz="UTC")
+    rng = np.random.default_rng(0)
+    outputs = layout.output_names
+    values = {
+        name: pd.DataFrame(
+            rng.normal(size=(5, len(layout.feature_names))), index, layout.feature_names
+        )
+        for name in outputs
+    }
+    base = {name: 0.1 * i for i, name in enumerate(outputs)}
+    predictions = pd.DataFrame({name: values[name].sum(axis=1) + base[name] for name in outputs})
+    # 관측은 공개하면 안 되는 학습 입력이다. 표식 값으로 새어 나가는지 확인한다.
+    observations = pd.DataFrame(987.654321, index, layout.feature_names)
+    metadata = {
+        "schema_version": 1,
+        "model_id": CHECKPOINT,
+        "assets": ASSETS,
+        "lookback": 1,
+        "outputs": list(outputs),
+        "explained_period": "test",
+        "method": "KernelSHAP",
+    }
+    result = ShapResult(values, base, predictions, observations, layout.feature_groups, metadata)
+    return save_shap_result(result, tmp_path / "shap"), predictions
+
+
+def test_shap_bundle_serves_attributions_and_targets_without_observations(run, tmp_path):
+    shap_dir, predictions = _shap_result(tmp_path)
+    output = export_derived(*run, shap_dir)
+    published = b"".join(path.read_bytes() for path in output.rglob("*") if path.is_file())
+    assert b"987.654321" not in published
+
+    last = predictions.iloc[-1]
+    expected = np.exp(last - last.max()) / np.exp(last - last.max()).sum()
+    settings = _settings(output).model_copy(
+        update={"shap_derived": output / "explanations" / "manifest.json"}
+    )
+    with TestClient(create_app(preload_settings=settings)) as client:
+        assert client.get("/health").json()["services"]["explainer"]
+        latest = client.post("/optimize", json={}).json()
+        assert latest["as_of"] == "2025-01-06T06:30:00Z"
+        assert latest["weights"]["cash_weight"] == pytest.approx(expected["CASH"])
+
+        explained = client.post(
+            "/explain", json={"asset": "GLD", "as_of": latest["as_of"], "top_k": 3}
+        ).json()
+        assert len(explained["contributions"]) == 3
+        assert all(item["value"] is None for item in explained["contributions"])
+        assert set(explained["group_contributions"]) == {
+            "returns",
+            "weights",
+            "rsi",
+            "macd",
+            "risk",
+        }
+        missing = client.post("/explain", json={"asset": "GLD", "as_of": "2025-01-06T07:00:00Z"})
+        assert missing.status_code == 404
+
+        shap = client.get("/dashboard/shap").json()
+        assert shap["data"]["output"] == expected.drop("CASH").idxmax()
+        assert shap["as_of"].startswith("2025-01-06")
+
+
+def test_shap_from_another_checkpoint_is_refused(run, tmp_path):
+    shap_dir, _ = _shap_result(tmp_path)
+    manifest = json.loads((shap_dir / "manifest.json").read_text())
+    manifest["model_id"] = "c" * 64
+    (shap_dir / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="another checkpoint"):
+        export_derived(*run, shap_dir)
+    assert not run[2].exists()

@@ -66,7 +66,7 @@ start_api() {
   if [[ -f "$SERVED_DIR/serving.env" ]]; then
     while IFS='=' read -r key value; do
       case "$key" in
-        API_POLICY_DECISIONS|API_BACKTEST_DIR|API_DASHBOARD_MANIFEST) served_env+=("$key=$SERVED_DIR/$value") ;;
+        API_POLICY_DECISIONS|API_BACKTEST_DIR|API_DASHBOARD_MANIFEST|API_SHAP_DERIVED) served_env+=("$key=$SERVED_DIR/$value") ;;
         API_*_SHA256) served_env+=("$key=$value") ;;
       esac
     done < "$SERVED_DIR/serving.env"
