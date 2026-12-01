@@ -1,0 +1,141 @@
+{
+  "turnover": [
+    {
+      "strategy": "equal_weight",
+      "turnover_sum": 1.237014809806698,
+      "cost_sum": 0.0008133578946082886,
+      "rebalances": 12,
+      "transitions": 232
+    },
+    {
+      "strategy": "mvo",
+      "turnover_sum": 3.279873701020111,
+      "cost_sum": 0.0022713145291127323,
+      "rebalances": 12,
+      "transitions": 232
+    },
+    {
+      "strategy": "ppo",
+      "turnover_sum": 7.750569398387842,
+      "cost_sum": 0.005233783950951718,
+      "rebalances": 232,
+      "transitions": 232
+    }
+  ],
+  "test_regimes": [
+    {
+      "regime": "sideways",
+      "observed_transitions": 147,
+      "mean_daily_return": 0.0005617816384465
+    },
+    {
+      "regime": "up",
+      "observed_transitions": 85,
+      "mean_daily_return": 0.0007143437602123
+    }
+  ],
+  "train_test_gap": {
+    "direction": "test_minus_train",
+    "cumulative_return": 0.0006052341201259,
+    "sharpe": 0.9355823332623956,
+    "mdd": -0.0292027250167162,
+    "volatility": -0.0062368758524994
+  },
+  "training": {
+    "run_id": "w2-derived-return-seed42-v1",
+    "seed": 42,
+    "n_envs": 8,
+    "actual_timesteps": 102400,
+    "device": "cpu",
+    "gpu_name": null,
+    "started_at": "2026-12-01T19:32:17.177004+00:00",
+    "finished_at": "2026-12-01T19:33:28.679360+00:00",
+    "data_cutoff": {
+      "train_start": "2020-12-31T15:00:00Z",
+      "train_end": "2024-12-30T06:30:00Z",
+      "actual_first_index": "2021-01-04T06:30:00+00:00",
+      "actual_last_index": "2023-12-28T06:30:00+00:00",
+      "rows": 714,
+      "assets": [
+        "SPY",
+        "IWM",
+        "EFA",
+        "EEM",
+        "IEF",
+        "TIP",
+        "LQD",
+        "GLD",
+        "DBC",
+        "VNQ",
+        "KODEX_200TR",
+        "KTB10Y"
+      ]
+    },
+    "environment_version": "market-next-open-v1",
+    "ppo": {
+      "learning_rate": 0.0003,
+      "n_steps": 512,
+      "batch_size": 1024,
+      "n_epochs": 10,
+      "gamma": 0.99,
+      "gae_lambda": 0.95,
+      "clip_range": 0.2,
+      "ent_coef": 0.0,
+      "vf_coef": 0.5,
+      "max_grad_norm": 0.5,
+      "net_arch": {
+        "pi": [
+          256,
+          256
+        ],
+        "vf": [
+          256,
+          256
+        ]
+      }
+    },
+    "env": {
+      "lookback": 20,
+      "random_start": true,
+      "min_episode_steps": 60,
+      "max_episode_steps": 252,
+      "reward_variant": "return",
+      "penalty_lambda": 1.0,
+      "mdd_limit": 0.15,
+      "commission_rate": 0.00015,
+      "slippage_rate": 0.0005
+    },
+    "episodes": 506,
+    "episode_end_reasons": {
+      "mdd_limit_exceeded": 180,
+      "data_exhausted": 164,
+      "episode_limit": 162
+    },
+    "safeguard_share_first_half": 0.4308300395256917,
+    "safeguard_share_second_half": 0.28063241106719367,
+    "reward_mean_first_half": -0.0960243517786561,
+    "reward_mean_second_half": -0.07883355731225297,
+    "validation_best": {
+      "timesteps": 50000,
+      "score": 1.3037087803337544
+    },
+    "validation_history": [
+      {
+        "timesteps": 50000,
+        "score": 1.3037087803337544,
+        "reason": "data_exhausted"
+      },
+      {
+        "timesteps": 100000,
+        "score": 1.2462844490817873,
+        "reason": "data_exhausted"
+      },
+      {
+        "timesteps": 102400,
+        "score": 1.229105388576742,
+        "reason": "data_exhausted"
+      }
+    ],
+    "convergence": null
+  }
+}
