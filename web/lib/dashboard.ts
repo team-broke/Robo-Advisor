@@ -186,9 +186,25 @@ export async function loadDashboard(source: Source, holdings: Holdings | null): 
   return data;
 }
 
-const FEATURE_KIND: Record<string, string> = { rsi14: "RSI(14)", macd: "MACD", volatility20: "20일 변동성" };
+const FEATURE_KIND: Record<string, string> = {
+  rsi14: "RSI(14)",
+  macd: "MACD",
+  volatility20: "20일 변동성",
+  // 학습 환경 관측 이름(next-open PPO SHAP)
+  rsi_fraction: "RSI",
+  macd_price_normalized: "MACD",
+  weight: "현재 비중",
+  risk_score: "리스크 점수",
+};
+
+function kindLabel(kind: string): string {
+  const lag = /^simple_return_lag_(\d+)$/.exec(kind);
+  if (lag) return lag[1] === "0" ? "당일 수익률" : `${lag[1]}일 전 수익률`;
+  return FEATURE_KIND[kind] ?? kind;
+}
 
 export function featureLabel(name: string, displayName: (asset: string) => string): string {
   const [kind, asset] = name.split("__");
-  return asset ? `${displayName(asset)} ${FEATURE_KIND[kind] ?? kind}` : name;
+  if (!asset) return name;
+  return `${asset === "CASH" ? "현금" : displayName(asset)} ${kindLabel(kind)}`;
 }
