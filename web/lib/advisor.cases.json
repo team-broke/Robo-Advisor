@@ -40,7 +40,7 @@
     "현금": 0.04
    },
    "drift": "SPY",
-   "name": "demo",
+   "name": "twelve_assets",
    "next_question": [
     {
      "choices": [

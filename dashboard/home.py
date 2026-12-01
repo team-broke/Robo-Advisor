@@ -103,7 +103,7 @@ def bullet_html(lines):
 
 
 def basis_line(basis):
-    tags = ["데모"] if ui.demo_mode() else []
+    tags = []
     if basis:
         tags.append(f"기준일 {ui.fmt_time(basis)[:10]}")
     tags.append(f"근거 {ENGINE}")
@@ -117,14 +117,6 @@ def no_data():
         "</div>",
         unsafe_allow_html=True,
     )
-    st.markdown(
-        '<p class="ra-muted">그동안 예시 데이터로 전체 흐름을 먼저 살펴볼 수 있어요. '
-        "예시 화면에는 모두 ‘데모’ 표시가 붙어요.</p>",
-        unsafe_allow_html=True,
-    )
-    if st.button("데모로 둘러보기", type="primary"):
-        st.session_state.demo = True
-        st.rerun()
 
 
 def current_only(current, basis):
@@ -258,16 +250,10 @@ def why_section(client):
                 ui.empty_state("데이터 준비 중이에요.", icon=":material/hourglass_empty:")
     with st.expander("관련 뉴스·공시"):
         st.caption("평가 시점 이전에 공개된 문서만 인용하는 출처 기반 리서치예요.")
-        if ui.demo_mode():
-            st.markdown(
-                '<p class="ra-muted">데모에서는 리서치를 요청할 수 없어요.</p>',
-                unsafe_allow_html=True,
-            )
-        else:
-            try:
-                st.page_link("views/4_research.py", label="리서치 요청하러 가기 →")
-            except Exception:  # noqa: BLE001 - 내비게이션 밖 단독 실행(테스트)
-                st.caption("리서치 화면에서 요청할 수 있어요.")
+        try:
+            st.page_link("views/4_research.py", label="리서치 요청하러 가기 →")
+        except Exception:  # noqa: BLE001 - 내비게이션 밖 단독 실행(테스트)
+            st.caption("리서치 화면에서 요청할 수 있어요.")
 
 
 # ---------------------------------------------------------------- 오른쪽: 가이드
@@ -380,25 +366,9 @@ def guide_panel(rows):
 # ---------------------------------------------------------------- 화면
 
 
-def demo_banner():
-    left, right = st.columns([5, 1], vertical_alignment="center")
-    left.markdown(
-        '<span class="ra-tag demo">데모</span> <span class="ra-muted">예시 데이터로 보여드리는 '
-        "화면이에요. 실제 모델 결과가 아니에요.</span>",
-        unsafe_allow_html=True,
-    )
-    if right.button("데모 끄기", type="tertiary", width="stretch"):
-        st.session_state.demo = False
-        for key in ("show_compare", "decision"):
-            st.session_state.pop(key, None)
-        st.rerun()
-
-
 def render_home():
     st.set_page_config(page_title="Robo-Advisor", page_icon=":material/finance:", layout="wide")
     ui.inject_style()
-    if ui.demo_mode():
-        demo_banner()
     with ui.get_client() as client:
         current, proposal, basis = load(client)
         left, right = st.columns([1.6, 1], gap="large")

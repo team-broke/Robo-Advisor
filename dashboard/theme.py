@@ -26,7 +26,6 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 .ra-basis { color: #6b6a63; font-size: 0.82rem; margin-top: 0.25rem; }
 .ra-tag { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.5rem;
   border-radius: 999px; border: 1px solid #e6e0d3; color: #6b6a63; margin-right: 0.25rem; }
-.ra-tag.demo { border-color: #c08a3e; color: #8a5f22; background: #fbf1df; }
 
 /* 펼친 분석 안의 제목은 작게 */
 [data-testid="stExpander"] h3 { font-size: 1.02rem; }

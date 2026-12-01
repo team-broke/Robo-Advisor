@@ -14,15 +14,15 @@ from dashboard import advisor
 
 FIXTURE = Path(__file__).resolve().parents[1] / "web" / "lib" / "advisor.cases.json"
 
-DEMO_ASSETS = ("SPY", "IWM", "EFA", "EEM", "IEF", "TIP", "LQD", "GLD", "DBC", "VNQ")
-DEMO_ASSETS += ("KODEX_200TR", "KTB10Y")
-DEMO_CURRENT = (0.24, 0.06, 0.08, 0.07, 0.10, 0.05, 0.06, 0.08, 0.04, 0.04, 0.08, 0.06)
-DEMO_PROPOSED = (0.17, 0.05, 0.08, 0.06, 0.13, 0.06, 0.06, 0.12, 0.03, 0.03, 0.07, 0.08)
+TWELVE_ASSETS = ("SPY", "IWM", "EFA", "EEM", "IEF", "TIP", "LQD", "GLD", "DBC", "VNQ")
+TWELVE_ASSETS += ("KODEX_200TR", "KTB10Y")
+TWELVE_CURRENT = (0.24, 0.06, 0.08, 0.07, 0.10, 0.05, 0.06, 0.08, 0.04, 0.04, 0.08, 0.06)
+TWELVE_PROPOSED = (0.17, 0.05, 0.08, 0.06, 0.13, 0.06, 0.06, 0.12, 0.03, 0.03, 0.07, 0.08)
 
 PORTFOLIOS = {
-    "demo": (
-        {**dict(zip(DEMO_ASSETS, DEMO_CURRENT)), advisor.CASH: 0.04},
-        {**dict(zip(DEMO_ASSETS, DEMO_PROPOSED)), advisor.CASH: 0.06},
+    "twelve_assets": (
+        {**dict(zip(TWELVE_ASSETS, TWELVE_CURRENT)), advisor.CASH: 0.04},
+        {**dict(zip(TWELVE_ASSETS, TWELVE_PROPOSED)), advisor.CASH: 0.06},
     ),
     "keep": (
         {"SPY": 0.4, "IEF": 0.4, "GLD": 0.15, advisor.CASH: 0.05},
@@ -114,7 +114,7 @@ def build() -> dict:
                 ("horizon", "unknown"),
             ]
         ],
-        "names": {asset: advisor.display_name(asset) for asset in (*DEMO_ASSETS, "현금", "XYZ")},
+        "names": {asset: advisor.display_name(asset) for asset in (*TWELVE_ASSETS, "현금", "XYZ")},
     }
 
 

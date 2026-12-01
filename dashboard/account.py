@@ -154,10 +154,6 @@ def render_auth():
         else:
             if accounts_ready is False:
                 st.info("계정 서비스를 준비 중이에요. 잠시 후 다시 시도해 주세요.")
-    st.write("")
-    if st.button("로그인 없이 데모 둘러보기", type="tertiary"):
-        st.session_state.demo = True
-        st.rerun()
 
 
 # ---------------------------------------------------------------- 투자 성향
@@ -228,9 +224,6 @@ def top_bar(user):
         st.image(LOGO, width=150)
     with right, st.container(horizontal=True, horizontal_alignment="right"):
         if user is None:
-            if st.button("로그인하기", type="tertiary"):
-                st.session_state.demo = False
-                st.rerun()
             return
         with st.popover(user["name"]):
             st.markdown(f"**{user['name']}**")

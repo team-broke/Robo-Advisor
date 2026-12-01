@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 
 from dashboard import advisor, ui
 from dashboard.api_client import APIError
-from dashboard.demo import DemoClient
+from tests.fake_engine import FakeEngineClient
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = str(ROOT / "dashboard/views/0_home.py")
@@ -78,9 +78,8 @@ def text(app):
 
 
 @pytest.fixture
-def demo(monkeypatch):
-    monkeypatch.setattr(ui, "get_client", DemoClient)
-    monkeypatch.setattr(ui, "demo_mode", lambda: True)
+def engine(monkeypatch):
+    monkeypatch.setattr(ui, "get_client", FakeEngineClient)
 
 
 def pick(app, question, value):
@@ -89,10 +88,10 @@ def pick(app, question, value):
     return app
 
 
-def test_first_question_answer_is_confirmed_and_linked_to_proposal(demo):
+def test_first_question_answer_is_confirmed_and_linked_to_proposal(engine):
     app = home()
     assert not app.exception
-    assert "언제쯤 쓸 계획" in text(app) and "데모" in text(app)
+    assert "언제쯤 쓸 계획" in text(app) and "데모" not in text(app)
     assert "비중을 조금 조정하는 걸 제안해요" in text(app)
     pick(app, "horizon", "1_3y")
     assert "‘1~3년 뒤’ 쓸 계획이라고 하셨어요" in text(app)
@@ -104,7 +103,7 @@ def test_first_question_answer_is_confirmed_and_linked_to_proposal(demo):
     assert "비중 계산에 반영되지 않고" in body and "매매를 실행하지 않아요" in body
 
 
-def test_keep_decision_and_skip(demo):
+def test_keep_decision_and_skip(engine):
     app = home()
     next(item for item in app.button if item.label == "건너뛰기").click().run()
     assert app.session_state["guide"]["horizon"] == "__skip__"
@@ -114,7 +113,7 @@ def test_keep_decision_and_skip(demo):
     assert "현재 비중을 유지하기로 했어요" in text(app)
 
 
-def test_primary_action_is_single_and_trading_free(demo):
+def test_primary_action_is_single_and_trading_free(engine):
     app = home()
     primary = [item for item in app.button if getattr(item.proto, "type", "") == "primary"]
     assert [item.label for item in primary] == ["조정안 비교하기"]
@@ -138,11 +137,10 @@ class Unavailable:
         return {"services": {}}
 
 
-def test_without_data_says_preparing_and_offers_demo(monkeypatch):
+def test_without_data_says_preparing_without_example_data(monkeypatch):
     monkeypatch.setattr(ui, "get_client", Unavailable)
     app = home()
     assert not app.exception
     assert "데이터를 준비하고 있어요" in text(app)
     assert "언제쯤 쓸 계획" in text(app)
-    next(item for item in app.button if item.label == "데모로 둘러보기").click().run()
-    assert app.session_state["demo"] is True
+    assert not any("데모" in item.label for item in app.button)

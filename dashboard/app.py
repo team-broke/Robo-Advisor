@@ -1,6 +1,6 @@
 """Streamlit 진입점. 저장소 루트에서 streamlit run dashboard/app.py로 실행한다.
 
-로그인하지 않았으면 로그인 화면을, '데모 보기'를 고르면 로그인 없이 데모 홈을 보여준다.
+로그인하지 않았으면 로그인 화면을 보여준다.
 홈이 중심이고, 분석 화면은 홈의 '왜 이렇게 제안했나요?'에서 들어가도록 메뉴에서 숨긴다.
 """
 
@@ -28,7 +28,7 @@ def view(name, title, url, default=False):
     )
 
 
-if user is None and not ui.demo_mode():
+if user is None:
     st.navigation(
         [st.Page(account.render_auth, title="로그인", url_path="login", default=True)],
         position="hidden",
