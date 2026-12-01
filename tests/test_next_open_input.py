@@ -1,0 +1,291 @@
+"""Contract regression fixtures only. No training, external sources or market estimates."""
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from robo_advisor.backtest.next_open_comparison import compare_next_open
+from robo_advisor.features.dataset import TEAM12_ASSETS
+from robo_advisor.features.next_open_input import convert_next_open
+from robo_advisor.ops.ppo_preflight import check_inputs, execution_period, json_bytes, sha256
+from robo_advisor.rl.market_execution import ENVIRONMENT_VERSION
+from robo_advisor.rl.training import _make_env, load_training_dataset
+from robo_advisor.rl import training_gate
+from robo_advisor.rl.training_gate import authorize_research
+from robo_advisor.rl.validation import split_validation
+from tests.test_market_execution import local
+
+
+def write(root, path, data):
+    content = json_bytes(data)
+    (root / path).write_bytes(content)
+    return {"path": path, "sha256": sha256(content)}
+
+
+@pytest.fixture
+def recipe(tmp_path):
+    def quotes(index, values, field, lag=0):
+        return [
+            {
+                "reference_at": at.isoformat(),
+                field: (at + pd.Timedelta(minutes=lag)).isoformat(),
+                "value": float(value),
+            }
+            for at, value in zip(index, values)
+        ]
+
+    days = pd.bdate_range("2022-01-03", periods=352)
+    dates = local(days, "Asia/Seoul", 15, 30)
+    tape = {
+        "version": ENVIRONMENT_VERSION,
+        "asset_order": list(TEAM12_ASSETS),
+        "decisions": [at.isoformat() for at in dates[1:]],
+        "assets": {},
+        "sessions": {},
+        "fx_direction": "KRW_per_USD",
+        "fx_max_age_days": 7,
+    }
+    for market, zone, start, close in (
+        ("KRX", "Asia/Seoul", (9, 0), (15, 30)),
+        ("US", "America/New_York", (9, 30), (16, 0)),
+    ):
+        tape["sessions"][market] = [
+            {"open_at": at.isoformat(), "close_at": end.isoformat()}
+            for at, end in zip(local(days, zone, *start), local(days, zone, *close))
+        ]
+    for i, asset in enumerate(TEAM12_ASSETS):
+        domestic = i >= 10
+        market = "KRX" if domestic else "US"
+        clock = tape["sessions"][market]
+        opening, closing = (
+            pd.DatetimeIndex([pd.Timestamp(row[field]) for row in clock])
+            for field in ("open_at", "close_at")
+        )
+        prices = (
+            100 + i + np.arange(len(closing)) * 0.01 + np.sin(np.arange(len(closing)) / (i + 2))
+        )
+        tape["assets"][asset] = {
+            "market": market,
+            "currency": "KRW" if domestic else "USD",
+            "closes": {
+                "timing_status": "verified",
+                "price_basis": "split_adjusted_price_only",
+                "rows": quotes(closing, prices, "available_at", 5),
+            },
+            "opens": {
+                "timing_status": "verified",
+                "price_basis": "split_adjusted_price_only",
+                "rows": quotes(opening, prices, "available_at"),
+            },
+        }
+    tape["fx"] = {
+        "timing_status": "assumed",
+        "rows": quotes(
+            dates - pd.Timedelta(hours=2), np.full(len(days), 1200), "assumed_usable_at", 30
+        ),
+    }
+    bounds = (dates[34], dates[275], dates[315], dates[-1] + pd.Timedelta(days=1))
+    bounds = [at.isoformat() for at in bounds]
+    lineage = write(
+        tmp_path,
+        "lineage.json",
+        {
+            "dataset_kind": "experimental_real",
+            "asset_order": list(TEAM12_ASSETS),
+            "training_approved": False,
+        },
+    )
+    audit = {
+        "status": "unverified",
+        "training_approved": False,
+        "source_lineage_sha256": lineage["sha256"],
+        "source_use": {"status": "confirmed", "review_ref": "test fixture only"},
+    }
+    calendar = write(
+        tmp_path,
+        "calendar.json",
+        {
+            "schema_version": 1,
+            "source": "test fixture",
+            "status": "unverified",
+            "start": bounds[0],
+            "end": bounds[-1],
+            "evaluation_at": [at.isoformat() for at in dates[34:]],
+        },
+    )
+    return {
+        "window_id": "W2",
+        "dataset_id": "unregistered-fixture",
+        "lineage": lineage,
+        "calendar": calendar,
+        "source_audit": write(tmp_path, "audit.json", audit),
+        "evaluation_policy": write(
+            tmp_path,
+            "policy.json",
+            {
+                "schema_version": 1,
+                "version": "test-policy",
+                "status": "approved",
+                "approval_ref": "test fixture only",
+                "calendar_sha256": calendar["sha256"],
+                "execution_model": ENVIRONMENT_VERSION,
+                "assumed_sources": ["FX"],
+            },
+        ),
+        "training_config": write(
+            tmp_path,
+            "config.json",
+            {
+                "device": "cpu",
+                "total_timesteps": 100000,
+                "env": {"lookback": 4, "min_episode_steps": 10},
+                "data": {
+                    "dataset_dir": "native",
+                    "train_start": bounds[0],
+                    "train_end": dates[314].isoformat(),
+                },
+                "validation": {"start": bounds[1]},
+            },
+        ),
+        "periods": [
+            dict(name=name, start=start, end=end)
+            for name, start, end in zip(("train", "validation", "test"), bounds, bounds[1:])
+        ],
+        "execution_tape": write(tmp_path, "tape.json", tape),
+    }
+
+
+def convert(tmp_path, recipe):
+    write(tmp_path, "recipe.json", recipe)
+    output = tmp_path / "derived"
+    convert_next_open(tmp_path / "recipe.json", output)
+    return output, json.loads((output / "preflight.json").read_bytes())
+
+
+@pytest.mark.leakage
+def test_conversion_pins_tape_and_uses_first_in_partition_decision(tmp_path, recipe):
+    root, spec = convert(tmp_path, recipe)
+    checked = check_inputs(spec, root)
+    assert checked.result["technical_status"] == "passed", checked.result
+    assert checked.result["source_status"] == "unverified"
+    assert checked.result["training_approved"] is False
+    config = checked.config.model_copy(
+        update={
+            "data": checked.config.data.model_copy(update={"dataset_dir": root / "native"}),
+        }
+    )
+    limited = load_training_dataset(config.data)
+    assert limited.file_sha256 == checked.dataset.file_sha256
+    train, validation = split_validation(limited, config.validation.start, config.env.lookback)
+    for dataset in (train, validation):
+        env = _make_env(dataset, config.env.model_copy(update={"random_start": False}), 0)
+        try:
+            obs, info = env.reset(seed=0)
+            assert info["environment_version"] == ENVIRONMENT_VERSION
+            assert obs.shape == (97,)
+            if dataset is validation:
+                assert info["timestamp"] == pd.Timestamp(config.validation.start)
+        finally:
+            env.close()
+    with pytest.raises(ValueError, match="absent from the reviewed research registry"):
+        authorize_research(config, root / "preflight.json")
+    test = checked.periods[-1]
+    subset = execution_period(checked.dataset, pd.Timestamp(test.start), pd.Timestamp(test.end), 4)
+    assert subset.returns.index[3] == pd.Timestamp(test.start)
+
+
+@pytest.mark.leakage
+def test_comparison_uses_identical_test_transitions_without_training(tmp_path, recipe):
+    root, spec = convert(tmp_path, recipe)
+    checked = check_inputs(spec, root)
+
+    class FixedPolicy:
+        def predict(self, observation, deterministic=True):
+            return np.zeros(13), None
+
+    result = compare_next_open(
+        checked, FixedPolicy(), validation_history=[{"timesteps": 500, "score": 0.3}]
+    )
+    assert result.manifest["strategy_dates_match"]
+    assert not result.manifest["comparable"]
+    paths = result.tables["daily_returns"]
+    assert list(paths.groupby("strategy").size()) == [36, 36, 36]
+    assert paths.groupby("strategy").return_start.first().nunique() == 1
+    fills = result.tables["rebalance_history"].dropna(subset=["execution_at"])
+    assert (fills.execution_at > fills.order_at).all()
+    generalization = result.tables["generalization_metrics"].set_index("period")
+    assert generalization.scope.to_dict() == {
+        "train": "in_sample",
+        "validation": "model_selection",
+        "test": "held_out",
+    }
+    assert generalization.rows.to_dict() == {"train": 237, "validation": 39, "test": 36}
+    assert result.tables["train_test_gap"].iloc[0].sharpe == pytest.approx(
+        generalization.at["test", "sharpe"] - generalization.at["train", "sharpe"]
+    )
+    assert result.tables["test_regime_metrics"].observed_transitions.sum() == 36
+    assert result.tables["validation_history"].score.tolist() == [0.3]
+    paths = result.tables["generalization_nav"]
+    for period in checked.periods:
+        transitions = paths[paths.period.eq(period.name)]
+        assert transitions.return_start.min() >= pd.Timestamp(period.start)
+        assert transitions.return_end.max() < pd.Timestamp(period.end)
+
+
+def test_unconfirmed_rights_leave_no_conversion_output(tmp_path, recipe):
+    audit = json.loads((tmp_path / "audit.json").read_bytes())
+    audit["source_use"] = {"status": "unverified"}
+    recipe["source_audit"] = write(tmp_path, "audit.json", audit)
+    with pytest.raises(ValueError, match="rights have not been confirmed"):
+        convert(tmp_path, recipe)
+    assert not (tmp_path / "derived").exists()
+
+
+@pytest.mark.leakage
+def test_assumed_clock_cannot_be_relabelled_verified(tmp_path, recipe):
+    tape = json.loads((tmp_path / "tape.json").read_bytes())
+    tape["fx"]["timing_status"] = "verified"
+    recipe["execution_tape"] = write(tmp_path, "tape.json", tape)
+    with pytest.raises(ValueError, match="actual and assumed"):
+        convert(tmp_path, recipe)
+
+
+def test_recovered_closes_cannot_be_mixed_with_incompatible_opens(tmp_path, recipe):
+    tape = json.loads((tmp_path / "tape.json").read_bytes())
+    tape["assets"]["KTB10Y"]["opens"]["price_basis"] = "total_return_adjusted"
+    recipe["execution_tape"] = write(tmp_path, "tape.json", tape)
+    with pytest.raises(ValueError, match="execution open and close price bases differ"):
+        convert(tmp_path, recipe)
+
+
+def test_registry_binds_the_entire_next_open_preflight(tmp_path, recipe, monkeypatch):
+    root, spec = convert(tmp_path, recipe)
+    checked = check_inputs(spec, root)
+    config = checked.config.model_copy(
+        update={
+            "data": checked.config.data.model_copy(update={"dataset_dir": root / "native"}),
+        }
+    )
+    pin = root / "preflight.json"
+    entry = {
+        "dataset_id": spec["dataset_id"],
+        "file_sha256": checked.dataset.file_sha256,
+        "allowed_train_start": config.data.train_start.isoformat(),
+        "allowed_train_end": config.data.train_end.isoformat(),
+        "review_ref": "https://github.com/team-broke/Robo-Advisor/pull/153",
+        "limitations": ["isolated test fixture registry"],
+    }
+    registry = tmp_path / "registry.json"
+    monkeypatch.setattr(training_gate, "RESEARCH_REGISTRY", registry)
+    write(tmp_path, registry.name, {"schema_version": 1, "research_datasets": [entry]})
+    with pytest.raises(ValueError, match="require a preflight SHA-256"):
+        authorize_research(config, pin)
+    entry["preflight_spec_sha256"] = sha256(pin.read_bytes())
+    write(tmp_path, registry.name, {"schema_version": 1, "research_datasets": [entry]})
+    result, _ = authorize_research(config, pin)
+    assert result["training_approved"] is False
+    pin.write_bytes(pin.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="preflight SHA-256 differs"):
+        authorize_research(config, pin)

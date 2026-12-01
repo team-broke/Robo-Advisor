@@ -42,6 +42,8 @@ from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 from robo_advisor.config import get_settings
 from robo_advisor.rl.curves import MONITOR_DIR, write_run_curves
 from robo_advisor.rl.environment import PortfolioEnv
+from robo_advisor.rl.market_execution import ENVIRONMENT_VERSION
+from robo_advisor.rl.market_execution_input import EXECUTION_FILE, ExecutionInput, read_execution
 from robo_advisor.rl.progress import LOGGER, ProgressCallback, format_duration
 from robo_advisor.rl.rewards import RewardVariant
 from robo_advisor.schemas.risk import RiskTag
@@ -210,6 +212,7 @@ class TrainingDataset:
     macd: pd.DataFrame
     risk_tags: tuple[RiskTag, ...]
     file_sha256: dict[str, str]
+    execution: ExecutionInput | None = None
 
 
 def load_training_dataset(config: DataConfig) -> TrainingDataset:
@@ -253,7 +256,14 @@ def load_training_dataset(config: DataConfig) -> TrainingDataset:
                 raise ValueError("risk tag availability must be timezone-aware")
             if available <= config.train_end:
                 tags.append(RiskTag.model_validate(record))
-    return TrainingDataset(*frames, tuple(tags), hashes)
+    execution = None
+    if (directory / EXECUTION_FILE).exists():
+        from robo_advisor.ops.ppo_preflight import object_json
+
+        content = (directory / EXECUTION_FILE).read_bytes()
+        hashes[EXECUTION_FILE] = hashlib.sha256(content).hexdigest()
+        execution = read_execution(object_json(content), reference.columns)
+    return TrainingDataset(*frames, tuple(tags), hashes, execution)
 
 
 def resolve_device(requested: str) -> str:
@@ -289,14 +299,17 @@ def _make_env(
     seed: int,
     monitor_file: Path | None = None,
 ):
-    env = PortfolioEnv(
-        dataset.returns,
-        dataset.rsi,
-        dataset.macd,
-        n_assets=len(dataset.returns.columns),
-        risk_tags=dataset.risk_tags,
-        **config.model_dump(),
-    )
+    if dataset.execution is None:
+        env = PortfolioEnv(
+            dataset.returns,
+            dataset.rsi,
+            dataset.macd,
+            n_assets=len(dataset.returns.columns),
+            risk_tags=dataset.risk_tags,
+            **config.model_dump(),
+        )
+    else:
+        env = dataset.execution.environment(dataset.returns.index, config, dataset.risk_tags)
     env.reset(seed=seed)
     # 종료 사유를 함께 남겨 학습곡선에서 Safe-Guard 빈도를 계산한다.
     filename = None if monitor_file is None else str(monitor_file)
@@ -452,6 +465,8 @@ def run_training(
         "learning_curves": None,
         "validation": None,
     }
+    if dataset.execution is not None:
+        manifest["environment_version"] = ENVIRONMENT_VERSION
     validator = None
     if validation_data is not None:
         from robo_advisor.rl.validation import ValidationCallback
@@ -586,6 +601,13 @@ def run_training(
         # Monitor 파일을 닫아 마지막 에피소드까지 기록한 뒤 곡선을 만든다.
         vec.close()
         vec = None
+        if dataset.execution is not None:
+            checked_paths = [final_path]
+            if validator is not None and validator.best is not None:
+                checked_paths.append(model_dir / "best_model.zip")
+            manifest["checkpoint_sha256"] = {
+                path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in checked_paths
+            }
         manifest["status"] = "completed"
         # 곡선 생성 실패가 저장된 모델을 실패 처리하지 않도록 따로 기록한다.
         # python -m robo_advisor.rl.curves --refresh 로 다시 만들 수 있다.
