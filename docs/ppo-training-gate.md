@@ -24,6 +24,16 @@ python -m robo_advisor.rl.train --config ROOT/config.json \
   --dataset-dir ROOT/converted --preflight-spec ROOT/preflight.json
 ```
 
+체결 테이프가 있는 실행 연구 항목은 전체 preflight의 SHA-256도 고정한다(`preflight_spec_sha256`).
+보상·seed처럼 preflight에 고정되는 학습 설정만 다른 실험은 같은 데이터셋 항목에 해시 목록으로 등록한다.
+학습 preflight는 목록 중 하나와 정확히 일치해야 하고, 빈 목록·중복·형식 오류는 허용 목록을 읽는 단계에서 거부한다.
+
+```yaml
+preflight_spec_sha256:
+  - 0529fd01...  # return, seed 42
+  - 7c1e...      # sharpe, seed 42
+```
+
 학습 요청자가 지정하는 명세 경로는 증거 위치일 뿐 허용 목록의 위치를 바꾸지 못한다.
 검증 실패는 모델·환경·학습 산출물 디렉터리 생성 전에 중단된다. 학습 manifest에는
 `input_gate`에 자료 유형, ID, 검토 근거, 입력 해시, 기술·원천 상태 및 한계를 기록한다.
