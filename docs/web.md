@@ -7,23 +7,25 @@ Streamlit `dashboard/`는 분석 화면용으로 남는다. 계획과 결정 근
 ## 로컬 개발
 
 ```bash
-./scripts/dev.sh api    # API(uvicorn --reload, SQLite) + 웹(next dev), http://localhost:3000
-./scripts/dev.sh demo   # 웹만. 화면은 데모 데이터로 그린다
+./scripts/dev.sh        # API(uvicorn --reload, SQLite) + 웹(next dev), http://localhost:3000
 ```
+
+- 데모 데이터는 없다. 화면의 숫자는 모두 API가 서빙하는 엔진 산출물(파생 결과)이고, 연결되지 않은
+  서비스는 '준비 중'으로 보인다. 학습 결과를 연결하는 방법은 [train-pc-w2.md](train-pc-w2.md) 6절을 따른다.
 
 - 루트 `.env`는 섞이지 않는다. API는 `artifacts/dev`에서 실행되고 계정 DB(`artifacts/dev/accounts.db`)와
   `.env`의 `LLM_*` 값만 받는다. 키는 출력하지 않는다.
 - 개발 서버는 `web/.next-dev`, 빌드는 `web/.next`를 쓴다. 다른 개발 서버를 더 띄울 때는
-  `NEXT_DIST_DIR=.next-test WEB_PORT=3001 API_PORT=8001 ./scripts/dev.sh api`처럼 폴더와 포트를 바꾼다.
+  `NEXT_DIST_DIR=.next-test WEB_PORT=3001 API_PORT=8001 ./scripts/dev.sh`처럼 폴더와 포트를 바꾼다.
 - Ctrl-C 한 번으로 API와 웹을 함께 종료한다.
 
 ## 화면
 
 | 경로 | 내용 | 로그인 |
 |---|---|---|
-| `/` | 랜딩(블러 등장, 그레인 패널 확장, 벤토 미리보기). 숫자는 모두 데모 | 불필요 |
+| `/` | 랜딩(블러 등장, 그레인 패널 확장, 벤토 미리보기). 카드는 서버에서 읽은 공개 엔진 결과 | 불필요 |
 | `/login`, `/signup` | 이메일 로그인·가입 | 불필요 |
-| `/app` | 판단 한 줄 → 조정안 비교 → 왜 이렇게 제안했나요, 오른쪽 가이드 질문·대화 | 로그인 시 실데이터, 아니면 데모 |
+| `/app` | 판단 한 줄 → 조정안 비교 → 왜 이렇게 제안했나요, 오른쪽 가이드 질문·대화 | 필요 |
 | `/app/portfolio` | 12자산·현금 평가금액 입력, 비중 미리보기 | 필요 |
 | `/app/account` | 이름, 투자 성향 진단, 비밀번호 변경, 탈퇴 | 필요 |
 

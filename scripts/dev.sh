@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 로컬에서 웹 화면을 보며 고치기 위한 실행 스크립트.
 #
-#   ./scripts/dev.sh demo   웹(next dev)만 실행. 화면은 데모 데이터로 그린다.
-#   ./scripts/dev.sh api    API(uvicorn --reload, SQLite) + 웹(next dev). 계정·데이터를 실제 API로 조회한다.
+#   ./scripts/dev.sh        API(uvicorn --reload, SQLite) + 웹(next dev). 계정·데이터를 실제 API로 조회한다.
+#                           (예전 사용법 ./scripts/dev.sh api 도 그대로 동작한다)
 #
 # - 루트 .env가 섞이지 않게 API는 artifacts/dev에서 실행하고 필요한 API_* 값만 넘긴다.
 # - 계정 DB는 artifacts/dev/accounts.db에 남아 재시작해도 유지된다(artifacts/는 Git 제외).
@@ -12,7 +12,7 @@
 # - Ctrl-C 한 번이면 띄운 프로세스를 모두 정리한다.
 set -euo pipefail
 
-MODE="${1:-demo}"
+MODE="${1:-api}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEV_DIR="$ROOT/artifacts/dev"
 SERVED_DIR="${SERVED_DIR:-$ROOT/artifacts/served}"
@@ -95,28 +95,24 @@ start_api() {
 }
 
 start_web() {
-  local data_mode="$1"
   port_free "$WEB_PORT" || die "포트 $WEB_PORT 이 이미 사용 중이에요. WEB_PORT=3001 처럼 바꿔 실행하세요."
   ensure_web_deps
-  say "웹   → http://localhost:$WEB_PORT  (데이터: $data_mode)"
+  say "웹   → http://localhost:$WEB_PORT  (데이터: 실제 API)"
   (
     cd "$ROOT/web"
     exec env NEXT_TELEMETRY_DISABLED=1 NEXT_DIST_DIR="${NEXT_DIST_DIR:-.next-dev}" API_BASE_URL="http://127.0.0.1:$API_PORT" \
-      NEXT_PUBLIC_DATA_MODE="$data_mode" npx next dev --port "$WEB_PORT"
+      npx next dev --port "$WEB_PORT"
   ) &
   PIDS+=("$!")
 }
 
 case "$MODE" in
-  demo)
-    start_web demo
-    ;;
   api)
     start_api
-    start_web api
+    start_web
     ;;
   *)
-    die "사용법: ./scripts/dev.sh [demo|api]"
+    die "사용법: ./scripts/dev.sh (데모 모드는 없어졌어요. 실제 API로 실행해요)"
     ;;
 esac
 
