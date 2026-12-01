@@ -18,7 +18,7 @@ from stable_baselines3 import PPO
 import uvicorn
 
 from robo_advisor.api.app import create_app
-from robo_advisor.api.lifecycle import PreloadSettings
+from robo_advisor.api.lifecycle import PreloadSettings, _load_optimizer, _manifest
 from robo_advisor.api.schemas import OptimizeRequest
 from robo_advisor.backtest.metrics import calculate_metrics
 from robo_advisor.backtest.mvo_backtest import run_mvo_backtest
@@ -270,7 +270,18 @@ def local_api(root, *, checkpoint_sha256=None, policy_sha256=None):
         research_manifest=None,
         database_url=None,
     )
-    app = create_app(preload_settings=settings)
+
+    def load_synthetic_optimizer(settings):
+        manifest = _manifest(settings.policy_manifest, settings.policy_manifest_sha256)
+        if (
+            manifest.get("kind") != "synthetic"
+            or manifest.get("training_approved") is not False
+            or tuple(manifest.get("assets", ())) != ASSETS
+        ):
+            raise ValueError("Policy manifest is not a synthetic Team12 export")
+        return _load_optimizer(settings)
+
+    app = create_app(preload_settings=settings, loaders={"optimizer": load_synthetic_optimizer})
     app.title = "Synthetic Team12 PPO demo"
 
     @app.middleware("http")

@@ -49,3 +49,34 @@ def test_market_fixture_has_frozen_splits_and_no_labels_in_model_frames():
             np.log1p(frames["returns"][asset]), features[asset + "__log_return"]
         )
     assert market_fixture()[1].equals(features)
+
+
+def test_demo_rejects_a_repinned_financial_manifest_before_loading(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from robo_advisor.experiments.synthetic_team12_delivery import local_api, write_json
+    from robo_advisor.ops.ppo_preflight import sha256
+
+    (tmp_path / "api").mkdir()
+    (tmp_path / "manifests").mkdir()
+    policy = tmp_path / "manifests" / "policy-manifest.json"
+    write_json(policy, {"kind": "research", "training_approved": False, "assets": list(ASSETS)})
+    write_json(
+        tmp_path / "api" / "service.json",
+        {
+            "kind": "synthetic",
+            "training_approved": False,
+            "model_id": "0" * 64,
+            "policy_manifest_sha256": sha256(policy.read_bytes()),
+        },
+    )
+
+    def forbidden_load(_):
+        pytest.fail("The demo must reject research manifests before loading a checkpoint")
+
+    monkeypatch.setattr(
+        "robo_advisor.experiments.synthetic_team12_delivery._load_optimizer", forbidden_load
+    )
+    with TestClient(local_api(tmp_path)) as client:
+        assert client.get("/health").json()["services"]["optimizer"] is False
+        assert client.post("/optimize", json={"as_of": "2025-01-02T06:30:00Z"}).status_code == 503
