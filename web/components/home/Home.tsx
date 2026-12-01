@@ -164,6 +164,9 @@ export function Home({
             </AnimatePresence>
           </div>
 
+          {!data.proposal && !data.cumulative && !data.strategies && !data.signals && !data.risk ? (
+            <EngineEmpty demo={demo} />
+          ) : (
           <section aria-label="대시보드" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <AllocationCard proposal={data.proposal} rows={rows} asOf={data.proposalAsOf} tag={tag(data.proposalAsOf)} />
             <TrendCard points={data.cumulative} tag={tag(data.cumulativeAsOf)} />
@@ -188,6 +191,7 @@ export function Home({
             <RiskCard risk={data.risk} tag={demoTag} />
             {data.anova && <AnovaCard anova={data.anova} demo={demo} />}
           </section>
+          )}
 
           <p className="text-[12px] leading-relaxed text-ink-4">
             근거 {ENGINE}
@@ -439,6 +443,38 @@ function AnovaCard({ anova, demo }: { anova: NonNullable<DashboardData["anova"]>
       <p className="mt-3 text-[11px] text-ink-4">
         ANOVA · {anova.metric ?? "주 지표"} · 유의수준 {anova.alpha}
       </p>
+    </section>
+  );
+}
+
+/** 엔진 결과가 하나도 없을 때: 같은 '준비 중' 카드를 여러 장 늘어놓는 대신 무엇이 채워질지 한 번에 알려준다. */
+function EngineEmpty({ demo }: { demo: boolean }) {
+  const upcoming = [
+    "엔진 제안 비중과 기준일",
+    "PPO 백테스트 누적 수익 곡선",
+    "현재 → 제안 자산군 비교",
+    "이번 점검 요약(3%p 이상 바뀌는 자산)",
+    "PPO·MVO·동일가중·벤치마크 비교",
+    "왜 이렇게 제안했나요(SHAP 신호)",
+    "위험 지표(VaR·CVaR·Safe-Guard)",
+  ];
+  return (
+    <section aria-label="엔진 결과 준비 중" className="rounded-2xl border border-dashed border-line-strong p-6 sm:p-7">
+      <p className="w-fit rounded bg-white/5 px-1.5 py-0.5 text-[11px] text-ink-3">준비 중</p>
+      <h2 className="mt-3 text-[18px] font-medium">엔진 결과가 연결되면 이 영역이 채워져요</h2>
+      <ul className="mt-4 grid gap-2 text-[13px] text-ink-2 sm:grid-cols-2">
+        {upcoming.map((item) => (
+          <li key={item} className="flex gap-2">
+            <span aria-hidden className="mt-[8px] size-1 shrink-0 rounded-full bg-ink-3" />
+            {item}
+          </li>
+        ))}
+      </ul>
+      {!demo && (
+        <Link href="/app?demo=1" className="mt-5 inline-block text-[13px] font-medium underline-offset-4 hover:underline">
+          데모 데이터로 어떻게 보이는지 미리 보기 →
+        </Link>
+      )}
     </section>
   );
 }

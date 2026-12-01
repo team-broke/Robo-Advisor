@@ -5,6 +5,7 @@ import { ReactNode, useId } from "react";
 
 import { CountUp, EASE, Sparkline } from "@/components/motion/primitives";
 import { type Row, type Weights, displayName, percent, pp } from "@/lib/advisor";
+import { readableWon } from "@/lib/amount";
 import {
   type AssetClass,
   CLASSES,
@@ -159,14 +160,13 @@ export function PortfolioCard({
   tag?: ReactNode;
   action?: ReactNode;
 }) {
-  const won = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
   return (
     <Card title={title} tag={tag} action={action}>
       {weights ? (
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <Donut
             weights={weights}
-            label={total !== null ? `${won.format(total)}원` : `${Object.keys(weights).length}개`}
+            label={total !== null ? readableWon(total).replace(" 원", "원") : `${Object.keys(weights).length}개`}
             sub={total !== null ? "평가금액" : "자산"}
           />
           <div className="min-w-0 flex-1">
