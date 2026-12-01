@@ -32,3 +32,13 @@ async function authed<T>(path: string): Promise<T | null> {
 
 export const currentUser = () => authed<User>("me");
 export const currentHoldings = () => authed<Holdings>("me/portfolio");
+
+/** 투자 성향 문항은 로그인 없이 읽을 수 있다. */
+export async function profileQuestions(): Promise<{ id: string; title: string; options: string[] }[] | null> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/profile/questions`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}

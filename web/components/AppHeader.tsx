@@ -5,7 +5,7 @@ import { Mark } from "@/components/Mark";
 import type { User } from "@/lib/server-api";
 
 /** 로그인 후 화면 공통 머리글. */
-export function AppHeader({ user, active }: { user: User | null; active: "home" | "portfolio" }) {
+export function AppHeader({ user, active }: { user: User | null; active: "home" | "portfolio" | "account" }) {
   const tab = (href: string, label: string, key: typeof active) => (
     <Link
       href={href}
@@ -25,6 +25,7 @@ export function AppHeader({ user, active }: { user: User | null; active: "home" 
         <nav aria-label="앱" className="flex gap-1 text-[13px]">
           {tab("/app", "홈", "home")}
           {user && tab("/app/portfolio", "내 자산", "portfolio")}
+          {user && tab("/app/account", "내 정보", "account")}
         </nav>
       </div>
       <div className="flex items-center gap-4 text-[13px] text-ink-2">
