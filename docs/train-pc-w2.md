@@ -100,3 +100,27 @@ ssh train-pc "wsl -e bash -c 'tar -C ~/ra-runs -czf - models/$RUN artifacts/trai
 ```
 
 모델 가중치(`*.zip`)도 공개·재배포하지 않는다. 웹·API에는 모델이 계산한 파생 결과만 서빙한다.
+
+## 6. 비교 백테스트와 파생 산출물 내보내기
+
+학습 PC(WSL)에서 Test 구간 비교(PPO·MVO·동일비중)를 실행한 뒤, 공개 가능한 파생 결과만 묶는다.
+
+```bash
+# 비교 스펙: preflight·training_manifest·checkpoint(best_model.zip)를 --root 기준 경로와 SHA-256으로 고정한다.
+$PY -m robo_advisor.backtest.next_open_comparison --root ~ \
+  --spec ~/ra-runs/w2-comparison-spec.json --output ~/ra-runs/w2-comparison
+$PY -m robo_advisor.experiments.derived_serving --comparison ~/ra-runs/w2-comparison \
+  --training ~/ra-runs/artifacts/training/$RUN --output ~/ra-runs/served/$RUN
+```
+
+내보내기는 `input_gate.public_serving_allowed`가 `derived_outputs_only`이고 비교 결과가 그 실행의 선택
+체크포인트에서 나온 경우에만 동작한다. 결과 폴더에는 평가 시각별 PPO 보유 비중(`decisions/`), 전략·구간별
+집계 지표(`backtests/`), 화면 JSON(`dashboard/`), API 설정(`serving.env`)만 있다. 체결 가격(`rebalance_history`)·
+관측·모델 가중치는 넣지 않는다.
+
+```bash
+# 작업자 PC: 파생 산출물만 가져와 로컬 API에 연결한다(artifacts/는 Git 제외).
+mkdir -p artifacts/served
+ssh train-pc 'wsl -e bash -s' <<<"tar -C ~/ra-runs/served/$RUN -czf - ." | tar -xzf - -C artifacts/served
+./scripts/dev.sh api    # serving.env를 읽어 optimizer·backtests·dashboard를 켠다
+```
