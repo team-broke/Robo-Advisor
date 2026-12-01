@@ -15,7 +15,17 @@ research_datasets:
       rsi.parquet: 40c6678688a2ea1389fb07fc338ec3fb2dbc1e08ff8e30dc491d32574e4bafe4
       macd.parquet: 22ab8d1bd0342d0c9f8e469b6c9d9cf3325df0bae471b553a967dd7f652aee83
       market_execution.json: 4ce39fabf66b8e37b48fb5b6b2ddf45490b242034cbdd8b01cec14cca7a10113
-    preflight_spec_sha256: 0529fd01813bf14efcd6742926a2950815f8195d00823ccdd253456d63c39301
+    # 보상 3종 × seed 3개(#165). 보상·seed 외 설정은 같고 scripts/make_experiment_preflights.py로 만들었다.
+    preflight_spec_sha256:
+      - 0529fd01813bf14efcd6742926a2950815f8195d00823ccdd253456d63c39301  # return, seed 42
+      - 19d72e2b7daa868d2d38f1765eb9b19ed7a96cb1796f02c5e79c78c77ac81888  # return, seed 123
+      - 2fe61d3a99d49736185395453318364c0d5a9d1005d483761f3d3ddde19e85f5  # return, seed 2024
+      - 94e3afa1c44b511602a71bc7936d3d8b3fbbcd3e36cb69921bbd8f051a92097e  # sharpe, seed 42
+      - 43385635db45cad93008f2e56cfa82fa8aca9c57f5b00261965b6f053423bb19  # sharpe, seed 123
+      - 7ddd0c30c0712f43aa34877cb061deb38477f180c78867823f535deedc37995e  # sharpe, seed 2024
+      - 324bf5b07f9875c5a62a73a81545553f57cc7094a4a7fe2cb6ff28905af71a64  # mdd_penalty, seed 42
+      - 6ecee2a332418d40f07112d5735a4454678a46684cda4d92d9e944b6d5e2d27b  # mdd_penalty, seed 123
+      - bab2c9a7221a4a701489b24119fdcc03990c6cd6992f01f3ed366c75de691042  # mdd_penalty, seed 2024
     limitations:
       - Noncommercial academic research service only. ETF source-use permissions remain unverified.
       - No redistribution of source prices, execution tape, training inputs or model weights. Only derived outputs (target weights, aggregate metrics, return curves, SHAP attributions, risk tag summaries) may be served publicly. Explicit supplier restrictions still apply.
