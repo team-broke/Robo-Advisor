@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, develop]
   pull_request: {}
+  # 설정 변경 뒤처럼 새 커밋 없이 다시 확인할 때 Actions 화면에서 수동 실행한다.
+  workflow_dispatch: {}
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
