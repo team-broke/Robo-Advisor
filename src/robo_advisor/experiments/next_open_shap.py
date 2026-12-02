@@ -48,7 +48,11 @@ def explain_checkpoint(
     layout = ObservationLayout(list(checked.dataset.returns.columns), checked.config.env.lookback)
     wrapper = PPOPolicyWrapper(model, layout)
     periods = {period.name: period for period in checked.periods}
-    train = replay_observations(checked, model, environment, periods["train"], layout)
+    # 배경은 Train 동안 PPO가 본 관측을 모으는 용도라 성과 평가가 아니다. 긴 Train(2018년부터, #187)은
+    # 2020·2022년 하락으로 Safe-Guard에 걸려 재생이 끊기므로 배경 재생에서만 중단하지 않는다.
+    # 설명 대상인 Test는 검토된 평가 정책을 그대로 따른다.
+    background_environment = environment.model_copy(update={"mdd_limit": 1.0})
+    train = replay_observations(checked, model, background_environment, periods["train"], layout)
     test = replay_observations(checked, model, environment, periods["test"], layout)
     if max_rows is not None:
         test = test.iloc[-max_rows:]
