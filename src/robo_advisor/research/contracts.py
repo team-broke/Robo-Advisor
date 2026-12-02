@@ -57,13 +57,20 @@ class Citation(ResearchModel):
 
 
 class EvidenceAssessment(ResearchModel):
-    doc_id: NonEmptyString
+    doc_id: NonEmptyString = Field(description="doc_id of one supplied source, copied exactly")
     relevance: float = Field(ge=0, le=1, strict=True)
 
 
+# 설명은 LLM에 보내는 JSON 스키마에 포함된다. 문장 대신 문서 ID를 쓰게 한다(#209).
+_CONFLICT_SIDE = (
+    "doc_id of a supplied source, copied exactly (never a sentence). Report a pair only when "
+    "the two sources state contradictory facts; differing topics or opinions are not conflicts."
+)
+
+
 class Conflict(ResearchModel):
-    left: NonEmptyString
-    right: NonEmptyString
+    left: NonEmptyString = Field(description=_CONFLICT_SIDE)
+    right: NonEmptyString = Field(description=_CONFLICT_SIDE)
 
 
 class EvidenceReview(ResearchModel):

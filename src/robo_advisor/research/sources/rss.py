@@ -1,16 +1,18 @@
-"""네이버 금융에서 설정한 RSS 2.0 피드만 수집한다.
+"""허용한 언론 RSS 2.0 피드(한국경제 등)만 수집한다.
 
 시간대 없는 pubDate는 추정하지 않고 건너뛰며 사유를 기록한다. 기사 원문을
 추가 요청하지 않는다. 링크 없는 항목·잘못된 게시 시각·잘못된 문서도 건너뛴다.
 """
 
 from email.utils import parsedate_to_datetime
+from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 from pydantic import ValidationError
 
 from robo_advisor.research.documents import RawDocument, SourceKind
 from robo_advisor.research.sources.http import (
+    RSS_HOSTS,
     CollectionResult,
     FeedConfig,
     PoliteClient,
@@ -36,7 +38,9 @@ class RSSAdapter:
         self.client = client
 
     def fetch(self, feed: FeedConfig) -> CollectionResult:
-        validate_source_url(str(feed.url), host="finance.naver.com")
+        validate_source_url(str(feed.url))
+        if urlsplit(str(feed.url)).hostname not in RSS_HOSTS:
+            raise SourceError("RSS feed host is not allowed")
         first_log = len(self.client.request_logs)
         response = self.client.get(str(feed.url))
         try:

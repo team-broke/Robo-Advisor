@@ -478,3 +478,19 @@ def test_unconfigured_services_report_not_configured_without_loading():
         health = client.get("/health").json()
     assert not any(health["services"].values())
     assert set(health["reasons"].values()) == {"not_configured"}
+
+
+def test_research_model_id_comes_from_derived_decisions_without_weights(tmp_path):
+    """가중치를 배포하지 않는 파생 서빙에서도 리서치 결과에 서빙 모델 ID를 붙인다(#209)."""
+    from robo_advisor.api.lifecycle import PreloadSettings, _serving_model_id
+
+    model = "a" * 64
+    pin = write_json(
+        tmp_path / "decisions.json", {"kind": "derived_policy_decisions", "model_id": model}
+    )
+    settings = PreloadSettings(
+        _env_file=None, policy_decisions=tmp_path / "decisions.json", policy_decisions_sha256=pin
+    )
+    assert _serving_model_id(settings) == model
+    with pytest.raises(ValueError, match="serving checkpoint or derived"):
+        _serving_model_id(PreloadSettings(_env_file=None))

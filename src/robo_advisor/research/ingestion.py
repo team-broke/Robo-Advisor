@@ -37,6 +37,7 @@ AvailabilityBasis = Literal["official_publication", "first_fetch"]
 AVAILABILITY_BASIS: dict[SourceKind, AvailabilityBasis] = {
     SourceKind.DART: "official_publication",
     SourceKind.RSS: "first_fetch",
+    SourceKind.NAVER_NEWS: "first_fetch",
 }
 
 

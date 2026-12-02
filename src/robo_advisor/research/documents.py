@@ -23,6 +23,8 @@ class SourceKind(str, Enum):
 
     DART = "dart"
     RSS = "rss"
+    # NAVER API HUB 뉴스 검색(#209). 제목·요약·원문 링크·게시 시각을 API로 받는다.
+    NAVER_NEWS = "naver_news"
 
 
 class RawDocument(BaseModel):

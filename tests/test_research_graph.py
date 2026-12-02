@@ -336,3 +336,17 @@ def test_invalid_synthesis_can_recover_after_retrieval():
     store = FakeStore()
     result = run_research("SPY", AS_OF, store=store, llm=FakeLLM({"synthesize": synthesize}))
     assert result.status == "completed" and result.retries == 1 and len(store.calls) == 2
+
+
+def test_json_response_accepts_a_single_fenced_object_only():
+    """Anthropic 응답의 ```json 코드 블록 하나는 받되, 설명이 붙은 응답은 거부한다(#209)."""
+    from robo_advisor.research.contracts import QueryPlan
+    from robo_advisor.research.graph import _json_response
+
+    assert (
+        _json_response('```json\n{"query": "삼성전자 위험"}\n```', QueryPlan).query
+        == "삼성전자 위험"
+    )
+    assert _json_response('{"query": "q"}', QueryPlan).query == "q"
+    with pytest.raises(ValueError):
+        _json_response('설명입니다\n```json\n{"query": "q"}\n```', QueryPlan)
