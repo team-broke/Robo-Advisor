@@ -98,6 +98,9 @@ class EnvironmentConfig(StrictConfig):
     trade_band: float = Field(default=0.0, ge=0, lt=1)
     # 결정 시점의 MVO 추천 비중(직전 252개 결정 구간)을 관측 끝에 붙인다(#194). 기본은 끈다.
     mvo_observation: bool = Field(default=False, strict=True)
+    # 학습 에피소드에서 Safe-Guard를 적용하는 방식(#205). observe면 학습 환경만 종료하지 않고(mdd_limit=1.0)
+    # Validation·Test 평가와 서빙은 mdd_limit을 그대로 쓴다.
+    training_safeguard: Literal["terminate", "observe"] = "terminate"
     mdd_limit: float = Field(
         default_factory=lambda: get_settings().safeguard_mdd_limit,
         gt=0,
@@ -327,6 +330,13 @@ def seed_everything(seed: int, device: str) -> None:
         torch.backends.cudnn.benchmark = False
 
 
+def training_env_config(config: EnvironmentConfig) -> EnvironmentConfig:
+    """학습 에피소드용 환경 설정. training_safeguard가 observe면 MDD로 종료하지 않는다(#205)."""
+    if config.training_safeguard == "observe":
+        return config.model_copy(update={"mdd_limit": 1.0})
+    return config
+
+
 def _make_env(
     dataset: TrainingDataset,
     config: EnvironmentConfig,
@@ -340,7 +350,7 @@ def _make_env(
             dataset.macd,
             n_assets=len(dataset.returns.columns),
             risk_tags=dataset.risk_tags,
-            **config.model_dump(),
+            **config.model_dump(exclude={"training_safeguard"}),
         )
     else:
         env = dataset.execution.environment(dataset.returns.index, config, dataset.risk_tags)
@@ -448,7 +458,7 @@ def run_training(
             dataset, config.validation.start, config.env.lookback
         )
     # 환경 입력을 출력 디렉터리 생성과 프로세스 시작 전에 검증한다.
-    _make_env(dataset, config.env, config.seed).close()
+    _make_env(dataset, training_env_config(config.env), config.seed).close()
     if validation_data is not None:
         from robo_advisor.rl.evaluation import evaluation_env_config
 
@@ -602,7 +612,7 @@ def run_training(
             partial(
                 _make_env,
                 dataset,
-                config.env,
+                training_env_config(config.env),
                 config.seed + rank,
                 monitors / f"env-{rank:03d}",
             )

@@ -74,7 +74,7 @@ class ExecutionInput:
             period_end=active[-1] + pd.Timedelta(nanoseconds=1),
             reference_decisions=self.decisions,
             risk_tags=tags,
-            **config.model_dump(),
+            **config.model_dump(exclude={"training_safeguard"}),
         )
 
     def check_coverage(self, index, lookback):
