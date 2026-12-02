@@ -154,3 +154,21 @@ def rolling_markowitz(
     if error is not None:
         return failed(error)
     return MVOResult(pd.Series(weights, index=returns.columns), True, False, None, count)
+
+
+def markowitz_panel(
+    returns: pd.DataFrame, rows: pd.DatetimeIndex, *, lookback: int = 252
+) -> np.ndarray:
+    """각 시각 ``as_of`` 직전 lookback 관측으로 계산한 MVO 비중 행렬(행 = rows, 열 = 자산).
+
+    PPO 관측용(#194). 비교 백테스트와 같은 ``rolling_markowitz``를 쓰며, 이력이 lookback보다
+    짧은 시각은 경고 없이 동일가중으로 둔다. 다른 대체 사유는 ``rolling_markowitz``와 같다.
+    """
+    clean = returns.dropna(how="all")
+    assets = len(returns.columns)
+    out = np.full((len(rows), assets), 1 / assets)
+    for i, at in enumerate(rows):
+        if (clean.index < at).sum() < lookback:
+            continue
+        out[i] = rolling_markowitz(clean, as_of=at, lookback=lookback).weights.to_numpy()
+    return out

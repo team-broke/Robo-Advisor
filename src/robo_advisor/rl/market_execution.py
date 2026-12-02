@@ -364,6 +364,7 @@ class NextOpenPortfolioEnv(PortfolioEnv):
         lookback,
         reference_decisions=None,
         decision_market="KRX",
+        mvo_observation=False,
         **kwargs,
     ):
         decisions = _utc_index(decisions)
@@ -398,12 +399,20 @@ class NextOpenPortfolioEnv(PortfolioEnv):
             at: self.observation_evidence[i * len(tape.assets) : (i + 1) * len(tape.assets)]
             for i, at in enumerate(marks.index)
         }
+        mvo = None
+        if mvo_observation:
+            # 잘린 관측 창이 아니라 테이프 처음부터의 수익률로 직전 252개 결정 구간을 쓴다(#194).
+            from robo_advisor.baselines.mvo import markowitz_panel
+
+            mvo = markowitz_panel(returns, returns.index[selected])
         super().__init__(
             returns.iloc[selected],
             rsi.iloc[selected],
             macd.iloc[selected],
             lookback=lookback,
             n_assets=len(tape.assets),
+            mvo_observation=mvo_observation,
+            mvo_weights=mvo,
             **kwargs,
         )
 

@@ -45,11 +45,15 @@ OVERRIDABLE = (
     # #182 관측 기간(N)과 MDD 페널티 강도(λ)
     "env.lookback",
     "env.penalty_lambda",
+    # #194 MVO 추천 비중 관측
+    "env.mvo_observation",
 )
 
 
 def _value(text):
-    """--set 값: 정수 → 실수 → 문자열 순으로 해석한다."""
+    """--set 값: 불리언(true/false) → 정수 → 실수 → 문자열 순으로 해석한다."""
+    if text in ("true", "false"):
+        return text == "true"
     for cast in (int, float):
         try:
             return cast(text)
