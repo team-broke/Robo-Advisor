@@ -55,10 +55,22 @@ NAMES = {
 }
 
 
+def _register_user_fonts():
+    """학습 PC(리눅스)처럼 사용자 폴더에만 있는 한글 글꼴도 matplotlib이 찾게 한다(#215)."""
+    from pathlib import Path
+
+    from matplotlib import font_manager
+
+    for path in sorted((Path.home() / ".fonts").glob("*.tt[fc]")):
+        font_manager.fontManager.addfont(str(path))
+
+
 def style():
+    _register_user_fonts()
     plt.rcParams.update(
         {
-            "font.family": "Apple SD Gothic Neo",
+            # 맥은 Apple SD Gothic Neo, 학습 PC는 ~/.fonts의 Noto Sans KR(OFL)을 쓴다.
+            "font.family": ["Apple SD Gothic Neo", "Noto Sans KR", "NanumGothic"],
             "axes.unicode_minus": False,
             "figure.facecolor": SURFACE,
             "axes.facecolor": SURFACE,
