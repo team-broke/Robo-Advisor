@@ -86,6 +86,8 @@ class PortfolioEnv(gym.Env):
         action_mode: str = "softmax",
         max_tilt: float = 0.03,
         trade_band: float = 0.0,
+        mvo_observation: bool = False,
+        mvo_weights=None,
     ):
         super().__init__()
         for name, value in (("lookback", lookback), ("n_assets", n_assets)):
@@ -156,6 +158,26 @@ class PortfolioEnv(gym.Env):
         if any(not isinstance(tag, RiskTag) or tag.asset not in self._assets for tag in self._tags):
             raise ValueError("risk_tags must contain RiskTag objects for known assets")
         self._scores = self._risk_scores()
+        # #194: 결정 시점의 MVO 추천 비중(자산 n개)을 관측 끝에 붙인다. 기본은 끈다.
+        if not isinstance(mvo_observation, bool):
+            raise ValueError("mvo_observation must be a bool")
+        self._mvo = None
+        if mvo_observation:
+            if mvo_weights is None:
+                from robo_advisor.baselines.mvo import markowitz_panel
+
+                mvo_weights = markowitz_panel(returns, index)
+            mvo_weights = np.asarray(mvo_weights, dtype=np.float64)
+            if (
+                mvo_weights.shape != (len(index), n_assets)
+                or not np.isfinite(mvo_weights).all()
+                or (mvo_weights < 0).any()
+                or (mvo_weights > 1).any()
+            ):
+                raise ValueError("mvo_weights must be finite weights per step and asset")
+            self._mvo = mvo_weights
+        elif mvo_weights is not None:
+            raise ValueError("mvo_weights requires mvo_observation")
         self.lookback = lookback
         self.n_assets = n_assets
         self._initial_nav = float(initial_nav)
@@ -177,14 +199,15 @@ class PortfolioEnv(gym.Env):
         MDDSafeguard(self._initial_nav, trace_id, mdd_limit)
         self.action_space = spaces.Box(-20.0, 20.0, (n_assets + 1,), dtype=np.float64)
         size = n_assets * (lookback + 4) + 1
-        low = np.full(size, -np.inf)
-        high = np.full(size, np.inf)
+        extra = n_assets if self._mvo is not None else 0
+        low = np.full(size + extra, -np.inf)
+        high = np.full(size + extra, np.inf)
         low[: lookback * n_assets] = -1
         offset = lookback * n_assets
         low[offset : offset + 2 * n_assets + 1] = 0
         high[offset : offset + 2 * n_assets + 1] = 1
-        low[-n_assets:] = 0
-        high[-n_assets:] = 1
+        low[size - n_assets :] = 0
+        high[size - n_assets :] = 1
         self.observation_space = spaces.Box(low, high, dtype=np.float64)
         self._done = True
 
@@ -213,6 +236,7 @@ class PortfolioEnv(gym.Env):
                 self._rsi[self._cursor] / 100,
                 self._macd[self._cursor],
                 self._scores[self._cursor],
+                *(() if self._mvo is None else (self._mvo[self._cursor],)),
             )
         )
 

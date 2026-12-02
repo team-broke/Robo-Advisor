@@ -95,6 +95,8 @@ class EnvironmentConfig(StrictConfig):
     max_tilt: float = Field(default=0.03, gt=0, le=0.5)
     # 목표와 현재 비중의 최대 차이가 이 값 이하이면 주문하지 않는다. 0이면 매번 주문한다(기존).
     trade_band: float = Field(default=0.0, ge=0, lt=1)
+    # 결정 시점의 MVO 추천 비중(직전 252개 결정 구간)을 관측 끝에 붙인다(#194). 기본은 끈다.
+    mvo_observation: bool = Field(default=False, strict=True)
     mdd_limit: float = Field(
         default_factory=lambda: get_settings().safeguard_mdd_limit,
         gt=0,
