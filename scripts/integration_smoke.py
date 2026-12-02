@@ -18,6 +18,8 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
+from urllib.parse import quote, urlsplit
 
 OUTPUTS = (
     "SPY",
@@ -42,8 +44,14 @@ class Client:
     def __init__(self, base, origin=None):
         self.base = base.rstrip("/")
         self.origin = origin
+        cookies = http.cookiejar.CookieJar()
+        if urlsplit(self.base).hostname in {"localhost", "127.0.0.1", "::1"}:
+            # Browsers allow Secure cookies on localhost, including the production Compose web.
+            cookies.set_policy(
+                http.cookiejar.DefaultCookiePolicy(secure_protocols=("https", "http"))
+            )
         self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
+            urllib.request.HTTPCookieProcessor(cookies),
             _NoRedirect(),
         )
 
@@ -100,10 +108,12 @@ def weights_ok(weights):
     return all(v >= 0 for v in values) and math.isclose(sum(values), 1, abs_tol=1e-6)
 
 
-def api_checks(api, report, chat):
+def api_checks(api, report, chat, anova=False, probe_research=True):
     status, health, _, _ = api.call("GET", "/health")
     services = health.get("services", {}) if isinstance(health, dict) else {}
-    needed = ("optimizer", "explainer", "backtests", "dashboard", "accounts", "chat")
+    needed = ("optimizer", "explainer", "backtests", "dashboard", "accounts")
+    if chat:
+        needed += ("chat",)
     report.check(
         "API /health",
         status == 200 and all(services.get(name) for name in needed),
@@ -154,28 +164,79 @@ def api_checks(api, report, chat):
     report.check("GET /backtest (없는 창은 404)", status == 404, str(status))
 
     ids = set()
-    for section in SECTIONS:
+    for section in (*SECTIONS, "anova") if anova else SECTIONS:
         status, board, _, _ = api.call("GET", f"/dashboard/{section}")
         if isinstance(board, dict):
             ids.add(board.get("model_id"))
         report.check(f"GET /dashboard/{section}", status == 200, str(status))
+        if section == "anova":
+            data = board.get("data", {}) if isinstance(board, dict) else {}
+            results = {row.get("test_id") for row in data.get("results", [])}
+            report.check(
+                "ANOVA 검정 1·2와 검정 3 상태",
+                results == {"1", "2"} and bool(data.get("note")),
+            )
     report.check(
         "대시보드·결정 표가 같은 모델",
         ids == {model_id} and model_id,
         f"{model_id[:12] if model_id else None}",
     )
 
-    status, research, _, _ = api.call(
-        "POST", "/research", {"question": "금리 전망은?", "as_of": "2025-12-30T06:30:00Z"}
-    )
-    configured = services.get("research")
-    report.check(
-        "POST /research (설정됐으면 접수, 아니면 503)",
-        status == (202 if configured else 503),
-        str(status),
-    )
+    if probe_research:
+        status, _, _, _ = api.call(
+            "POST", "/research", {"question": "금리 전망은?", "as_of": "2025-12-30T06:30:00Z"}
+        )
+        report.check(
+            "POST /research (설정됐으면 접수·캐시, 아니면 503)",
+            status in ((200, 202) if services.get("research") else (503,)),
+            str(status),
+        )
 
     accounts(api, report, chat)
+
+
+def live_research_check(api, report, request):
+    started = time.monotonic()
+    status, payload, _, elapsed = api.call("POST", "/research", request)
+    report.check(
+        "실데이터 /research 접수 또는 캐시 응답",
+        status in (200, 202) and elapsed <= 5000,
+        f"HTTP {status} · {elapsed:.0f}ms",
+    )
+    if status == 202 and isinstance(payload, dict) and payload.get("job_id"):
+        job_id = quote(payload["job_id"], safe="")
+        while time.monotonic() - started < 60:
+            status, job, _, _ = api.call("GET", f"/research/jobs/{job_id}")
+            if status != 200 or not isinstance(job, dict):
+                payload = {}
+                break
+            if job.get("status") in ("completed", "failed"):
+                payload = job.get("result") or {}
+                break
+            time.sleep(0.25)
+        else:
+            payload = {}
+    seconds = time.monotonic() - started
+    if not isinstance(payload, dict):
+        payload = {}
+    completed = payload.get("status") == "completed"
+    hosts = {
+        urlsplit(citation["url"]).hostname
+        for claim in payload.get("claims", [])
+        for citation in claim.get("citations", [])
+    } - {None}
+    dart = {"dart.fss.or.kr", "opendart.fss.or.kr"}
+    news_domains = {"naver.com", "hankyung.com"}
+    has_news = any(
+        host == domain or host.endswith(f".{domain}") for host in hosts for domain in news_domains
+    )
+    report.check("실데이터 리서치 완료", completed, f"{seconds:.2f}초")
+    report.check("실데이터 리서치 결과 5초 이내", completed and seconds <= 5)
+    report.check(
+        "한 응답에 공시와 금융 뉴스 인용",
+        bool(hosts & dart) and has_news,
+        ", ".join(sorted(hosts)),
+    )
 
 
 def accounts(api, report, chat):
@@ -299,13 +360,18 @@ def main(argv=None):
     parser.add_argument("--web", default="http://localhost:3000")
     parser.add_argument("--dashboard", help="Streamlit 주소(예: http://127.0.0.1:8501)")
     parser.add_argument("--chat", action="store_true", help="대화(LLM) 호출까지 확인")
+    parser.add_argument("--anova", action="store_true", help="실제 ANOVA 집계와 검정 3 상태 확인")
+    parser.add_argument("--research-request", type=Path, help="실데이터 질문과 as_of를 담은 JSON")
     args = parser.parse_args(argv)
     report = Report()
-    api_checks(Client(args.api), report, args.chat)
+    api = Client(args.api)
+    api_checks(api, report, args.chat, args.anova, probe_research=args.research_request is None)
     web_checks(Client(args.web, origin=args.web), report)
     if args.dashboard:
         status, _, _, _ = Client(args.dashboard).call("GET", "/_stcore/health")
         report.check("Streamlit /_stcore/health", status == 200, str(status))
+    if args.research_request:
+        live_research_check(api, report, json.loads(args.research_request.read_bytes()))
     sys.exit(0 if report.summary() else 1)
 
 

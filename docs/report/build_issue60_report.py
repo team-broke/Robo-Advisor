@@ -12,13 +12,14 @@ import fitz
 from PIL import Image, ImageOps, ImageDraw
 
 ROOT=Path(__file__).resolve().parent
-OUT=ROOT/'final-report-review-20261202.pdf'
+OUT=ROOT/'final-report-review-20261203.pdf'
 def resolve_korean_chart_font():
     """Find a Korean font without bundling/distributing font files."""
     candidates = [
         Path('/usr/share/fonts/truetype/nanum/NanumBarunGothic.ttf'),
         Path('/usr/share/fonts/truetype/nanum/NanumGothic.ttf'),
         Path('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'),
+        Path('/System/Library/Fonts/AppleSDGothicNeo.ttc'),
         Path('C:/Windows/Fonts/malgun.ttf'),
         Path('C:/Windows/Fonts/malgunbd.ttf'),
     ]
@@ -48,6 +49,22 @@ def table(headers,rows,widths=None):
     tb='<table class="data"><thead><tr>'+''.join(f'<th>{esc(v)}</th>' for v in headers)+'</tr></thead><tbody>'
     for i,row in enumerate(rows):tb+='<tr>'+''.join(f'<td>{str(c) if str(c).startswith("<") else esc(c)}</td>' for c in row)+'</tr>'
     return tb+'</tbody></table>'
+
+def report_figure(name, caption):
+    return '<figure><img src="figures/'+esc(name)+'" style="width:100%"><figcaption>'+esc(caption)+'</figcaption></figure>'
+
+def expanded_metrics_rows(data):
+    percentages = {'cumulative_return', 'cagr', 'volatility', 'var_95', 'cvar_95', 'mdd', 'alpha'}
+    metrics = {'cumulative_return':'누적수익률', 'cagr':'CAGR', 'volatility':'연 변동성',
+               'var_95':'일간 VaR 95%', 'cvar_95':'일간 CVaR 95%', 'mdd':'MDD',
+               'sharpe':'Sharpe', 'sortino':'Sortino', 'calmar':'Calmar',
+               'alpha':'연율 Alpha', 'beta':'Beta', 'information_ratio':'Information Ratio'}
+    strategies = ('ppo_mean', 'mvo', 'equal_weight', 'benchmark')
+    def cell(value, metric):
+        if value is None:
+            return '정의 불가'
+        return format(value, '.2%' if metric in percentages else '.4f')
+    return [(label, *(cell(data[name][key], key) for name in strategies)) for key, label in metrics.items()]
 
 def fig_png(labels,series,title=None,ytitle=None,kind='bar',ylim=None,foot=''):
     fig,ax=plt.subplots(figsize=(10,3.8),dpi=155)
@@ -103,7 +120,7 @@ pages.append('''<article class="page cover">
 <div class="cover-en">PPO · Walk-Forward · Benchmark · SHAP · ANOVA</div>
 <div class="cover-rule"></div>
 <p class="cover-sub">W2 기존 연구와 2018년 확장 W1·W2 연구를 구분한<br>최종 PDF 제작·시각 검수용 초안</p>
-<div class="cover-grid"><div><strong>기준일</strong><br>2026.12.02</div><div><strong>확인 범위</strong><br>PR #190 · #191 · #192 병합 확인</div><div><strong>문서 성격</strong><br>비상업 학술 연구 · 제출 전 검토본</div></div>
+<div class="cover-grid"><div><strong>기준일</strong><br>2026.12.03</div><div><strong>확인 범위</strong><br>확장 W1·W2 · SHAP · Safe-Guard</div><div><strong>문서 성격</strong><br>비상업 학술 연구 · 제출 전 검토본</div></div>
 <div class="cover-foot">원천 데이터·학습 가중치는 포함하지 않음 · 공인 투자 자문 문서 아님</div>
 </article>''')
 
@@ -171,9 +188,9 @@ page('02 / DATA','자산 유니버스와 데이터 계약','12개 ETF · KRW 기
 
 page('02 / DATA','W2와 2018년 확장 윈도우','Train / Validation / Test 분리와 입력 행 수',
      table(['연구 구간','Train(PPO 갱신)','Validation','Test','Train 행'],[
-       ('기존 W2','2021~2023','2024','2025','714'),
-       ('확장 W1','2018-02-01~2022-12','2023','2024','1,172'),
-       ('확장 W2','2018-02-01~2023-12','2024','2025','1,409')])+
+       ('기존 W2','2021–2023','2024','2025','714'),
+       ('확장 W1','2018-02-01–2022-12','2023','2024','1,172'),
+       ('확장 W2','2018-02-01–2023-12','2024','2025','1,409')])+
      fig_png(['기존 W2','확장 W1','확장 W2'],[714,1172,1409],title='학습 데이터 행 수',ytitle='Train rows',ylim=(0,1550),foot='보고된 Train 행 수를 재작성. 확장 창은 시작일 고정(expanding)이다.')+
      h2('변경 범위')+
      p('확장 학습은 보상 3종과 seed 42·123·2024를 두 창에서 각각 학습해 <b>18개 실행</b>을 완료했다. 학습 설정 자체는 기존 W2와 동일한 10만 스텝, lookback 20, λ 1.0, 정책·가치망 [256,256]을 사용했다.')+
@@ -183,6 +200,8 @@ page('02 / DATA','검증 절차와 남은 원천 한계','원본을 임의로 �
      kpi([('기존 W2 대조 결정','1,216/1,216'),('KRX 세션','1,260/1,260'),('환율 관측','1,330/1,330')])+
      h2('확장 테이프 생성 결과')+
      ul(['미국 세션 1,290/1,290, KRX 세션 1,260/1,260, 결정 1,216/1,216 및 FX 1,330/1,330 대조 일치.','장기 테이프 전체 의사결정은 1,924개(2017-11-22–2025-12-30).','KTB10Y 결측 또는 비정상 32일을 네이버 금융의 같은 분배 구간 가격 비율로 복원했다. 해당 조치는 연구용 파생값의 근거로 남긴다.','원시 Yahoo의 이상값은 원천 감사에서 계속 표시한다. KRX 원시 OHLC의 독립 재확인과 이용 근거는 여전히 제한적이다.'])+
+     h2('학습 입력 탐색 분석')+
+     p('확장 W2의 2018–2023 학습 구간은 1,409행·12자산이며 수익률 패널에 빈 셀은 없었다. 자산별 일별 수익률 표준편차는 0.41–1.73%(중앙값 1.28%)로, 자산별 위험 수준이 달랐다.')+
      h2('승인·공개 범위')+
      p('실행은 허용된 연구 설정과 파일 해시를 통해 재현한다. <b>training_approved=false</b>는 기술적 학습 실행과 별개로, 원천의 정식 검증·승인이 완료되지 않았음을 뜻한다.')+
      call('공개 문서에는 집계 지표·시각화 등 파생 결과만 포함한다. 원천 CSV, 주문 원장, 모델 가중치, 외부 이용권한이 명확하지 않은 데이터는 공개하지 않는다.','warn'),source_ids=(188,189,192))
@@ -226,6 +245,11 @@ page('04 / REWARD','기존 W2 보상 비교','Validation에서는 return, Test�
        ('return','1.292','1.503','15.96%','7.90%'),('sharpe','1.287','1.517','16.12%','7.94%'),('mdd_penalty','1.266','1.549','16.45%','7.85%')])+
      p('세 보상 간 Test 평균 Sharpe 차이의 최대값은 약 0.05로, 같은 보상 내 seed에 따른 차이보다 작았다. 초기 실험에서 나타난 보상 순위는 정책의 안정된 우열을 확정하는 증거가 아니다.'),source_ids=(168,192))
 
+page('04 / REWARD','확장 W2 보상별 학습 곡선','보상별 3 seed · 1만 스텝 간격',
+     report_figure('w2-2018-reward-learning-curves.png','실선은 seed 평균, 음영은 seed 최솟값과 최댓값이다.')+
+     p('각 실행의 완료 에피소드 이동평균 보상을 공통 스텝에 선형 보간했다. 보상별 수식과 스케일이 달라 패널 사이의 보상 높이는 직접 비교할 수 없다.')+
+     p('보상 선택은 같은 단위인 Validation Sharpe 평균을 기준으로 했다. 관측 기간과 λ는 각각 별도 실험에서 비교했다.'),source_ids=(189,191))
+
 page('04 / REWARD','관측 기간 N 선택','20일 · 40일 · 60일 민감도',
      fig_png(['N=20','N=40','N=60'],{'Val Sharpe':[1.292,1.245,1.223],'Test Sharpe':[1.503,1.457,1.383]},title='관측 기간별 Sharpe',ytitle='Sharpe',ylim=(0,1.72),foot='PR #186의 seed 평균 집계값 재구성.')+
      table(['관측 일수','입력 차원','Validation Sharpe','Test Sharpe'],[
@@ -260,6 +284,13 @@ page('05 / BACKTEST','확장 W1·W2 성과 비교','2018년부터 학습 시작 
        ('W1 Test 2024','12.57%','13.70%','12.48%'),('W2 Test 2025','16.81%','17.23%','42.54%')])+
      p('W1은 PPO가 시장보다 Sharpe +0.36 높지만, 누적수익률은 +0.09%p만 높았다. W2는 PPO가 동일가중보다 Sharpe 약 +0.023 높은 반면 시장·MVO보다 낮았다.')+
      call('W1 시장 대비 Sharpe 조건 하나만 충족했을 뿐 누적수익률 +10%p 조건을 동시 달성하지 못했다. 공식 두 창 연속·seed 5개 판정과 동일하지 않다.'),source_ids=(188,189,191))
+
+for window, year in (('w1', 2024), ('w2', 2025)):
+    aggregate = json.loads((ROOT / f'2018-{window}-aggregate.json').read_text(encoding='utf-8'))
+    page('05 / BACKTEST', f'확장 {window.upper()} 전략별 12개 지표', f'Test {year} · 공통 전이 {aggregate["transitions"]}개',
+         table(['지표','PPO 3 seed','MVO','동일가중','시장 50:50'], expanded_metrics_rows(aggregate))+
+         p('PPO는 seed별 지표를 계산한 뒤 평균했다. 시장을 자기 자신과 비교한 Information Ratio는 초과수익 변동성이 0이므로 정의되지 않는다.'),
+         source_ids=(191,197))
 
 page('05 / BACKTEST','거래 규칙의 효과 분해','실행 규칙이 만든 개선과 PPO 학습 효과를 구별',
      table(['Test 2025 비교','Sharpe','동일가중 대비'],[
@@ -299,6 +330,12 @@ page('06 / SHAP','SPY Force Plot의 검증 경계','SPY 출력 logit: 기준값 
      p('전체 시점의 기준값 + 기여도 합과 예측 logit의 최대 절대 오차는 약 5.98 × 10⁻⁸이었다. 원본 피처 값이 공개 자료에 없으므로 개별 피처의 실제 원값을 PDF에 임의로 넣지 않았다.')+
      call('<b>의미</b> SHAP Force Plot은 softmax 전 Gaussian 정책 평균 출력의 설명이다. 13개 logit으로 softmax 후 만든 목표 비중 및 체결 뒤 실제 보유 비중과는 다른 단계다.'),source_ids=(190,192))
 
+page('06 / SHAP','확장 W2 서빙 모델의 SPY 기여도','seed 2024 · 첫 Test 결정 2025-01-02 15:30 KST',
+     report_figure('w2-2018-spy-shap-force.png','상위 8개 기여도와 나머지 기여도의 합을 표시했다. 단위는 정책 평균 logit이다.')+
+     p('서빙 결정표와 같은 체크포인트를 사용했다. 233개 결정의 289개 기여도를 검증했고, 기준값과 기여도 합은 예측에 최대 절대오차 6.02×10⁻⁸ 이내로 일치했다.')+
+     p('이 그림은 추천 근거의 추적을 돕는다. 최종 비중은 모든 출력의 softmax와 체결 과정을 거치므로, SPY 한 출력의 기여도만으로 주문량을 해석할 수 없다.'),
+     source_ids=(190,197))
+
 # ANOVA 3
 page('07 / ANOVA','기존 W2 통계 검정','보상·전략 One-way 두 검정 모두 유의하지 않음',
      table(['검정','F','p','η²','판정'],[
@@ -328,6 +365,13 @@ page('07 / ANOVA','시장 국면과 통계적 해석','하락 시장 표본 부�
      call('새로운 하락 국면을 포함한 Test 창 설계는 팀 합의와 평가 프로토콜 변경 절차가 필요한 별도 후속 연구다.'),source_ids=(125,191,192))
 
 # limitations 3
+page('08 / LIMITS','학습 중 Safe-Guard 종료의 영향','확장 W2 · sharpe 보상 · 동일 seed 3개',
+     table(['seed','15% 학습 종료','학습 중 관찰','Test Sharpe 차이'],[
+         ('42','1.472','1.426','−0.045'),('123','1.554','1.486','−0.069'),
+         ('2024','1.601','1.582','−0.020'),('평균','1.542','1.498','−0.045')])+
+     p('완료된 학습 에피소드 중 낙폭 종료는 기본 636/1,522회(41.8%), 관찰 0/1,275회(0%)였다. Validation·Test의 15% 조건은 동일했다.')+
+     p('동일가중 가정에서 추정한 하락 직후 경험량은 실제 PPO 방문량과 구분한다. 이번 3개 seed에서는 학습 종료를 완화해도 Test 성과가 개선되지 않았다.'),source_ids=(206,))
+
 page('08 / LIMITS','실험의 주요 한계','현재 확보한 증빙의 범위를 정확히 표시',
      table(['주제','보고할 제한 사항'],[
        ('원천 승인','training_approved=false, 학술·파생 결과 범위만 허용'),
@@ -336,17 +380,29 @@ page('08 / LIMITS','실험의 주요 한계','현재 확보한 증빙의 범위�
        ('정책 성과','정책이 동일가중 근처에 머무르며 실행 문턱 효과가 큼'),
        ('Test 반복','2024·2025 Test는 여러 연구에서 이미 확인한 구간'),
        ('통계 검정','하락 국면 표본 부족으로 ANOVA 검정 3 공식 미완료'),
-       ('설명가능성','기존 W2 SHAP은 확인; 확장 모델 시점별 파생 파일 미확보')])+
+       ('설명가능성','기존 W2와 확장 W2 서빙 모델의 SHAP 검증. 확장 W1 그림은 미확보')])+
      h2('해석 원칙')+
      p('연구 목적의 backtest 성과와 실제 투자 자문에서 필요한 데이터 이용권한·외부 배포 승인·운영 위험 관리의 수준은 다르다. 관측된 상관을 투자 성과의 인과적 증명으로 과장하지 않는다.'),source_ids=(191,192))
+
+page('08 / LIMITS','실데이터 리서치와 리스크 태그','DART 공시·한국경제 RSS·네이버 뉴스 검색 API',
+     table(['검증 항목','실측 결과'],[
+         ('서빙 코퍼스','1,600건: DART 344건, 한국경제 150건, 네이버 뉴스 검색 API 1,106건'),
+         ('자산 질의','12건 모두 출처 인용과 함께 완료'),
+         ('신규 /research 접수','2–23ms'),
+         ('신규 /research 결과 완료','8–16초, LLM 네 단계. 과제 기준 5초 초과'),
+         ('모니터 리스크 태그','6개: 규제 1개, 급등락 4개, 지정학 1개')])+
+     p('태그에는 출처 URL, 게시·가용 시각과 실행 추적 ID를 기록했다. 현재 서빙 묶음은 태그 가용 시각과 과거 백테스트 지표의 평가일을 함께 표시한다.')+
+     p('W2 PPO의 VaR·CVaR 95%는 1.00%·1.61%, 같은 Test 구간 월간 동일가중 비교 한도는 1.11%·1.73%다. 이 경로에서 낙폭 경보는 0건이었다.')+
+     p('현재 태그는 모니터에서 조회된다. 과거 W2의 학습 관측이나 성과는 바뀌지 않았다. 수집 문서와 태그 원본은 내부 증빙으로 보관한다.'),
+     source_ids=(213,))
 
 page('08 / LIMITS','공식 요구사항 충족 현황','완료된 연구 결과와 제출 보완 과제를 구분',
      table(['요구사항','현재 증빙','후속 필요'],[
        ('실험 분석 8개 섹션','본 PDF에서 모두 설명','팀 리뷰와 원문 대조'),
        ('PDF 20페이지 이상','본 PDF 자동 페이지 검사','편집·인용·시각 QA 승인'),
        ('W1·W2 연구','확장 18개 실행 완료','공식 rolling·5seed와 구분'),
-       ('12개 성과지표','기존 W2 원장 기반 검증','확장 원장의 독립 검산'),
-       ('SHAP','기존 W2 Summary·SPY Force 수치 검증','확장 모델 그림·파일 재확인'),
+       ('12개 성과지표','기존 W2와 확장 W1·W2 원장으로 재산출','공식 rolling 평가 시 동일 절차 적용'),
+       ('SHAP','기존 W2와 확장 W2 SPY 기여도 확인','확장 W1·추가 모델의 설명'),
        ('ANOVA 3종','검정 1·2 기록','검정 3 하락 표본 확보 전 미실시'),
        ('금융 원천 승인','연구 허용과 해시 추적','정식 사용·배포 권한 증빙')])+
      p('서식, 차트, 페이지 수, 면책 조항 등을 검증하는 #60의 완료 조건은 실험의 공식 성과 목표 달성과 분리해서 판정해야 한다.')+
@@ -377,7 +433,7 @@ page('APPENDIX','재현 및 출처 목록','최종 검토 시 확인할 GitHub �
        ('평가 기준','docs/evaluation-protocol.md · #125')])+
      h2('연구 결과 추적 원칙')+
      p('신규 도표는 기존 공개 집계 수치를 재구성했다. 원문 표·그림에서 확정되지 않은 일별 시계열을 생성하지 않았다. 보고서 수치가 변경되면 대응 PR·집계 JSON과 함께 갱신해야 한다.')+
-     p('2026-12-02 기준 #190·#191·#192는 develop에 병합된 상태이다. 요구사항 추적 문서 #131은 별도로 진행 중일 수 있으므로 상태를 혼동하지 않는다.'),source_ids=(60,191,192))
+     p('2026-12-03 기준 #190·#191·#192·#197·#206은 develop에 병합됐다. 전체 요구사항 추적 PR #131은 리뷰 중이다.'),source_ids=(60,191,192,197,206))
 
 page('APPENDIX','PDF 시각 검수·최종 면책','표·그림·인용·잘림 확인을 위한 검수 기록',
      h2('자동 확인 대상')+
@@ -390,11 +446,11 @@ page('APPENDIX','PDF 시각 검수·최종 면책','표·그림·인용·잘림 
      h2('시각 QA 추가 확인 대상')+
      ul(['특히 다열 수치표, SPY Force 설명, 본문 내 수치·단위 불일치를 사람이 읽어 확인한다.','인쇄 축소 또는 화면 100% 보기에서 표 제목·단위·각주가 읽히는지 확인한다.','제출판에는 연구별 그래프의 실제 이미지와 원본 파일을 다시 대조한다.'])+
      call('<b>금융 면책</b> 본 자료는 교육·비상업 연구 목적이며, 어떠한 투자 자문·추천·권유도 아니다. 과거 백테스트 성과는 미래 수익률을 보장하지 않으며, 데이터 가용 시각·가격 기준·연구 입력 승인에 한계가 있다. 실제 투자 판단 및 손실 위험은 이용자가 별도로 평가해야 한다.','warn')+
-     p('제작 시각: 2026-12-02 / 해당 PDF는 제출 전 검토본이며 완결성·공식 합격 판정에 관한 팀 검토가 필요하다.'),source_ids=(60,125,192))
+     p('제작 시각 2026-12-03. 제출 전 검토본이며 공식 평가 판정에는 팀 검토가 필요하다.'),source_ids=(60,125,192))
 
 css='''
-@page {size:A4; margin: 15mm 17mm 16mm; @bottom-left {content: 'TEAM BROKE  /  RESEARCH DRAFT  /  2026-12-02'; color:#81919B; font-family:'Noto Sans CJK KR';font-size:7pt;} @bottom-right {content: counter(page); color:#48646D; font-family:'Noto Sans CJK KR';font-size:9pt;font-weight:bold;}}
-*{box-sizing:border-box}body{font-family:'Noto Sans CJK KR','NanumSquare',sans-serif;color:#18313E;margin:0;line-height:1.65;letter-spacing:-.18px;font-size:9pt}
+@page {size:A4; margin: 15mm 17mm 16mm; @bottom-left {content: 'TEAM BROKE  /  RESEARCH DRAFT  /  2026-12-03'; color:#81919B; font-family:'Noto Sans CJK KR';font-size:7pt;} @bottom-right {content: counter(page); color:#48646D; font-family:'Noto Sans CJK KR';font-size:9pt;font-weight:bold;}}
+*{box-sizing:border-box}body{font-family:'Noto Sans CJK KR','Apple SD Gothic Neo','NanumSquare',sans-serif;color:#18313E;margin:0;line-height:1.65;letter-spacing:-.18px;font-size:9pt}
 .page{page-break-after:always;position:relative;min-height:247mm;overflow:visible}.page:last-child{page-break-after:auto}
 .page-head{border-bottom:1.4px solid #99ADB6;margin-bottom:18px;padding:4px 0 12px}.numline{font-weight:750;font-size:7.6pt;letter-spacing:1.7px;color:#147D85}.page-head h1{font-size:23pt;line-height:1.29;letter-spacing:-.9px;margin:6px 0 5px;color:#102B39}.deck{font-size:10pt;color:#73848D;margin:0}.page-body{padding:0 1px}
 h2{font-size:11pt;line-height:1.5;color:#1B6575;margin:17px 0 7px;font-weight:740}h3{font-size:9.6pt;color:#224A5C;margin:12px 0 5px}p{margin:9px 0 11px;orphans:3;widows:3}ul{padding-left:18px;margin:8px 0 14px}li{margin:0 0 8px;padding-left:2px}strong,b{font-weight:740} .note{font-size:8pt;color:#6B7C87}.source{border-top:1px solid #DCE6EB;padding-top:7px;margin-top:20px;color:#8499A2;font-size:7pt}
@@ -408,7 +464,6 @@ h2{font-size:11pt;line-height:1.5;color:#1B6575;margin:17px 0 7px;font-weight:74
 def main():
     html_doc='<html lang="ko"><head><meta charset="UTF-8"><style>'+css+'</style></head><body>'+''.join(pages)+'</body></html>'
     ROOT.mkdir(parents=True,exist_ok=True)
-    (ROOT/'final-report-review-20261202.html').write_text(html_doc,encoding='utf-8')
     HTML(string=html_doc,base_url=ROOT.as_uri()+'/').write_pdf(str(OUT))
     pdf=fitz.open(OUT);count=len(pdf)
     all_text='\n'.join(x.get_text() for x in pdf)
@@ -420,10 +475,9 @@ def main():
       'file':OUT.name,'pages':count,'min20':count>=20,'required_sections':checked,
       'pages_with_low_text':[x for x in pagecounts if x['chars']<100],
       'page_metrics':pagecounts,'source_repo':SRC,'source_branch':'develop',
-      'current_merge_confirmed':[190,191,192],
+      'current_merge_confirmed':[190,191,192,197,206],
       'report_status':'초안 / 8개 섹션 구조 검토 및 시각 QA. 공식 rolling·데이터 승인·ANOVA3은 별도',
     }
-    (ROOT/'QA_results.json').write_text(json.dumps(qa,ensure_ascii=False,indent=2),encoding='utf-8')
     print('GENERATED',OUT,'PAGES',count,'LOW',qa['pages_with_low_text'],'SECTIONS',checked)
     return qa
 

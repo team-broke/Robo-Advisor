@@ -21,11 +21,16 @@ import argparse
 import hashlib
 import json
 import math
+import shutil
+from datetime import datetime, timezone
+from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
+from pydantic import TypeAdapter
 
 from robo_advisor.data.research_source_use import DERIVED_OUTPUTS_ONLY
+from robo_advisor.schemas.risk import RiskTag
 
 # rebalance_history(체결 가격)·daily_returns 원장·관측은 읽지 않는다.
 _STRATEGIES = ("ppo", "mvo", "equal_weight")
@@ -34,6 +39,8 @@ _METRIC_SKIP = {"strategy", "complete", "reason", "benchmark_comparable", "perio
 _WEIGHT_TOLERANCE = 1e-6
 _ACTION_BOUND = 20.0
 _TOP_FEATURES = 12
+_MDD_NEAR_FRACTION = 0.9
+_RISK_TAGS = TypeAdapter(list[RiskTag])
 
 
 def _finite(value):
@@ -164,7 +171,214 @@ def _shap_section(result, targets):
     }
 
 
-def export_derived(comparison_dir, training_dir, output, shap_dir=None):
+def _anova_section(report, dashboard_dir):
+    """Read published aggregates only. The exploratory two-regime test is kept out."""
+    summary = json.loads((report / "2018-sweep-summary.json").read_text(encoding="utf-8"))
+    test3 = summary["test3_strategy_regime"]
+    blocks = test3["regime_blocks_by_window"]
+    down = sum(window["down"] for window in blocks.values())
+    minimum = test3["rules"]["min_blocks_per_cell"]
+    if test3["feasible"] or down >= minimum:
+        raise ValueError("expected the published W1/W2 report with incomplete regime cells")
+    data = {
+        "results": [],
+        "diagnostics": [],
+        "tukey": [],
+        "metric": "sharpe",
+        "alpha": 0.05,
+        "note": (
+            f"2018년 확장 W1·W2 연구 결과입니다. 검정 3은 하락 국면이 {down}블록으로 "
+            f"셀당 최소 {minimum}블록에 미달해 수행하지 않았습니다."
+        ),
+    }
+    plots = {}
+    for test, folder, title in (
+        (1, "test1-reward", "보상별 Sharpe"),
+        (2, "test2-strategy", "전략별 블록 Sharpe"),
+    ):
+        source = report / "anova-2018" / folder
+        manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
+        if (manifest["metric"], manifest["alpha"]) != (data["metric"], data["alpha"]):
+            raise ValueError(f"unexpected ANOVA metric or significance level: {folder}")
+        for key in ("results", "diagnostics", "tukey"):
+            name = f"{key}.csv"
+            raw = _verified_anova_file(source, manifest, name)
+            frame = pd.read_csv(BytesIO(raw))
+            if key == "results":
+                frame = frame.loc[frame["effect_id"] != "residual"]
+            frame.insert(0, "test_id", str(test))
+            data[key].extend(frame.astype(object).where(frame.notna(), None).to_dict("records"))
+        raw = _verified_anova_file(source, manifest, "plots/box_factor_0.png")
+        name = f"anova-test-{test}.png"
+        (dashboard_dir / name).write_bytes(raw)
+        plots[f"anova-test-{test}"] = {
+            "path": name,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "title": title,
+            "role": "summary",
+        }
+    return data, plots
+
+
+def _verified_anova_file(source, manifest, name):
+    raw = (source / name).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != manifest["files"][name]:
+        raise ValueError(f"ANOVA evidence hash mismatch: {source / name}")
+    return raw
+
+
+def _drawdown_events(drawdown, mdd_limit):
+    """Emit first crossings, with a new episode of alerts after recovery below the band."""
+    if not mdd_limit:
+        return []
+    events = []
+    previous_band = 0
+    for point in sorted(drawdown, key=lambda item: pd.Timestamp(item["timestamp"])):
+        if point["value"] is None:
+            continue
+        loss = -point["value"]
+        if math.isclose(loss, mdd_limit, rel_tol=0, abs_tol=1e-12):
+            band, reason = 2, "mdd_limit_reached"
+        elif loss > mdd_limit:
+            band, reason = 3, "mdd_limit_exceeded"
+        elif loss >= _MDD_NEAR_FRACTION * mdd_limit - 1e-12:
+            band, reason = 1, "mdd_limit_near"
+        else:
+            band, reason = 0, None
+        if band > previous_band:
+            stamp = _iso(pd.Timestamp(point["timestamp"]))
+            identity = hashlib.sha256(f"{stamp}|{reason}".encode()).hexdigest()[:16]
+            events.append(
+                {"timestamp": stamp, "reason": reason, "trace_id": f"drawdown-{identity}"}
+            )
+        previous_band = 0 if band == 0 else max(previous_band, band)
+    return events
+
+
+def _risk_inputs(risk_tags, var_limit, cvar_limit):
+    for name, value in (("var_limit", var_limit), ("cvar_limit", cvar_limit)):
+        if value is not None and (not math.isfinite(value) or value <= 0):
+            raise ValueError(f"{name} must be a positive finite loss fraction")
+    if risk_tags is None:
+        return None
+    payload = json.loads(risk_tags.read_bytes())
+    tags = _RISK_TAGS.validate_python(payload.get("tags") if isinstance(payload, dict) else payload)
+    if any(tag.available_at > datetime.now(timezone.utc) for tag in tags):
+        raise ValueError("risk tags contain a future availability time")
+    return [tag.model_dump(mode="json") for tag in tags]
+
+
+def _enrich_risk(data, baseline, as_of, tags, var_limit, cvar_limit):
+    data = dict(data)
+    data["metrics_as_of"] = data.get("metrics_as_of") or as_of
+    for key, override in (("var", var_limit), ("cvar", cvar_limit)):
+        field = f"{key}_limit"
+        if override is not None:
+            limit, basis = override, "configured"
+        elif data.get(field) is not None:
+            limit, basis = data[field], data.get(f"{field}_basis")
+        else:
+            limit = _finite(baseline.get(f"{key}_95"))
+            limit, basis = (limit, "equal_weight_test") if limit and limit > 0 else (None, None)
+        data[field], data[f"{field}_basis"] = limit, basis
+    alerts = {
+        item["timestamp"]: item
+        for item in _drawdown_events(data.get("drawdown", []), data.get("mdd_limit"))
+    }
+    alerts.update(
+        (_iso(pd.Timestamp(item["timestamp"])), item)
+        for item in data.get("safeguard_events", [])
+        if not item["trace_id"].startswith("drawdown-")
+    )
+    data["safeguard_events"] = sorted(
+        alerts.values(), key=lambda item: pd.Timestamp(item["timestamp"])
+    )
+    if tags is not None:
+        data["tags"] = tags
+    return data
+
+
+def _risk_as_of(data):
+    stamps = [data["metrics_as_of"], *(tag["available_at"] for tag in data.get("tags", []))]
+    return _iso(max(map(pd.Timestamp, stamps)))
+
+
+def _bundle_section(directory, manifest, name):
+    descriptor = manifest["sections"][name]
+    raw = (directory / descriptor["path"]).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != descriptor["sha256"]:
+        raise ValueError(f"{name} section hash mismatch")
+    return json.loads(raw)
+
+
+def augment_bundle(bundle, output, report=None, *, risk_tags=None, var_limit=None, cvar_limit=None):
+    """Copy a derived bundle and refresh its pinned risk and optional ANOVA sections."""
+    if output.resolve().is_relative_to(bundle.resolve()):
+        raise ValueError("output must be outside the source bundle")
+    tags = _risk_inputs(risk_tags, var_limit, cvar_limit)
+    dashboard = bundle / "dashboard" / "manifest.json"
+    original = dashboard.read_bytes()
+    manifest = json.loads(original)
+    provenance = manifest["provenance"]
+    if (
+        provenance.get("public_serving_allowed") != DERIVED_OUTPUTS_ONLY
+        or provenance.get("redistribution_allowed") is not False
+    ):
+        raise ValueError("expected a derived-output serving bundle")
+    if report is not None and provenance.get("dataset_id") != (
+        "team12-w2-2018-h10-next-open-price-only-v1"
+    ):
+        raise ValueError("ANOVA evidence requires the matching 2018 W2 derived serving bundle")
+    env = (bundle / "serving.env").read_text(encoding="utf-8")
+    old_pin = f"API_DASHBOARD_MANIFEST_SHA256={hashlib.sha256(original).hexdigest()}"
+    if old_pin not in env.splitlines():
+        raise ValueError("dashboard manifest does not match serving.env")
+    context = _bundle_section(dashboard.parent, manifest, "portfolio")
+    risk = _bundle_section(dashboard.parent, manifest, "risk_monitor")
+    performance = _bundle_section(dashboard.parent, manifest, "rl_performance")
+    baseline = next(
+        (
+            row["metrics"]
+            for row in performance["data"]["metrics"]
+            if row["strategy"] == "equal_weight"
+        ),
+        {},
+    )
+    output.mkdir(parents=True, exist_ok=False)
+    try:
+        for name in ("decisions", "backtests", "dashboard", "explanations"):
+            if (bundle / name).is_dir():
+                shutil.copytree(bundle / name, output / name)
+        if report is not None:
+            data, plots = _anova_section(report, output / "dashboard")
+            sha = _write(
+                output / "dashboard" / "anova.json",
+                {"as_of": context["as_of"], "model_id": context["model_id"], "data": data},
+            )
+            manifest["sections"]["anova"] = {"path": "anova.json", "sha256": sha, "plots": plots}
+        data = _enrich_risk(risk["data"], baseline, risk["as_of"], tags, var_limit, cvar_limit)
+        risk.update(as_of=_risk_as_of(data), data=data)
+        name = manifest["sections"]["risk_monitor"]["path"]
+        manifest["sections"]["risk_monitor"]["sha256"] = _write(output / "dashboard" / name, risk)
+        sha = _write(output / "dashboard" / "manifest.json", manifest)
+        _write(output / "serving.env", env.replace(old_pin, f"API_DASHBOARD_MANIFEST_SHA256={sha}"))
+    except BaseException:
+        shutil.rmtree(output)
+        raise
+    return output
+
+
+def export_derived(
+    comparison_dir,
+    training_dir,
+    output,
+    shap_dir=None,
+    *,
+    risk_tags=None,
+    var_limit=None,
+    cvar_limit=None,
+):
+    tags = _risk_inputs(risk_tags, var_limit, cvar_limit)
     comparison_dir, training_dir, output = map(Path, (comparison_dir, training_dir, output))
     comparison = json.loads((comparison_dir / "manifest.json").read_text(encoding="utf-8"))
     training = json.loads((training_dir / "manifest.json").read_text(encoding="utf-8"))
@@ -296,6 +510,14 @@ def export_derived(comparison_dir, training_dir, output, shap_dir=None):
     learning = pd.read_csv(training_dir / "curves.csv").drop_duplicates("timesteps", keep="last")
     validation = training.get("validation", {}).get("history", [])
     ppo_metrics = next(r["metrics"] for r in records if r["strategy"] == "ppo")
+    baseline = next(
+        (
+            r["metrics"]
+            for r in records
+            if r["strategy"] == "equal_weight" and r["window"] == "test"
+        ),
+        {},
+    )
     sections = {
         "portfolio": {
             "weights": {
@@ -339,6 +561,9 @@ def export_derived(comparison_dir, training_dir, output, shap_dir=None):
         },
     }
     stamps = dict.fromkeys(sections, as_of)
+    risk = _enrich_risk(sections["risk_monitor"], baseline, as_of, tags, var_limit, cvar_limit)
+    sections["risk_monitor"] = risk
+    stamps["risk_monitor"] = _risk_as_of(risk)
     if shap_result is not None:
         stamps["shap"], sections["shap"] = _shap_section(shap_result, targets)
     descriptors = {}
@@ -376,12 +601,33 @@ def export_derived(comparison_dir, training_dir, output, shap_dir=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--comparison", type=Path, required=True)
-    parser.add_argument("--training", type=Path, required=True)
+    parser.add_argument("--comparison", type=Path)
+    parser.add_argument("--training", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--shap", type=Path, help="next_open_shap 결과(학습 PC에만 있는 원본)")
+    parser.add_argument("--bundle", type=Path, help="기존 2018 W2 파생 서빙 묶음")
+    parser.add_argument("--anova-report", type=Path, help="2018년 실험 집계가 있는 보고서 디렉터리")
+    parser.add_argument(
+        "--risk-tags", type=Path, help="RiskTag JSON 배열 또는 tags 배열을 담은 JSON"
+    )
+    parser.add_argument("--var-limit", type=float, help="VaR 한도의 양수 손실 비율")
+    parser.add_argument("--cvar-limit", type=float, help="CVaR 한도의 양수 손실 비율")
     args = parser.parse_args(argv)
-    print(export_derived(args.comparison, args.training, args.output, args.shap))
+    risk_options = {
+        "risk_tags": args.risk_tags,
+        "var_limit": args.var_limit,
+        "cvar_limit": args.cvar_limit,
+    }
+    if args.bundle:
+        if args.comparison or args.training or args.shap:
+            parser.error("--bundle excludes training export inputs")
+        print(augment_bundle(args.bundle, args.output, args.anova_report, **risk_options))
+    else:
+        if not args.comparison or not args.training or args.anova_report:
+            parser.error("training export requires --comparison and --training")
+        print(
+            export_derived(args.comparison, args.training, args.output, args.shap, **risk_options)
+        )
 
 
 if __name__ == "__main__":

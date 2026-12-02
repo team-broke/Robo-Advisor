@@ -1,15 +1,21 @@
 """학습 결과를 파생 결과만으로 내보내고 API가 체크포인트 없이 그대로 서빙하는지 확인한다."""
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from robo_advisor.api.app import create_app
 from robo_advisor.api.lifecycle import PreloadSettings
-from robo_advisor.experiments.derived_serving import export_derived
+from robo_advisor.experiments.derived_serving import (
+    _drawdown_events,
+    augment_bundle,
+    export_derived,
+)
 
 ASSETS = ["SPY", "IEF", "GLD"]
 CHECKPOINT = "a" * 64
@@ -93,6 +99,102 @@ def run(tmp_path):
         training / "curves.csv", index=False
     )
     return comparison, training, tmp_path / "served"
+
+
+def test_attach_published_anova_keeps_model_and_preserves_source_bundle(run):
+    comparison, training, output = run
+    training_manifest = training / "manifest.json"
+    manifest = json.loads(training_manifest.read_bytes())
+    manifest["input_gate"]["dataset_id"] = "team12-w2-2018-h10-next-open-price-only-v1"
+    training_manifest.write_text(json.dumps(manifest))
+    export_derived(comparison, training, output)
+    report = Path(__file__).resolve().parents[1] / "docs" / "report"
+    served = augment_bundle(output, output.parent / "with-anova", report)
+    pin = dict(
+        line.split("=", 1)
+        for line in (served / "serving.env").read_text().splitlines()
+        if line.startswith("API_")
+    )
+    settings = PreloadSettings(
+        dashboard_manifest=served / pin["API_DASHBOARD_MANIFEST"],
+        dashboard_manifest_sha256=pin["API_DASHBOARD_MANIFEST_SHA256"],
+        _env_file=None,
+    )
+    with TestClient(create_app(preload_settings=settings)) as client:
+        response = client.get("/dashboard/anova")
+        assert response.status_code == 200
+        section = response.json()
+        assert section["model_id"] == CHECKPOINT
+        assert [row["test_id"] for row in section["data"]["results"]] == ["1", "2"]
+        assert section["data"]["results"][0]["p"] == pytest.approx(0.9089236065608344)
+        assert "하락 국면이 1블록" in section["data"]["note"]
+        assert client.get("/dashboard/anova/plots/anova-test-1").status_code == 200
+    assert not (output / "dashboard" / "anova.json").exists()
+
+
+def test_drawdown_alerts_use_crossings_and_rearm_after_recovery():
+    losses = [0, 0.134, 0.135, 0.14, 0.15, 0.151, 0.14, 0.12, 0.14]
+    drawdown = [
+        {"timestamp": f"2025-01-{day:02d}T00:00:00Z", "value": -loss}
+        for day, loss in enumerate(losses, 1)
+    ]
+    alerts = _drawdown_events(drawdown, 0.15)
+    assert [item["reason"] for item in alerts] == [
+        "mdd_limit_near",
+        "mdd_limit_reached",
+        "mdd_limit_exceeded",
+        "mdd_limit_near",
+    ]
+    assert [item["timestamp"][8:10] for item in alerts] == ["03", "05", "06", "09"]
+    assert len({item["trace_id"] for item in alerts}) == len(alerts)
+
+
+@pytest.mark.parametrize("wrapped", (False, True))
+def test_risk_tags_keep_historical_metric_date_and_show_limit_basis(run, tmp_path, wrapped):
+    comparison, training, output = run
+    tags = tmp_path / "risk-tags.json"
+    tags.write_text(
+        json.dumps(
+            [
+                {
+                    "event_type": "regulation_change",
+                    "severity": 0.75,
+                    "confidence": 0.9,
+                    "asset": "SPY",
+                    "published_at": "2025-01-08T00:00:00Z",
+                    "available_at": "2025-01-09T00:00:00Z",
+                    "source_url": "https://opendart.fss.or.kr/report",
+                    "trace_id": "dart-example",
+                }
+            ]
+        )
+    )
+    if wrapped:
+        tags.write_text(
+            json.dumps({"tags": json.loads(tags.read_text()), "runs": [{"internal": True}]})
+        )
+    export_derived(comparison, training, output, risk_tags=tags)
+    updated = augment_bundle(output, tmp_path / "updated", var_limit=0.03)
+    with TestClient(create_app(preload_settings=_settings(updated))) as client:
+        risk = client.get("/dashboard/risk_monitor").json()
+        data = risk["data"]
+        assert risk["as_of"] == "2025-01-09T00:00:00Z"
+        assert data["metrics_as_of"] == "2025-01-06T06:30:00Z"
+        assert data["var_limit"] == 0.03 and data["var_limit_basis"] == "configured"
+        assert data["cvar_limit"] == 0.02 and data["cvar_limit_basis"] == "equal_weight_test"
+        assert data["tags"][0]["trace_id"] == "dart-example"
+        assert "runs" not in data
+        assert client.get("/dashboard/portfolio").json()["as_of"] == data["metrics_as_of"]
+
+
+def test_risk_tags_reject_invalid_input_before_creating_bundle(run, tmp_path):
+    comparison, training, output = run
+    tags = tmp_path / "risk-tags.json"
+    tags.write_text('{"runs":[]}')
+    with pytest.raises(ValidationError) as error:
+        export_derived(comparison, training, output, risk_tags=tags)
+    assert error.value.errors()[0]["type"] == "list_type"
+    assert not output.exists()
 
 
 def _settings(output):
