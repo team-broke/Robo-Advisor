@@ -9,11 +9,11 @@
 | FR-01·02 수집과 전처리 | 자동 수집·로그수익률·제한적 결측 처리·Train-only 정규화 구현. 12자산 확장 연구 실행 | 수정주가를 요구하는 과제와 분배금 제외 next-open 실험 입력의 차이 명시 |
 | FR-03·04 환경·보상·PPO | 비용·15% 종료·보상 3종·N 및 λ 비교·10만 스텝 학습. 학습 종료 민감도 재검산 | 확장 W2의 실제 날짜별 방문량은 별도 계측 필요 |
 | FR-05·06 백테스트·MVO | 확장 W1·W2 18회와 두 창의 비교 원장 및 12개 지표 재산출 | 공식 4년 rolling·5 seed 판정, 연구 결과의 성과 기준 미달 |
-| FR-07·08 RAG·RiskTag | 계획·재검색·출처·가용 시각·태그 인터페이스 구현, 별도 브랜치의 실제 DART 본문 실증 | 동일 질문 뉴스·공시 교차 분석, 검증된 태그의 모니터링 또는 PPO 반영 |
+| FR-07·08 RAG·RiskTag | [#213](https://github.com/team-broke/Robo-Advisor/pull/213)의 실데이터 1,600건·출처 인용 질의 12건, 모니터 태그 6개 | 신규 결과 완료 8–16초로 5초 기준 미달 |
 | FR-09 SHAP | 기존 W2 Summary·Force, 현재 서빙 W2의 체크포인트·기여도·정책 출력 일치 | 확장 W1의 개별 시점 그림 |
 | FR-10 ANOVA | 공식 검정 1·2 집계·진단·그림을 Streamlit으로 제공 | 검정 3은 하락 블록 1개로 최소 2개 미달 |
-| FR-11·12 API·Streamlit·Docker | 새 Compose에서 API·Next.js·Streamlit 빌드, HTTP 스모크 48/48, 브라우저 Streamlit 6/6, 원격 CI·Docker 성공 확인 | 실뉴스 리서치 완료 시간과 RiskTag 표시 증빙 |
-| 리포트 | 33페이지 검토본, 8개 섹션, 확장 지표 및 실데이터 SHAP 그림 | 공식 평가·ANOVA 검정 3의 상태와 한계 유지 |
+| FR-11·12 API·Streamlit·Docker | 새 Compose에서 API·Next.js·Streamlit 빌드, HTTP 스모크 48/48, 브라우저 Streamlit 6/6, 원격 CI·Docker 성공 확인, 별도 실데이터 리서치 접수·완료 측정 | #213 병합 후 전체 서비스 동시 인수 |
+| 리포트 | 34페이지 검토본, 8개 섹션, 확장 지표·실데이터 SHAP·리서치 지연 | 공식 평가·ANOVA 검정 3의 상태와 한계 유지 |
 
 [최신 실증 근거](report/final-requirements-evidence.md) · [PDF QA](report/pdf-qa-issue60.md) · [통합 인수 #203](https://github.com/team-broke/Robo-Advisor/issues/203)
 

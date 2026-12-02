@@ -12,6 +12,11 @@
 기존 W2 실데이터 연구 및 2018년 확장 W1·W2 연구의 제출 증빙을 정리했다.
 [확장 W1·W2 결과](docs/report/2018-extension.md)
 
+실데이터 리서치는 DART 공시 344건, 한국경제 RSS 150건, 네이버 뉴스 검색 API 1,106건을 사용했다.
+자산 질의 12건이 출처 인용과 함께 완료됐으며, 리스크 태그 6개를 모니터에 연결했다.
+`POST /research` 접수는 **2–23ms**, LLM 네 단계의 결과 완료는 **8–16초**로 명세의 5초 기준을 넘었다.
+태그는 가용 시각을 표시하며 백테스트 지표의 평가일과 구분한다. [실측 기록 #213](https://github.com/team-broke/Robo-Advisor/pull/213)
+
 [실험 분석 PDF 검토본](docs/report/final-report-review-20261203.pdf) · [제출 요구사항 추적표](docs/requirements-traceability.md)
 
 데이터 수집·스냅샷, 누수 방지 전처리, Gymnasium 환경, PPO 학습기, Walk-Forward 재학습,

@@ -261,7 +261,8 @@ def _risk_inputs(risk_tags, var_limit, cvar_limit):
             raise ValueError(f"{name} must be a positive finite loss fraction")
     if risk_tags is None:
         return None
-    tags = _RISK_TAGS.validate_json(risk_tags.read_bytes())
+    payload = json.loads(risk_tags.read_bytes())
+    tags = _RISK_TAGS.validate_python(payload.get("tags") if isinstance(payload, dict) else payload)
     if any(tag.available_at > datetime.now(timezone.utc) for tag in tags):
         raise ValueError("risk tags contain a future availability time")
     return [tag.model_dump(mode="json") for tag in tags]
@@ -606,7 +607,9 @@ def main(argv=None):
     parser.add_argument("--shap", type=Path, help="next_open_shap 결과(학습 PC에만 있는 원본)")
     parser.add_argument("--bundle", type=Path, help="기존 2018 W2 파생 서빙 묶음")
     parser.add_argument("--anova-report", type=Path, help="2018년 실험 집계가 있는 보고서 디렉터리")
-    parser.add_argument("--risk-tags", type=Path, help="검증된 RiskTag 객체의 JSON 리스트")
+    parser.add_argument(
+        "--risk-tags", type=Path, help="RiskTag JSON 배열 또는 tags 배열을 담은 JSON"
+    )
     parser.add_argument("--var-limit", type=float, help="VaR 한도의 양수 손실 비율")
     parser.add_argument("--cvar-limit", type=float, help="CVaR 한도의 양수 손실 비율")
     args = parser.parse_args(argv)

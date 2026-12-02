@@ -149,7 +149,8 @@ def test_drawdown_alerts_use_crossings_and_rearm_after_recovery():
     assert len({item["trace_id"] for item in alerts}) == len(alerts)
 
 
-def test_risk_tags_keep_historical_metric_date_and_show_limit_basis(run, tmp_path):
+@pytest.mark.parametrize("wrapped", (False, True))
+def test_risk_tags_keep_historical_metric_date_and_show_limit_basis(run, tmp_path, wrapped):
     comparison, training, output = run
     tags = tmp_path / "risk-tags.json"
     tags.write_text(
@@ -168,6 +169,10 @@ def test_risk_tags_keep_historical_metric_date_and_show_limit_basis(run, tmp_pat
             ]
         )
     )
+    if wrapped:
+        tags.write_text(
+            json.dumps({"tags": json.loads(tags.read_text()), "runs": [{"internal": True}]})
+        )
     export_derived(comparison, training, output, risk_tags=tags)
     updated = augment_bundle(output, tmp_path / "updated", var_limit=0.03)
     with TestClient(create_app(preload_settings=_settings(updated))) as client:
@@ -178,13 +183,14 @@ def test_risk_tags_keep_historical_metric_date_and_show_limit_basis(run, tmp_pat
         assert data["var_limit"] == 0.03 and data["var_limit_basis"] == "configured"
         assert data["cvar_limit"] == 0.02 and data["cvar_limit_basis"] == "equal_weight_test"
         assert data["tags"][0]["trace_id"] == "dart-example"
+        assert "runs" not in data
         assert client.get("/dashboard/portfolio").json()["as_of"] == data["metrics_as_of"]
 
 
 def test_risk_tags_reject_invalid_input_before_creating_bundle(run, tmp_path):
     comparison, training, output = run
     tags = tmp_path / "risk-tags.json"
-    tags.write_text('{"tags":[]}')
+    tags.write_text('{"runs":[]}')
     with pytest.raises(ValidationError) as error:
         export_derived(comparison, training, output, risk_tags=tags)
     assert error.value.errors()[0]["type"] == "list_type"
