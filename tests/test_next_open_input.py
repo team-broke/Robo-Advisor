@@ -558,3 +558,20 @@ def test_derived_serving_run_still_cannot_be_repackaged_with_source_data(tmp_pat
     with pytest.raises(ValueError, match="training authorization bars handoff bundles"):
         pack_run(spec, root, tmp_path / "handoff")
     assert not (tmp_path / "handoff").exists()
+
+
+def test_comparison_reads_short_research_configs_like_training(tmp_path, recipe):
+    """#180: 비교 경로도 학습과 같은 연구 문맥으로 짧은 예산 설정을 읽는다."""
+    from robo_advisor.backtest.next_open_comparison import research_training_config
+    from robo_advisor.rl.training import TrainingConfig
+
+    raw = json.loads((tmp_path / recipe["training_config"]["path"]).read_bytes())
+    raw["total_timesteps"] = 25_000
+    raw["validation"].update(eval_freq=2500, evaluate_initial=True)
+    with pytest.raises(ValueError, match="total_timesteps must be >= 100000"):
+        TrainingConfig.model_validate(raw)
+    assert research_training_config(raw).total_timesteps == 25_000
+    # 학습 전 검증이 없으면 연구 문맥이어도 짧은 예산은 여전히 거부한다.
+    raw["validation"]["evaluate_initial"] = False
+    with pytest.raises(ValueError, match="total_timesteps must be >= 100000"):
+        research_training_config(raw)

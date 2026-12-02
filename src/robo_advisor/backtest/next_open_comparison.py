@@ -267,6 +267,15 @@ def compare_next_open(checked, model, *, validation_history=()):
     )
 
 
+def research_training_config(config_data):
+    """연구 preflight의 학습 설정을 학습 때와 같은 검증 문맥으로 읽는다.
+
+    #176의 짧은 연구 예산(10만 스텝 미만)은 학습 전 검증이 켜진 연구 preflight에서만 허용된다.
+    학습과 같은 문맥을 써야 같은 설정이 비교 단계에서도 같은 판정을 받는다.
+    """
+    return TrainingConfig.model_validate(config_data, context={"research_preflight": True})
+
+
 def load_reviewed_checkpoint(spec, root):
     """비교 스펙의 해시 고정 입력을 게이트로 다시 승인하고 선택 체크포인트를 연다."""
     manifest_bytes = pinned(root, spec["training_manifest"])
@@ -286,7 +295,7 @@ def load_reviewed_checkpoint(spec, root):
     config_data["data"]["dataset_dir"] = str(
         preflight_path.parent / config_data["data"]["dataset_dir"]
     )
-    config = TrainingConfig.model_validate(config_data)
+    config = research_training_config(config_data)
     gate, checked = authorize_research(config, preflight_path)
     if sha256(preflight_path.read_bytes()) != preflight_pin:
         raise ValueError("preflight changed during comparison authorization")

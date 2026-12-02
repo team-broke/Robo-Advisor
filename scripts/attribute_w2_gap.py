@@ -24,8 +24,11 @@ import pandas as pd
 from stable_baselines3 import PPO
 
 from robo_advisor.backtest.metrics import calculate_metrics
-from robo_advisor.backtest.next_open_comparison import evaluation_environment, replay_period
-from robo_advisor.rl.training import TrainingConfig
+from robo_advisor.backtest.next_open_comparison import (
+    evaluation_environment,
+    replay_period,
+    research_training_config,
+)
 from robo_advisor.rl.training_gate import authorize_research
 
 ROOT = Path.home() / "w2-inputs/approved-W2-derived"
@@ -50,7 +53,7 @@ def authorize(preflight):
     spec = json.loads(preflight.read_bytes())
     data = json.loads((ROOT / spec["training_config"]["path"]).read_bytes())
     data["data"]["dataset_dir"] = str(ROOT / data["data"]["dataset_dir"])
-    _, checked = authorize_research(TrainingConfig.model_validate(data), preflight)
+    _, checked = authorize_research(research_training_config(data), preflight)
     return checked
 
 
