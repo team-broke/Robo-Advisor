@@ -26,6 +26,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from scipy import stats  # noqa: E402
+from statsmodels.formula.api import ols  # noqa: E402
+from statsmodels.stats.anova import anova_lm  # noqa: E402
 
 from robo_advisor.experiments.anova import reward_anova, save_anova, strategy_anova  # noqa: E402
 from robo_advisor.experiments.anova_samples import (  # noqa: E402
@@ -86,8 +89,8 @@ def figures(out, table, blocks, selected):
     # 7) 보상별 seed Test Sharpe(점)와 평균(선), 옆에 Validation Sharpe
     fig, axes = plt.subplots(1, 2, figsize=(9, 4.2), sharey=False)
     for ax, column, title in (
-        (axes[0], "validation_sharpe", "Validation 2024 (선택 기준)"),
-        (axes[1], "test_sharpe", "Test 2025 (검정 1 표본)"),
+        (axes[0], "validation_sharpe", "Validation 2024 (선택 기준) · y축 확대"),
+        (axes[1], "test_sharpe", "Test 2025 (검정 1 표본) · y축 확대"),
     ):
         for i, (reward, color) in enumerate(zip(REWARDS, SERIES)):
             values = table[table.reward.eq(reward)][column]
@@ -124,6 +127,39 @@ def figures(out, table, blocks, selected):
     savefig(fig, out / "fig8-block-sharpe.png")
 
 
+def block_sensitivity(blocks):
+    """프로토콜 7절의 민감도: 블록을 요인으로 넣은 확률화 블록 모형과 비모수 검정.
+
+    세 전략이 같은 블록을 공유하므로 블록 효과를 빼면 전략 비교의 잔차가 줄어든다.
+    셀(전략 × 블록)마다 관측이 하나라 상호작용은 넣지 않는다(가법 모형).
+    Friedman은 같은 블록 설계의 비모수 검정, Kruskal-Wallis는 독립 표본 가정이라 참고로만 본다.
+    """
+    model = ols("sharpe ~ C(strategy) + C(block_id)", data=blocks).fit()
+    table = anova_lm(model, typ=2)
+    total = float(((blocks.sharpe - blocks.sharpe.mean()) ** 2).sum())
+    effect = {}
+    for name, key in (("C(strategy)", "strategy"), ("C(block_id)", "block")):
+        row = table.loc[name]
+        effect[key] = {
+            "df": float(row["df"]),
+            "F": float(row["F"]),
+            "p": float(row["PR(>F)"]),
+            "eta_squared": float(row["sum_sq"]) / total,
+        }
+    effect["residual_df"] = float(table.loc["Residual", "df"])
+    wide = blocks.pivot(index="block_id", columns="strategy", values="sharpe")[list(STRATEGIES)]
+    friedman = stats.friedmanchisquare(*(wide[c] for c in wide.columns))
+    kruskal = stats.kruskal(*(wide[c] for c in wide.columns))
+    return {
+        "randomized_block_anova": effect,
+        "friedman": {"statistic": float(friedman.statistic), "p": float(friedman.pvalue)},
+        "kruskal_wallis_reference": {
+            "statistic": float(kruskal.statistic),
+            "p": float(kruskal.pvalue),
+        },
+    }
+
+
 def effects(result):
     frame = result.effects.copy()
     return json.loads(frame.to_json(orient="records"))
@@ -155,6 +191,7 @@ def main(argv=None):
     chosen = [run for run in runs.values() if run["reward"] == selected]
     ppo = average_seed_returns(pd.DataFrame({run["seed"]: run["returns"]["ppo"] for run in chosen}))
     first = chosen[0]["returns"]
+    first_metrics = chosen[0]["metrics"]
     frame = pd.DataFrame({"ppo": ppo, "mvo": first["mvo"], "equal_weight": first["equal_weight"]})
     blocks = block_samples({WINDOW: frame}, block_size=21)
     test2 = strategy_anova(blocks, "sharpe")
@@ -207,6 +244,28 @@ def main(argv=None):
             "effects": effects(test2),
             "diagnostics": json.loads(test2.diagnostics.to_json(orient="records")),
             "tukey": json.loads(test2.tukey.to_json(orient="records")),
+            "sensitivity": block_sensitivity(blocks),
+        },
+        "selected_vs_baselines": {
+            "ppo_seed_mean_sharpe": float(table[table.reward.eq(selected)].test_sharpe.mean()),
+            "ppo_seed_mean_cumulative_return": float(
+                table[table.reward.eq(selected)].test_cumulative_return.mean()
+            ),
+            "runs_above_equal_weight_sharpe": int(
+                (table.test_sharpe > first_metrics.loc["equal_weight", "sharpe"]).sum()
+            ),
+            "runs_above_equal_weight_cumulative": int(
+                (
+                    table.test_cumulative_return
+                    > first_metrics.loc["equal_weight", "cumulative_return"]
+                ).sum()
+            ),
+            "equal_weight": first_metrics.loc["equal_weight", ["sharpe", "cumulative_return"]]
+            .astype(float)
+            .to_dict(),
+            "mvo": first_metrics.loc["mvo", ["sharpe", "cumulative_return"]]
+            .astype(float)
+            .to_dict(),
         },
         "test3_strategy_regime": {
             "feasible": False,

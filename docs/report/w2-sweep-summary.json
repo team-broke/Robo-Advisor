@@ -345,7 +345,46 @@
         "grouping": "groups_or_cells"
       }
     ],
-    "tukey": []
+    "tukey": [],
+    "sensitivity": {
+      "randomized_block_anova": {
+        "strategy": {
+          "df": 2.0,
+          "F": 0.5330637130189808,
+          "p": 0.5949122178307215,
+          "eta_squared": 0.0075993781721625416
+        },
+        "block": {
+          "df": 10.0,
+          "F": 11.922527561840035,
+          "p": 2.142607635929803e-06,
+          "eta_squared": 0.8498402113822678
+        },
+        "residual_df": 20.0
+      },
+      "friedman": {
+        "statistic": 2.363636363636374,
+        "p": 0.30672055757655525
+      },
+      "kruskal_wallis_reference": {
+        "statistic": 0.05250364608653513,
+        "p": 0.974089760472383
+      }
+    }
+  },
+  "selected_vs_baselines": {
+    "ppo_seed_mean_sharpe": 1.5031081099722912,
+    "ppo_seed_mean_cumulative_return": 0.15958919987259323,
+    "runs_above_equal_weight_sharpe": 7,
+    "runs_above_equal_weight_cumulative": 0,
+    "equal_weight": {
+      "sharpe": 1.519699061840757,
+      "cumulative_return": 0.1723410716440192
+    },
+    "mvo": {
+      "sharpe": 2.376581258241948,
+      "cumulative_return": 0.3049414972677187
+    }
   },
   "test3_strategy_regime": {
     "feasible": false,
