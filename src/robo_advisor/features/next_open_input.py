@@ -6,7 +6,7 @@ import tempfile
 
 import pandas as pd
 
-from robo_advisor.data.next_open_assets import W2_HISTORICAL_DATASETS, next_open_assets
+from robo_advisor.data.next_open_assets import W2_HISTORICAL_ASSETS, next_open_assets
 from robo_advisor.data.research_source_use import source_use_policy
 from robo_advisor.ops.ppo_preflight import check_inputs, json_bytes, object_json, pinned, sha256
 from robo_advisor.rl.market_execution import ENVIRONMENT_VERSION
@@ -32,7 +32,7 @@ def convert_next_open(recipe_path, output):
     evaluation = object_json(evidence["calendar"])
     dates = pd.DatetimeIndex([pd.Timestamp(date) for date in evaluation["evaluation_at"]])
     dates = dates.tz_convert("UTC")
-    if recipe["dataset_id"] in W2_HISTORICAL_DATASETS.values():
+    if assets == W2_HISTORICAL_ASSETS:
         lookback = object_json(evidence["training_config"])["env"]["lookback"]
         start = execution.decisions.get_loc(dates[0])
         if start < 33 + lookback - 1:
