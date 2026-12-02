@@ -1,13 +1,19 @@
 """검토된 연구 preflight를 기준으로 보상·seed만 바꾼 실험 preflight를 만든다(학습 PC 전용).
 
-기준 preflight와 같은 폴더에 ``training_config-<보상>-s<seed>.json``과
-``preflight-<보상>-s<seed>.json``을 쓴다. 학습 설정에서 ``env.reward_variant``와 ``seed`` 외의
+기준 preflight와 같은 폴더에 ``training_config-<보상>-s<seed>[-<tag>].json``과
+``preflight-<보상>-s<seed>[-<tag>].json``을 쓴다. 학습 설정에서 ``env.reward_variant``·``seed``와
+``--set``으로 지정한 예산 값(``total_timesteps``, ``validation.eval_freq``, ``checkpoint.save_freq``) 외의
 값, preflight에서 ``training_config`` 외의 값은 기준과 같아야 하며 다르면 중단한다.
 기준과 같은 조합은 새 파일을 만들지 않고 기준 preflight를 그대로 쓴다.
 각 preflight를 기술 검사한 뒤 허용 목록에 넣을 해시 목록(YAML)을 출력한다.
 
     python scripts/make_experiment_preflights.py ~/w2-inputs/approved-W2-derived/preflight.json \\
         --rewards return sharpe mdd_penalty --seeds 42 123 2024
+
+    # 예산만 바꾼 시험(파일 이름에 tag가 붙는다)
+    python scripts/make_experiment_preflights.py ~/w2-inputs/approved-W2-derived/preflight.json \
+        --rewards return --seeds 42 --tag 1m --set total_timesteps=1000000 \
+        --set validation.eval_freq=25000 --set checkpoint.save_freq=250000
 """
 
 from __future__ import annotations
@@ -26,21 +32,57 @@ def sha256(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-def variant_config(base, reward, seed):
+# 보상·seed 외에 바꿀 수 있는 값(학습 예산과 그 간격). 다른 키는 받지 않는다.
+OVERRIDABLE = ("total_timesteps", "validation.eval_freq", "checkpoint.save_freq")
+
+
+def _pop(value, dotted):
+    """키를 지우고, 그 때문에 비게 된 상위 항목도 지운다(기본값으로 채워지는 항목 비교용)."""
+    *parents, key = dotted.split(".")
+    chain = [value]
+    for parent in parents:
+        chain.append(chain[-1].get(parent, {}))
+    chain[-1].pop(key, None)
+    for holder, parent in zip(reversed(chain[:-1]), reversed(parents)):
+        if holder.get(parent) == {}:
+            holder.pop(parent)
+
+
+def _put(value, dotted, item):
+    *parents, key = dotted.split(".")
+    for parent in parents:
+        value = value.setdefault(parent, {})
+    value[key] = item
+
+
+def variant_config(base, reward, seed, overrides=None):
+    overrides = dict(overrides or {})
+    unknown = set(overrides) - set(OVERRIDABLE)
+    if unknown:
+        raise ValueError(f"only {OVERRIDABLE} may be overridden, got {sorted(unknown)}")
     config = copy.deepcopy(base)
     config["env"]["reward_variant"] = reward
     config["seed"] = seed
-    # 보상·seed 외에는 아무것도 바뀌지 않았는지 스스로 확인한다.
+    for key, item in overrides.items():
+        _put(config, key, item)
+    # 보상·seed·지정한 예산 값 외에는 아무것도 바뀌지 않았는지 스스로 확인한다.
     left, right = copy.deepcopy(base), copy.deepcopy(config)
     for value in (left, right):
         value["env"].pop("reward_variant", None)
         value.pop("seed", None)
+        for key in overrides:
+            _pop(value, key)
     if left != right:
-        raise ValueError("variant changed settings other than reward and seed")
+        raise ValueError(
+            "variant changed settings other than reward, seed and the budget overrides"
+        )
     return config
 
 
-def make_variants(base_path, rewards, seeds):
+def make_variants(base_path, rewards, seeds, overrides=None, tag=None):
+    if tag is not None and not tag.replace("-", "").isalnum():
+        raise ValueError("tag must be alphanumeric (dashes allowed)")
+    suffix = f"-{tag}" if tag else ""
     base_path = Path(base_path).resolve()
     root = base_path.parent
     base_bytes = base_path.read_bytes()
@@ -59,11 +101,11 @@ def make_variants(base_path, rewards, seeds):
     for reward in rewards:
         RewardVariant(reward)
         for seed in seeds:
-            if (reward, seed) == base_key:
+            if (reward, seed) == base_key and not overrides:
                 path, content = base_path, base_bytes
             else:
-                config = variant_config(base_config, reward, seed)
-                config_path = root / f"training_config-{reward}-s{seed}.json"
+                config = variant_config(base_config, reward, seed, overrides)
+                config_path = root / f"training_config-{reward}-s{seed}{suffix}.json"
                 config_path.write_bytes(json_bytes(config))
                 spec = {
                     **base_spec,
@@ -76,7 +118,7 @@ def make_variants(base_path, rewards, seeds):
                     k: v for k, v in base_spec.items() if k != "training_config"
                 }:
                     raise ValueError("variant preflight changed fields other than training_config")
-                path = root / f"preflight-{reward}-s{seed}.json"
+                path = root / f"preflight-{reward}-s{seed}{suffix}.json"
                 content = json_bytes(spec)
                 path.write_bytes(content)
             report = check_inputs(object_json(content), root).result
@@ -98,14 +140,29 @@ def main(argv=None):
     parser.add_argument("base", type=Path, help="검토된 기준 preflight.json")
     parser.add_argument("--rewards", nargs="+", required=True)
     parser.add_argument("--seeds", nargs="+", type=int, required=True)
+    parser.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="KEY=INT",
+        help=f"예산 값 변경. 허용 키: {', '.join(OVERRIDABLE)}",
+    )
+    parser.add_argument("--tag", help="파일 이름 접미사(예산을 바꾼 경우 필수)")
     args = parser.parse_args(argv)
-    rows = make_variants(args.base, args.rewards, args.seeds)
+    overrides = {}
+    for item in args.set:
+        key, _, value = item.partition("=")
+        overrides[key] = int(value)
+    if overrides and not args.tag:
+        parser.error("--set requires --tag so the variant files do not collide")
+    rows = make_variants(args.base, args.rewards, args.seeds, overrides, args.tag)
     print(json.dumps(rows, ensure_ascii=False, indent=2))
     if any(row["technical_status"] != "passed" for row in rows):
         raise SystemExit("technical check failed for at least one preflight")
     print("\npreflight_spec_sha256:")
     for row in rows:
-        print(f"  - {row['sha256']}  # {row['reward']}, seed {row['seed']}")
+        note = f", {args.tag}" if args.tag else ""
+        print(f"  - {row['sha256']}  # {row['reward']}, seed {row['seed']}{note}")
 
 
 if __name__ == "__main__":
