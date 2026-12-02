@@ -50,7 +50,31 @@ def features(returns, rsi, macd):
         "mom_250d": momentum(250),
         "mom_12_1": log.rolling(230).sum().shift(21),
         "vol_60d_low": -returns.rolling(60).std(),
+        # 분산 효과 후보(#182): 다른 자산과 덜 함께 움직이는 자산
+        "vol_20d_low": -returns.rolling(20).std(),
+        "corr_60d_low": -_average_correlation(returns, 60),
+        "beta_60d_low": -_beta_to_equal_weight(returns, 60),
     }
+
+
+def _average_correlation(returns, days):
+    """자산별로 직전 days일 동안 나머지 자산들과의 상관계수 평균."""
+    rows = {}
+    for end in range(days - 1, len(returns)):
+        window = returns.iloc[end - days + 1 : end + 1]
+        corr = window.corr().to_numpy()
+        np.fill_diagonal(corr, np.nan)
+        rows[returns.index[end]] = np.nanmean(corr, axis=1)
+    return pd.DataFrame.from_dict(rows, orient="index", columns=returns.columns).reindex(
+        returns.index
+    )
+
+
+def _beta_to_equal_weight(returns, days):
+    """자산별로 직전 days일 동안 동일가중 포트폴리오 수익률에 대한 베타."""
+    market = returns.mean(axis=1)
+    covariance = returns.rolling(days).cov(market)
+    return covariance.div(market.rolling(days).var(), axis=0)
 
 
 def month_starts(index):
