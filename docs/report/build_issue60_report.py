@@ -1,5 +1,5 @@
 from __future__ import annotations
-import os, io, base64, html, re, json, math, zipfile
+import os, io, base64, csv, html, re, json, math, zipfile
 from pathlib import Path
 from datetime import datetime
 import numpy as np
@@ -13,6 +13,8 @@ from PIL import Image, ImageOps, ImageDraw
 
 ROOT=Path(__file__).resolve().parent
 OUT=ROOT/'final-report-review-20261203.pdf'
+SWEEP=json.loads((ROOT/'2018-sweep-summary.json').read_text(encoding='utf-8'))
+WINDOWS=(('w0', 2022), ('w1', 2024), ('w2', 2025))
 def resolve_korean_chart_font():
     """Find a Korean font without bundling/distributing font files."""
     candidates = [
@@ -119,22 +121,22 @@ pages.append('''<article class="page cover">
 <h1>강화학습 기반<br>로보어드바이저<br>실험 결과 및 검증</h1>
 <div class="cover-en">PPO · Walk-Forward · Benchmark · SHAP · ANOVA</div>
 <div class="cover-rule"></div>
-<p class="cover-sub">W2 기존 연구와 2018년 확장 W1·W2 연구를 구분한<br>최종 PDF 제작·시각 검수용 초안</p>
-<div class="cover-grid"><div><strong>기준일</strong><br>2026.12.03</div><div><strong>확인 범위</strong><br>확장 W1·W2 · SHAP · Safe-Guard</div><div><strong>문서 성격</strong><br>비상업 학술 연구 · 제출 전 검토본</div></div>
+<p class="cover-sub">기존 W2와 확장 W0·W1·W2의 자산배분 실험<br>및 통계 검증 결과</p>
+<div class="cover-grid"><div><strong>기준일</strong><br>2026.12.03</div><div><strong>확인 범위</strong><br>확장 세 창 · ANOVA 3종 · SHAP</div><div><strong>문서 성격</strong><br>비상업 학술 연구 · 제출본</div></div>
 <div class="cover-foot">원천 데이터·학습 가중치는 포함하지 않음 · 공인 투자 자문 문서 아님</div>
 </article>''')
 
 # 01 EXEC SUMMARY
 page('SUMMARY','핵심 요약','검증한 것 · 확인된 성과 · 아직 완성되지 않은 공식 요건',
     kpi([('기존 W2 PPO Test Sharpe','1.503'),('확장 W2 PPO Test Sharpe','1.542'),('확장 W1 PPO Test Sharpe','1.315')])+
-    h2('한 문장 결론')+p('기존 W2에서 PPO는 동일가중·MVO 대비 지속적인 우위를 입증하지 못했다. 2018년부터 입력을 확장해 18개 모델을 재학습했지만, <b>데이터 기간 증가만으로 PPO 정책의 비교 우위가 뚜렷해지지는 않았다.</b>')+
+    h2('핵심 결과')+p('확장 세 창에서 보상 3종과 seed 3개로 27개 모델을 학습했다. 하락장 W0(2022)에서 PPO 누적수익률은 −9.66%, 시장은 −18.91%였다. 세 창의 검정 3에서는 국면 효과만 유의했다(p=0.005).')+
     table(['평가 축','확인 결과'],[
     ('기존 W2 Test 2025','PPO 1.503 / 동일가중 1.520 / MVO 2.377 / 시장 2.312'),
     ('확장 W1 Test 2024','PPO 1.315 / 동일가중 1.322 / MVO 2.015 / 시장 0.953'),
     ('확장 W2 Test 2025','PPO 1.542 / 동일가중 1.520 / MVO 2.377 / 시장 2.312'),
     ('통계적 유의성','확장 보상 One-way p=0.909, 전략 One-way p=0.533 (유의하지 않음)'),
-    ('공식 범위','공식 rolling·seed 5개·검정 3 등 미충족 사항은 별도 식별')])+
-    call('<b>보고 원칙</b> 2018년 확장 W1·W2는 공식 고정 길이 rolling 평가가 아닌 <b>시작일 고정 expanding 연구</b>다. 새로운 실험 결과로 기존 평가 규칙을 소급 변경하지 않는다.','warn')+
+    ('평가 설계','공식 rolling·seed 5개와 구분. W0 학습은 약 3년')])+
+    call('<b>보고 원칙</b> 2018년 확장 W0·W1·W2는 공식 고정 길이 rolling 평가가 아닌 <b>시작일 고정 expanding 연구</b>다. 새로운 실험 결과로 기존 평가 규칙을 소급 변경하지 않는다.','warn')+
     p('본 PDF의 숫자는 병합된 GitHub 집계 보고서의 공개 가능한 파생 지표를 요약했다. 원천 가격, 체결 원장, 모델 가중치는 포함하지 않는다.'),source_ids=(168,191,192))
 
 # 02 CONTENTS
@@ -146,9 +148,9 @@ page('GUIDE','문서 구성 및 판독 안내','8개 필수 섹션과 제출 전
     ('04. 보상함수 실험','3종 보상 비교, N 및 MDD 페널티 λ 민감도'),
     ('05. 백테스트','PPO·MVO·동일가중·시장 50:50, 실행 규칙 분석'),
     ('06. SHAP 해석','요인 기여도, SPY logit Force 설명의 범위'),
-    ('07. ANOVA','보상/전략 검정, 국면 표본 부족 및 탐색 결과'),
+    ('07. ANOVA','보상·전략·전략×국면 검정과 사후 분석'),
     ('08. 한계·개선','프로토콜 차이, 원천 승인, 차기 보완 순서')])+
-    h2('기본 범례')+ul(['<b>기존 W2</b> = 2021년 시작 Train, Validation 2024 / Test 2025; 보상 3종 × seed 3개.','<b>확장 W1·W2</b> = 2018년 시작 고정 Train; W1 Test 2024, W2 Test 2025; 18개 학습.','<b>Val</b> = 모델/보상 선택 구간. <b>Test</b> = 선택 후 평가 구간. 숫자 같아도 역할은 다르다.','<b>SHAP logit</b> = softmax 이전 정책 출력. 실제 보유 비중이나 주문 수량과 구분한다.'])+
+    h2('기본 범례')+ul(['<b>기존 W2</b> = 2021년 시작 Train, Validation 2024 / Test 2025; 보상 3종 × seed 3개.','<b>확장 W0·W1·W2</b> = 2018년 시작 고정 Train; Test 2022·2024·2025; 27개 학습.','<b>Val</b> = 모델/보상 선택 구간. <b>Test</b> = 선택 후 평가 구간. 숫자 같아도 역할은 다르다.','<b>SHAP logit</b> = softmax 이전 정책 출력. 실제 보유 비중이나 주문 수량과 구분한다.'])+
     call('<b>출처 표기</b> 각 페이지 하단 PR 링크는 병합된 실험·분석 문서의 근거다. 새로운 그래프는 공개된 집계값만으로 재작성했으며 원문 그림과 동일한 렌더링은 아니다.'),source_ids=(59,60,191,192))
 
 # CHAPTER1 two pages
@@ -172,7 +174,7 @@ page('01 / OVERVIEW','성과 기준과 평가 정책','실험 도중 평가 규�
          ('성능 목표','PPO – 시장 Sharpe ≥ +0.2 및 누적수익률 ≥ +10%p'),
          ('과제별 별도 목표','PPO – 월간 동일가중 Sharpe ≥ +0.2')])+
      h2('이번 보고서의 실제 연구 경계')+
-     p('기존 W2 분석은 2025년 232개 수익률 전이를 기준으로 수행됐다. 확장 W1·W2는 시작일을 2018-02-01에 고정한 별도 연구다. 이 두 창을 잇는 결과는 공식 rolling 및 seed 5개 전체 실험을 대체하지 않는다.')+
+     p('기존 W2 분석은 2025년 232개 수익률 전이를 사용했다. 확장 W0·W1·W2는 시작일을 2018-02-01에 고정했다. W0는 약 3년을 학습해 과제 예시의 4년과 차이가 있고, 확장 연구는 창마다 seed 3개를 사용했다.')+
      call('공식 성과 목표는 두 기준을 동시에 충족해야 한다. 한 지표가 개선되었다고 최종 달성으로 표시하지 않는다.','warn'),source_ids=(125,171,191,192))
 
 # data 3
@@ -193,7 +195,7 @@ page('02 / DATA','W2와 2018년 확장 윈도우','Train / Validation / Test 분
        ('확장 W2','2018-02-01–2023-12','2024','2025','1,409')])+
      fig_png(['기존 W2','확장 W1','확장 W2'],[714,1172,1409],title='학습 데이터 행 수',ytitle='Train rows',ylim=(0,1550),foot='보고된 Train 행 수를 재작성. 확장 창은 시작일 고정(expanding)이다.')+
      h2('변경 범위')+
-     p('확장 학습은 보상 3종과 seed 42·123·2024를 두 창에서 각각 학습해 <b>18개 실행</b>을 완료했다. 학습 설정 자체는 기존 W2와 동일한 10만 스텝, lookback 20, λ 1.0, 정책·가치망 [256,256]을 사용했다.')+
+     p('W1·W2에서 먼저 18개 실행을 완료했다. W0는 2018-02–2020-12 학습, 2021년 Validation, 2022년 Test로 같은 보상·seed 9개를 추가해 총 27개를 비교했다. 공통 학습 설정은 10만 스텝, lookback 20, λ 1.0, 정책·가치망 [256,256]이다.')+
      call('Validation에서 보상과 체크포인트를 선택하고, Test 결과로 보상 선택을 뒤집지 않았다. 다만 Test 2024·2025는 전체 프로젝트에서 반복 관측된 연구 구간이라는 한계가 있다.'),source_ids=(188,189,191))
 
 page('02 / DATA','검증 절차와 남은 원천 한계','원본을 임의로 수정하지 않는 계보 관리',
@@ -236,7 +238,7 @@ page('04 / REWARD','세 보상 함수의 설계','모든 보상은 같은 비용
        ('sharpe','rₜ / max(σₜ, 1e−8)','변동성 대비 수익'),
        ('mdd_penalty','rₜ − λ × 현재 낙폭','낙폭에 직접 벌점')])+
      h2('변경하지 않은 공통 조건')+
-     ul(['기존 W2 실험: 3개 보상 × seed 42·123·2024 = 9개 학습, 공통 10만 스텝 및 평가 정책.','Validation 2024에서 seed 평균 Sharpe가 높은 보상을 선택했다.','원본 W2에서는 return을 선택했고, 확장 W1·W2 전체 평균에서는 sharpe를 선택했다.','확장 18개 실험은 원본 W2의 Test 결과를 사후 수정하지 않고 별도 보고했다.'])+
+     ul(['기존 W2 실험: 3개 보상 × seed 42·123·2024 = 9개 학습, 공통 10만 스텝 및 평가 정책.','Validation 2024에서 seed 평균 Sharpe가 높은 보상을 선택했다.','원본 W2에서는 return을 선택했고, 확장 세 창 평균에서는 sharpe를 선택했다.','확장 27개 실험은 기존 W2와 별도 집계했다.'])+
      call('<b>보상 선택 원칙</b> Test 2025에서 더 높게 나온 보상으로 선택을 바꾸면 사전 검증 설계를 훼손하므로 그렇게 하지 않는다.'),source_ids=(168,191))
 
 page('04 / REWARD','기존 W2 보상 비교','Validation에서는 return, Test에서는 mdd_penalty 평균 Sharpe 최고',
@@ -285,12 +287,18 @@ page('05 / BACKTEST','확장 W1·W2 성과 비교','2018년부터 학습 시작 
      p('W1은 PPO가 시장보다 Sharpe +0.36 높지만, 누적수익률은 +0.09%p만 높았다. W2는 PPO가 동일가중보다 Sharpe 약 +0.023 높은 반면 시장·MVO보다 낮았다.')+
      call('W1 시장 대비 Sharpe 조건 하나만 충족했을 뿐 누적수익률 +10%p 조건을 동시 달성하지 못했다. 공식 두 창 연속·seed 5개 판정과 동일하지 않다.'),source_ids=(188,189,191))
 
-for window, year in (('w1', 2024), ('w2', 2025)):
+for window, year in WINDOWS:
     aggregate = json.loads((ROOT / f'2018-{window}-aggregate.json').read_text(encoding='utf-8'))
+    w0_note = (
+        p('2022년 하락장에 PPO 누적수익률은 −9.66%, 시장은 −18.91%로 손실이 9.25%p 작았다. '
+          'W0 학습은 약 3년이며 과제 예시의 4년보다 짧다.')
+        if window == 'w0' else ''
+    )
     page('05 / BACKTEST', f'확장 {window.upper()} 전략별 12개 지표', f'Test {year} · 공통 전이 {aggregate["transitions"]}개',
          table(['지표','PPO 3 seed','MVO','동일가중','시장 50:50'], expanded_metrics_rows(aggregate))+
-         p('PPO는 seed별 지표를 계산한 뒤 평균했다. 시장을 자기 자신과 비교한 Information Ratio는 초과수익 변동성이 0이므로 정의되지 않는다.'),
-         source_ids=(191,197))
+         p('PPO는 seed별 지표를 계산한 뒤 평균했다. 시장을 자기 자신과 비교한 Information Ratio는 초과수익 변동성이 0이므로 정의되지 않는다.')+
+         w0_note,
+         source_ids=(217,) if window == 'w0' else (191,197))
 
 page('05 / BACKTEST','거래 규칙의 효과 분해','실행 규칙이 만든 개선과 PPO 학습 효과를 구별',
      table(['Test 2025 비교','Sharpe','동일가중 대비'],[
@@ -340,29 +348,44 @@ page('06 / SHAP','확장 W2 서빙 모델의 SPY 기여도','seed 2024 · 첫 Te
 page('07 / ANOVA','기존 W2 통계 검정','보상·전략 One-way 두 검정 모두 유의하지 않음',
      table(['검정','F','p','η²','판정'],[
        ('보상 3종 One-way','F(2,6)=0.65','0.554','0.180','비유의'),
-       ('전략 One-way','F(2,30)=0.11','0.892','0.008','비유의'),
-       ('전략×국면 Two-way','-','-','-','기존 W2 미수행')])+
+       ('전략 One-way','F(2,30)=0.11','0.892','0.008','비유의')])+
      h2('표본과 검정력')+
      ul(['검정 1은 보상 3개×seed 3개, 총 9개 Test Sharpe를 사용했다. 효과 크기를 관찰했어도 그룹당 표본이 3개라 유의성을 판단하기 어렵다.','검정 2는 Test 2025의 완전한 21거래일 블록 11개×전략 3개를 이용했다. 세 전략이 같은 시장 블록을 공유한다는 반복측정 한계가 존재한다.','관측 효과 기준 80% 검정력에 필요한 표본은 검정 1 그룹당 약 16개, 검정 2 그룹당 약 420블록으로 추정됐다.'])+
      p('p가 크다는 사실은 모든 보상·전략의 성능이 같다는 뜻이 아니라, <b>현재 표본으로 차이를 검출하지 못했다</b>는 뜻이다.'),source_ids=(168,172))
 
-page('07 / ANOVA','확장 W1·W2의 ANOVA','두 창을 결합해 검정력을 보강한 연구 결과',
-     table(['검정','표본','결과','판정'],[
-       ('보상 One-way','3보상×(3seed×2윈도우)=18','F(2,15)=0.096 / p=0.909 / η²=.013','비유의'),
-       ('전략 One-way','22개 블록×3전략','F(2,63)=0.635 / p=0.533 / η²=.020','비유의'),
-       ('전략×국면 Two-way','하락 구간 완전 블록 1개','셀당 최소 블록 2개 미충족','공식 미실시')])+
-     h2('프로토콜 밖의 탐색 결과')+
-     table(['효과','F','p','η²'],[
-       ('전략','1.03','0.363','0.030'),('시장 국면','8.36','0.005','0.123'),('전략×국면','0.13','0.879','0.004')])+
-     p('하락 국면을 제외하고 상승 13개·횡보 8개만 이용하면 국면 효과는 p=0.005로 나타났다. 하지만 Levene 등분산 가정은 p=0.028로 위배됐고, 탐색 결과는 공식 검정 3을 대체하지 않는다.')+
-     call('확장 실험의 보상·전략 효과가 비유의라는 사실은 “차이가 없다”가 아니라 표본과 시장 조건에서 확증에 실패했다는 해석이다.'),source_ids=(191,192))
+def effect_row(label, effect, f_precision=3):
+    return (label, f'{effect["F"]:.{f_precision}f}', f'{effect["p"]:.3f}', f'{effect["eta_squared"]:.3f}')
 
-page('07 / ANOVA','시장 국면과 통계적 해석','하락 시장 표본 부족을 숨기지 않는 보고',
-     fig_png(['W1 / 2024','W2 / 2025'],{'상승':[7,6],'횡보':[4,4],'하락':[0,1]},title='21거래일 완전 블록의 시장 국면 수',ytitle='블록 수',ylim=(0,9),foot='전략×국면 공식 검정에 필요한 하락 셀 수(최소 2)에 미달.')+
-     p('국면은 블록 시작 이전 60거래일의 시장 50:50 복리수익률에 따라 ±5% 기준으로 구분했다. W1에 하락 블록이 없고 W2에 1개뿐이므로 공식 Two-way의 하락 셀이 구성되지 않는다.')+
-     h2('왜 다른 기준으로 채우지 않았나?')+
-     p('하락 기준을 느슨하게 하거나 블록 길이를 바꾸면 사전 등록된 통계 검정 자체가 변경된다. 연구 목적상 별도 민감도 분석은 가능하더라도 본 실험의 공식 F·p·η² 값으로 대체해서는 안 된다.')+
-     call('새로운 하락 국면을 포함한 Test 창 설계는 팀 합의와 평가 프로토콜 변경 절차가 필요한 별도 후속 연구다.'),source_ids=(125,191,192))
+
+reward_test = SWEEP['test1_reward']['effects'][0]
+strategy_test = SWEEP['test2_strategy']['effects'][0]
+block_test = SWEEP['test2_strategy']['sensitivity']['randomized_block_anova']['strategy']
+page('07 / ANOVA','확장 세 창의 보상 검정','W0·W1·W2 · 보상별 seed 3개',
+     report_figure('fig12-2018-reward-sharpe.png','세 창의 보상별 Test Sharpe 비교.')+
+     table(['효과','F','p','η²'], [effect_row('보상', reward_test)])+
+     p('보상·seed·윈도우별 27개 Test Sharpe를 사용했다. 그룹당 9개는 팀 프로토콜의 10개보다 적으며 보상 효과는 유의하지 않았다. 보상 선택은 Validation 평균이 가장 높은 sharpe였다.'),
+     source_ids=(217,))
+
+page('07 / ANOVA','확장 세 창의 전략 검정','21거래일 완전 블록 33개 · 각 창 11개',
+     report_figure('fig13-2018-block-sharpe.png','동일 평가 블록에서 PPO·MVO·동일가중의 Sharpe.')+
+     table(['모형의 전략 효과','F','p','η²'], [
+         effect_row('One-way', strategy_test), effect_row('확률화 블록 모형', block_test, 2)])+
+     p('주 검정인 One-way에서는 전략 차이를 검출하지 못했다. 같은 시장 블록을 공유하는 구조를 반영한 민감도 분석의 확률화 블록 모형에서는 전략 차이가 유의했다.'),
+     source_ids=(217,))
+
+regime_test = SWEEP['test3_strategy_regime']
+regime_labels = {'strategy': '전략', 'regime': '국면', 'strategy:regime': '전략 × 국면'}
+regime_rows = [effect_row(regime_labels[e['effect']], e, 2)
+               for e in regime_test['effects'] if e['effect'] in regime_labels]
+with (ROOT/'anova-2018'/'test3-strategy-regime'/'tukey.csv').open(encoding='utf-8', newline='') as stream:
+    up_sideways = next(row for row in csv.DictReader(stream) if {row['group1'], row['group2']} == {'up', 'sideways'})
+page('07 / ANOVA','전략 × 국면 Two-way ANOVA','세 창 · 완전 블록 33개 × 전략 3개',
+     report_figure('fig14-2018-regime.png','세 창의 상승·횡보·하락 국면별 블록 Sharpe.')+
+     table(['효과','F','p','η²'], regime_rows)+
+     p(f'국면만 유의했다. Tukey 상승–횡보 평균 차이 {abs(float(up_sideways["meandiff"])):.2f}, 조정 p={float(up_sideways["p_adj"]):.3f}. '
+       '잔차 정규성은 위배됐다(Shapiro p=0.030). 등분산 위배는 관찰되지 않았다(Levene p=0.098).')+
+     p('직전 60거래일 시장 복리수익률 ±5%로 국면을 정했다. W0의 하락 5블록을 포함해 상승 15·횡보 12·하락 6블록을 확보했다. W0 학습은 약 3년으로 과제 예시 4년보다 짧다.'),
+     source_ids=(217,))
 
 # limitations 3
 page('08 / LIMITS','학습 중 Safe-Guard 종료의 영향','확장 W2 · sharpe 보상 · 동일 seed 3개',
@@ -379,7 +402,7 @@ page('08 / LIMITS','실험의 주요 한계','현재 확보한 증빙의 범위�
        ('추정 대상','가격 기준 ETF 수익률과 시장 PR의 완전한 총수익 등가성 미확인'),
        ('정책 성과','정책이 동일가중 근처에 머무르며 실행 문턱 효과가 큼'),
        ('Test 반복','2024·2025 Test는 여러 연구에서 이미 확인한 구간'),
-       ('통계 검정','하락 국면 표본 부족으로 ANOVA 검정 3 공식 미완료'),
+       ('통계 검정','세 창으로 ANOVA 3종 수행. 검정 3은 하락 6블록과 잔차 정규성 한계를 함께 해석'),
        ('설명가능성','기존 W2와 확장 W2 서빙 모델의 SHAP 검증. 확장 W1 그림은 미확보')])+
      h2('해석 원칙')+
      p('연구 목적의 backtest 성과와 실제 투자 자문에서 필요한 데이터 이용권한·외부 배포 승인·운영 위험 관리의 수준은 다르다. 관측된 상관을 투자 성과의 인과적 증명으로 과장하지 않는다.'),source_ids=(191,192))
@@ -400,19 +423,19 @@ page('08 / LIMITS','공식 요구사항 충족 현황','완료된 연구 결과�
      table(['요구사항','현재 증빙','후속 필요'],[
        ('실험 분석 8개 섹션','본 PDF에서 모두 설명','팀 리뷰와 원문 대조'),
        ('PDF 20페이지 이상','본 PDF 자동 페이지 검사','편집·인용·시각 QA 승인'),
-       ('W1·W2 연구','확장 18개 실행 완료','공식 rolling·5seed와 구분'),
+       ('W0·W1·W2 연구','확장 27개 실행 완료','W0 약 3년 학습·3 seed와 공식 rolling 구분'),
        ('12개 성과지표','기존 W2와 확장 W1·W2 원장으로 재산출','공식 rolling 평가 시 동일 절차 적용'),
        ('SHAP','기존 W2와 확장 W2 SPY 기여도 확인','확장 W1·추가 모델의 설명'),
-       ('ANOVA 3종','검정 1·2 기록','검정 3 하락 표본 확보 전 미실시'),
+       ('ANOVA 3종','세 창의 검정 1·2·3 및 Tukey 결과','국면 효과의 표본과 정규성 한계'),
        ('금융 원천 승인','연구 허용과 해시 추적','정식 사용·배포 권한 증빙')])+
      p('서식, 차트, 페이지 수, 면책 조항 등을 검증하는 #60의 완료 조건은 실험의 공식 성과 목표 달성과 분리해서 판정해야 한다.')+
-     call('이 문서는 <b>제출 전 검토용</b>이다. #60의 내용·시각 품질 검수가 완료되더라도 표본 부족이나 미승인 금융 원천 문제까지 해결한 것으로 표시하지 않는다.','warn'),source_ids=(60,125,191,192))
+     call('이 제출본은 연구 결과와 평가 설계상의 차이, 데이터 이용 상태를 함께 기록한다.','warn'),source_ids=(60,125,191,192))
 
 page('08 / LIMITS','후속 작업 권장 순서','상태를 올바르게 고정하고 다음 의사결정에 연결',
      table(['순서','후속 검증','완료 조건'],[
        ('1','확장 12지표 독립 검산','manifest·일별 원장·benchmark 비교 해시 일치'),
        ('2','공식 평가 프로토콜 일치 여부','rolling vs expanding·seed 수·윈도우 정의 정리'),
-       ('3','리스크·시장 국면 표본','하락 블록 확보 또는 공식 검정 3 미실시 유지'),
+       ('3','시장 국면 재현','독립 평가 구간에서 국면 효과와 잔차 분포 재검증'),
        ('4','확장 SHAP·출력 표기','실제 checkpoint 시점·입력·출력 단위 명시'),
        ('5','금융 원천 사용·배포 범위','원천 품질과 이용 허용 조건 분리 증빙'),
        ('6','최종 제출 QA','보고서 링크·이미지·표·기술 용어 검수 완료')])+
@@ -423,7 +446,8 @@ page('08 / LIMITS','후속 작업 권장 순서','상태를 올바르게 고정�
 page('APPENDIX','재현 및 출처 목록','최종 검토 시 확인할 GitHub 문서와 스크립트',
      table(['자료','경로 / PR'],[
        ('W2 기본 분석','docs/report/w2-results.md · #168'),
-       ('2018 확장 재학습','docs/report/2018-extension.md · #191'),
+       ('확장 W0 성과 및 세 창 ANOVA','docs/report/2018-extension.md 3·4절 · #217'),
+       ('확장 ANOVA 재현 자료','docs/report/2018-sweep-summary.json · docs/report/anova-2018/'),
        ('상대성과·SHAP 제출 근거','docs/report/final-requirements-evidence.md · #192'),
        ('실행규칙 및 원인 분해','docs/report/w2-execution-rules.md · #174'),
        ('관측기간·λ 탐색','docs/report/w2-lookback-lambda.md · #186'),
@@ -433,7 +457,7 @@ page('APPENDIX','재현 및 출처 목록','최종 검토 시 확인할 GitHub �
        ('평가 기준','docs/evaluation-protocol.md · #125')])+
      h2('연구 결과 추적 원칙')+
      p('신규 도표는 기존 공개 집계 수치를 재구성했다. 원문 표·그림에서 확정되지 않은 일별 시계열을 생성하지 않았다. 보고서 수치가 변경되면 대응 PR·집계 JSON과 함께 갱신해야 한다.')+
-     p('2026-12-03 기준 #190·#191·#192·#197·#206은 develop에 병합됐다. 전체 요구사항 추적 PR #131은 리뷰 중이다.'),source_ids=(60,191,192,197,206))
+     p('2026-12-03 기준 W0와 ANOVA 검정 3의 변경은 PR #217에서 develop에 병합됐다. 검정 3의 수치와 설계 편차는 제출 증빙 문서 4절에도 기록했다.'),source_ids=(60,191,192,197,206,217))
 
 page('APPENDIX','PDF 시각 검수·최종 면책','표·그림·인용·잘림 확인을 위한 검수 기록',
      h2('자동 확인 대상')+
@@ -446,10 +470,10 @@ page('APPENDIX','PDF 시각 검수·최종 면책','표·그림·인용·잘림 
      h2('시각 QA 추가 확인 대상')+
      ul(['특히 다열 수치표, SPY Force 설명, 본문 내 수치·단위 불일치를 사람이 읽어 확인한다.','인쇄 축소 또는 화면 100% 보기에서 표 제목·단위·각주가 읽히는지 확인한다.','제출판에는 연구별 그래프의 실제 이미지와 원본 파일을 다시 대조한다.'])+
      call('<b>금융 면책</b> 본 자료는 교육·비상업 연구 목적이며, 어떠한 투자 자문·추천·권유도 아니다. 과거 백테스트 성과는 미래 수익률을 보장하지 않으며, 데이터 가용 시각·가격 기준·연구 입력 승인에 한계가 있다. 실제 투자 판단 및 손실 위험은 이용자가 별도로 평가해야 한다.','warn')+
-     p('제작 시각 2026-12-03. 제출 전 검토본이며 공식 평가 판정에는 팀 검토가 필요하다.'),source_ids=(60,125,192))
+     p('제작일 2026-12-03. 확장 연구의 ANOVA 3종과 평가 설계 차이를 기록했다.'),source_ids=(60,125,192))
 
 css='''
-@page {size:A4; margin: 15mm 17mm 16mm; @bottom-left {content: 'TEAM BROKE  /  RESEARCH DRAFT  /  2026-12-03'; color:#81919B; font-family:'Noto Sans CJK KR';font-size:7pt;} @bottom-right {content: counter(page); color:#48646D; font-family:'Noto Sans CJK KR';font-size:9pt;font-weight:bold;}}
+@page {size:A4; margin: 15mm 17mm 16mm; @bottom-left {content: 'TEAM BROKE  /  RESEARCH REPORT  /  2026-12-03'; color:#81919B; font-family:'Noto Sans CJK KR';font-size:7pt;} @bottom-right {content: counter(page); color:#48646D; font-family:'Noto Sans CJK KR';font-size:9pt;font-weight:bold;}}
 *{box-sizing:border-box}body{font-family:'Noto Sans CJK KR','Apple SD Gothic Neo','NanumSquare',sans-serif;color:#18313E;margin:0;line-height:1.65;letter-spacing:-.18px;font-size:9pt}
 .page{page-break-after:always;position:relative;min-height:247mm;overflow:visible}.page:last-child{page-break-after:auto}
 .page-head{border-bottom:1.4px solid #99ADB6;margin-bottom:18px;padding:4px 0 12px}.numline{font-weight:750;font-size:7.6pt;letter-spacing:1.7px;color:#147D85}.page-head h1{font-size:23pt;line-height:1.29;letter-spacing:-.9px;margin:6px 0 5px;color:#102B39}.deck{font-size:10pt;color:#73848D;margin:0}.page-body{padding:0 1px}
@@ -475,8 +499,8 @@ def main():
       'file':OUT.name,'pages':count,'min20':count>=20,'required_sections':checked,
       'pages_with_low_text':[x for x in pagecounts if x['chars']<100],
       'page_metrics':pagecounts,'source_repo':SRC,'source_branch':'develop',
-      'current_merge_confirmed':[190,191,192,197,206],
-      'report_status':'초안 / 8개 섹션 구조 검토 및 시각 QA. 공식 rolling·데이터 승인·ANOVA3은 별도',
+      'current_merge_confirmed':[190,191,192,197,206,217],
+      'report_status':'제출본 / 확장 W0·W1·W2 및 ANOVA 3종. 공식 rolling·데이터 승인 범위 별도',
     }
     print('GENERATED',OUT,'PAGES',count,'LOW',qa['pages_with_low_text'],'SECTIONS',checked)
     return qa
