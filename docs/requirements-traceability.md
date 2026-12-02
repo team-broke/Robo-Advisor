@@ -1,6 +1,21 @@
 ﻿# 요구사항 추적표
 
-> 기준 브랜치/커밋: `develop` / `af170dc` (2026-11-25 확인)
+> 아래 상세 추적표(2절 이하)의 기준은 `develop` / `af170dc`(2026-11-25 확인, #131)이다. 제출 점검의 최신 증빙은 다음 표에서 확인한다.
+
+## 제출 점검 · 2026-12-03
+
+| 요구사항 | 확인한 증빙 | 남은 범위 |
+| --- | --- | --- |
+| FR-01·02 수집과 전처리 | 자동 수집·로그수익률·제한적 결측 처리·Train-only 정규화 구현. 12자산 확장 연구 실행 | 수정주가를 요구하는 과제와 분배금 제외 next-open 실험 입력의 차이 명시 |
+| FR-03·04 환경·보상·PPO | 비용·15% 종료·보상 3종·N 및 λ 비교·10만 스텝 학습. 학습 종료 민감도 재검산 | 확장 W2의 실제 날짜별 방문량은 별도 계측 필요 |
+| FR-05·06 백테스트·MVO | 확장 W1·W2 18회와 두 창의 비교 원장 및 12개 지표 재산출 | 공식 4년 rolling·5 seed 판정, 연구 결과의 성과 기준 미달 |
+| FR-07·08 RAG·RiskTag | [#213](https://github.com/team-broke/Robo-Advisor/pull/213)의 실데이터 1,600건·출처 인용 질의 12건, 모니터 태그 6개 | `POST /research` 접수 8–16ms로 5초 충족. 결과 완료는 중앙값 6–7초(최대 14초)로 별도 보고 |
+| FR-09 SHAP | 기존 W2 Summary·Force, 현재 서빙 W2의 체크포인트·기여도·정책 출력 일치 | 확장 W1의 개별 시점 그림 |
+| FR-10 ANOVA | 검정 1·2·3 집계·진단·Tukey·그림을 Streamlit으로 제공(W0·W1·W2) | W0 학습 약 3년(과제 예시 4년) |
+| FR-11·12 API·Streamlit·Docker | 새 Compose에서 API·Next.js·Streamlit 빌드, HTTP 스모크 48/48, 브라우저 Streamlit 6/6, 원격 CI·Docker 성공 확인, 별도 실데이터 리서치 접수·완료 측정 | #213·#217 병합 후 로컬 API 7개 서비스 동시 기동, 통합 스모크 45/45 |
+| 리포트 | 제출 PDF(#218), 8개 섹션, 확장 지표·실데이터 SHAP·리서치 지연·W0 포함 ANOVA 검정 1·2·3 | 공식 4년 rolling·5 seed 판정은 미수행으로 한계에 기록 |
+
+[최신 실증 근거](report/final-requirements-evidence.md) · [PDF QA](report/pdf-qa-issue60.md) · [통합 인수 #203](https://github.com/team-broke/Robo-Advisor/issues/203)
 
 상태 범례: ✅ 완료 · 🚧 진행 중 · ⏳ 후행 작업 대기 · ❌ 미구현
 

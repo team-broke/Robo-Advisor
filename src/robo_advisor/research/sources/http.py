@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Callable, Literal
-from urllib.parse import parse_qsl, quote, quote_plus, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, quote_plus, unquote_plus, urlencode, urlsplit, urlunsplit
 from urllib.robotparser import RobotFileParser
 
 import httpx
@@ -29,8 +29,19 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 from robo_advisor.research.documents import SUMMARY_MAX_LENGTH, RawDocument
 from robo_advisor.schemas.common import NonEmptyString
 
-ALLOWED_HOSTS = frozenset({"opendart.fss.or.kr", "finance.naver.com"})
+# 한국경제 RSS(/feed/)는 robots.txt가 허용하고 과제가 허용 소스로 지정했다(#209).
+# 네이버 금융은 robots.txt가 전체 수집을 금지해 설정 검증만 남기고 피드는 등록하지 않는다.
+RSS_HOSTS = frozenset({"finance.naver.com", "www.hankyung.com"})
+NAVER_API_HUB_HOST = "naverapihub.apigw.ntruss.com"
+ALLOWED_HOSTS = frozenset({"opendart.fss.or.kr", NAVER_API_HUB_HOST, *RSS_HOSTS})
 SECRET_KEYS = frozenset({"crtfc_key", "api_key", "access_token", "token", "secret", "key"})
+_NORMALIZED_SECRET_KEYS = frozenset(key.replace("_", "") for key in SECRET_KEYS)
+_QUERY_VALUE = re.compile(r"(?<![\w%])(?P<key>[A-Za-z%][A-Za-z0-9_%-]*)=(?P<value>[^&\s\"'<>]*)")
+
+
+def _is_secret_key(key: str) -> bool:
+    normalized = unquote_plus(key).casefold().replace("_", "").replace("-", "")
+    return normalized in _NORMALIZED_SECRET_KEYS
 
 
 @dataclass(frozen=True)
@@ -79,6 +90,7 @@ class HttpResult:
     content: bytes = field(repr=False)
     status_code: int
     received_at: datetime
+    location: str | None = None
 
 
 class _PlainText(HTMLParser):
@@ -145,6 +157,13 @@ class _LogRedaction(logging.Filter):
             record.exc_text = self.redact(logging.Formatter().formatException(record.exc_info))
             record.exc_info = None
         return True
+
+
+def _redirects_away_from_robots(result: HttpResult) -> bool:
+    """3xx가 robots.txt가 아닌 경로로 보내는지. 다른 robots.txt로 보내면 기존처럼 금지한다."""
+    if not 300 <= result.status_code < 400 or not result.location:
+        return False
+    return not urlsplit(result.location).path.endswith("/robots.txt")
 
 
 class PoliteClient:
@@ -216,9 +235,18 @@ class PoliteClient:
     def redact(self, value: str) -> str:
         text = str(value)
         for secret in sorted(self._secrets, key=len, reverse=True):
-            text = text.replace(secret, "[redacted]")
-        pattern = r"(?i)((?:crtfc_key|api_key|access_token|token|secret|key)=)[^&\s\"'<>]+"
-        return re.sub(pattern, r"\1[redacted]", text)
+            if "%" in secret:
+                pattern = re.sub(
+                    r"%[0-9A-Fa-f]{2}", lambda match: f"(?i:{match[0]})", re.escape(secret)
+                )
+                text = re.sub(pattern, "[redacted]", text)
+            else:
+                text = text.replace(secret, "[redacted]")
+
+        def mask(match):
+            return f"{match['key']}=[redacted]" if _is_secret_key(match["key"]) else match[0]
+
+        return _QUERY_VALUE.sub(mask, text)
 
     def safe_summary(self, value: str) -> str:
         return self.redact(clean_text(value))[:SUMMARY_MAX_LENGTH]
@@ -228,9 +256,7 @@ class PoliteClient:
         parts = urlsplit(value)
         if parts.username is not None or parts.password is not None:
             raise SourceError("URL credentials are not allowed")
-        query = [
-            (key, val) for key, val in parse_qsl(parts.query) if key.lower() not in SECRET_KEYS
-        ]
+        query = [(key, val) for key, val in parse_qsl(parts.query) if not _is_secret_key(key)]
         public = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), ""))
         return self.redact(public)
 
@@ -244,7 +270,7 @@ class PoliteClient:
         parts = urlsplit(self.public_url(str(url)))
         return parts.path + ("?" + parts.query if parts.query else "")
 
-    def _send(self, url, kind, robots_allowed):
+    def _send(self, url, kind, robots_allowed, headers=None):
         host = url.host
         delay = self._delays.get(host, self.interval)
         previous = self._last.get(host)
@@ -260,12 +286,14 @@ class PoliteClient:
         try:
             response = self._client.get(
                 url,
-                headers={"User-Agent": self.user_agent},
+                headers={**(headers or {}), "User-Agent": self.user_agent},
                 timeout=self.timeout,
                 follow_redirects=False,
             )
             status = response.status_code
-            result = HttpResult(response.content, status, self._now())
+            result = HttpResult(
+                response.content, status, self._now(), response.headers.get("location")
+            )
         except Exception:
             failed = True
         finally:
@@ -284,7 +312,8 @@ class PoliteClient:
         except SourceError:
             self._robots[host] = False
             return
-        if result.status_code == 404:
+        if result.status_code == 404 or _redirects_away_from_robots(result):
+            # 파일이 없거나 robots.txt가 아닌 페이지(예: OpenDART의 error.html)로 보내면 규칙이 없는 것으로 본다.
             self._robots[host] = True
         elif result.status_code == 200:
             parser = RobotFileParser(str(robots_url))
@@ -297,7 +326,8 @@ class PoliteClient:
         else:
             self._robots[host] = False
 
-    def get(self, url: str, *, params=None) -> HttpResult:
+    def get(self, url: str, *, params=None, headers=None) -> HttpResult:
+        """headers 값(인증 키)은 호출 전에 register_secret으로 등록해 기록에서 가린다."""
         validate_source_url(url)
         try:
             target = httpx.URL(url)
@@ -322,7 +352,7 @@ class PoliteClient:
                     )
                 )
                 raise RobotsDenied("robots policy forbids this request", self.request_logs)
-            result = self._send(target, "data", True)
+            result = self._send(target, "data", True, headers)
             if not 200 <= result.status_code < 300:
                 raise SourceError(f"source returned HTTP {result.status_code}", self.request_logs)
             return result
@@ -351,14 +381,25 @@ class FeedConfig(BaseModel):
 
     @field_validator("url")
     @classmethod
-    def naver_finance_only(cls, value):
+    def allowed_rss_host(cls, value):
         try:
-            validate_source_url(str(value), host="finance.naver.com")
-            if any(key.lower() in SECRET_KEYS for key, _ in parse_qsl(urlsplit(str(value)).query)):
+            validate_source_url(str(value))
+            if urlsplit(str(value)).hostname not in RSS_HOSTS:
+                raise ValueError
+            if any(_is_secret_key(key) for key, _ in parse_qsl(urlsplit(str(value)).query)):
                 raise ValueError
         except (SourceError, ValueError):
-            raise ValueError("RSS feed must be an allowed public Naver finance URL") from None
+            raise ValueError("RSS feed must be an allowed public news URL") from None
         return value
+
+
+class NaverNewsQuery(BaseModel):
+    """NAVER API HUB 뉴스 검색어 하나와 관련 자산(#209)."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    query: NonEmptyString
+    related_assets: tuple[NonEmptyString, ...] = ()
+    display: int = Field(default=100, ge=1, le=100, strict=True)
 
 
 class DartOptions(BaseModel):
@@ -373,6 +414,7 @@ class SourcesConfig(BaseModel):
     timeout: float = Field(default=10.0, gt=0)
     dart: DartOptions = Field(default_factory=DartOptions)
     rss_feeds: tuple[FeedConfig, ...] = ()
+    naver_news: tuple[NaverNewsQuery, ...] = ()
 
     @field_validator("user_agent")
     @classmethod

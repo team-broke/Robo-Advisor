@@ -12,6 +12,8 @@ class RewardVariant(str, Enum):
     RETURN = "return"
     SHARPE = "sharpe"
     MDD_PENALTY = "mdd_penalty"
+    # 비용 반영 포트폴리오 로그수익률 − 같은 전이의 동일가중(위험자산 균등, 현금 0) 로그수익률(#175)
+    EXCESS_RETURN = "excess_return"
 
 
 def calculate_reward(
@@ -21,6 +23,7 @@ def calculate_reward(
     return_history: ArrayLike = (),
     drawdown: float = 0.0,
     penalty_lambda: float = 1.0,
+    benchmark_log_return: float = 0.0,
 ) -> float:
     """r_t, r_t / max(σ_t, 1e-8), r_t - λ × MDD_t 중 하나를 반환한다.
 
@@ -52,6 +55,10 @@ def calculate_reward(
             reward = portfolio_log_return / max(sigma, 1e-8)
         elif selected is RewardVariant.MDD_PENALTY:
             reward = portfolio_log_return - penalty_lambda * drawdown
+        elif selected is RewardVariant.EXCESS_RETURN:
+            if not np.isfinite(benchmark_log_return):
+                raise ValueError("benchmark log return must be finite")
+            reward = portfolio_log_return - benchmark_log_return
         else:
             reward = portfolio_log_return
     if not np.isfinite(reward):

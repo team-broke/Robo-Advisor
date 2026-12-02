@@ -494,3 +494,57 @@ def test_random_reset_clears_accounting_safeguard_and_reward_history():
     assert left[4]["safeguard"] == right[4]["safeguard"]
     assert left[4]["safeguard"]["step_index"] == 0
     assert left[4]["termination_result"] is None
+
+
+# ---------------------------------------------------------------- #175 기울기 행동·초과수익 보상·거래 문턱
+
+
+def test_tilt_action_stays_near_equal_weight_without_cash():
+    from robo_advisor.rl.environment import target_weights_from_logits
+
+    for logits in ([20.0, -20.0, 20.0], [-20.0, 20.0, -20.0], [3.0, 1.0, 0.0], [0.0, 0.0, 0.0]):
+        weights = target_weights_from_logits(np.array(logits), 2, "tilt", 0.1)
+        assert weights.sum() == pytest.approx(1.0) and weights[-1] == 0.0
+        assert np.all(np.abs(weights[:2] - 0.5) <= 2 * 0.1 + 1e-12)
+    # 모든 logit이 같으면 정확히 동일가중이다.
+    np.testing.assert_allclose(
+        target_weights_from_logits(np.zeros(3), 2, "tilt", 0.1), [0.5, 0.5, 0]
+    )
+    # 기본값(softmax)은 기존 변환 그대로다.
+    np.testing.assert_allclose(target_weights_from_logits(np.zeros(3), 2), [1 / 3] * 3)
+
+
+def test_tilt_env_rebalances_into_bounded_weights():
+    env = make_env(action_mode="tilt", max_tilt=0.1)
+    env.reset(seed=0)
+    _, _, _, _, info = env.step(np.array([20.0, -20.0, 5.0]))
+    assert info["weights"][-1] == pytest.approx(0.0, abs=1e-9)
+    assert np.all(info["weights"][:2] <= 0.5 + 0.2 + 0.05)
+
+
+@pytest.mark.parametrize(
+    "overrides", [{"action_mode": "other"}, {"max_tilt": 0.3}, {"max_tilt": 0}, {"trade_band": 1}]
+)
+def test_invalid_tilt_options(overrides):
+    with pytest.raises(ValueError):
+        make_env(**overrides)
+
+
+def test_excess_return_reward_is_portfolio_minus_equal_weight():
+    env = make_env(reward_variant="excess_return", action_mode="tilt", max_tilt=0.1)
+    env.reset(seed=0)
+    returns = frames()[0].to_numpy()
+    benchmark = np.log1p(returns[env._cursor + 1].mean())
+    _, reward, _, _, info = env.step(np.zeros(3))
+    log_return = np.log(info["nav"])
+    assert reward == pytest.approx(log_return - benchmark)
+
+
+def test_trade_band_skips_small_rebalances():
+    # 픽스처 수익률이 커서(±10%) 한 스텝에 비중이 5%p 흐르므로 문턱을 10%p로 둔다.
+    env = make_env(action_mode="tilt", max_tilt=0.1, trade_band=0.1)
+    env.reset(seed=0)
+    _, _, _, _, first = env.step(np.zeros(3))  # 현금 100% → 동일가중: 문턱보다 크게 달라 거래한다.
+    assert first["turnover"] > 0
+    _, _, _, _, second = env.step(np.zeros(3))  # 이미 동일가중 근처라 문턱 이하: 거래하지 않는다.
+    assert second["turnover"] == pytest.approx(0.0) and second["cost"] == pytest.approx(0.0)

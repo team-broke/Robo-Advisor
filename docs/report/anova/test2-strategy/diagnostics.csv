@@ -1,0 +1,3 @@
+test,statistic,p,alpha,violated,valid,note,n,grouping
+shapiro,0.9350486891787504,0.048831770113277294,0.05,True,True,,33,model_residuals
+levene,0.7566756966918138,0.4779692295423098,0.05,False,True,,33,groups_or_cells

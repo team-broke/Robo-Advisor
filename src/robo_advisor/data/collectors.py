@@ -150,6 +150,9 @@ def load_asset_config(path) -> dict:
         config = yaml.safe_load(handle)
     if not isinstance(config, dict) or config.get("schema_version") != 1:
         raise ValueError("Expected asset config schema_version 1")
+    for section in ("collection", "universe", "risk_free_policy"):
+        if not isinstance(config.get(section, {}), dict):
+            raise ValueError(f"{section} must be a mapping")
     collection = config.get("collection", {})
     if collection.get("end_exclusive") is not True:
         raise ValueError("Collection end must be exclusive")
@@ -174,6 +177,7 @@ def load_asset_config(path) -> dict:
     elif universe.get("status") == "confirmed":
         if (
             len(selected) != 12
+            or any(not isinstance(item, str) for item in selected)
             or len(set(selected)) != 12
             or any(
                 item not in by_id
@@ -191,6 +195,8 @@ def load_asset_config(path) -> dict:
         if any(policy.get(key) is not None for key in policy_keys):
             raise ValueError("Unconfirmed risk-free policy must leave decisions unset")
     elif policy.get("status") == "confirmed":
+        if not isinstance(policy.get("selected_dataset"), str):
+            raise ValueError("selected_dataset must be a dataset ID")
         chosen = by_id.get(policy.get("selected_dataset"))
         if (
             chosen is None
@@ -420,11 +426,22 @@ def _ohlc_report(data):
             continue  # Type/NaN/Inf evidence is already retained by #10 price validation.
         opening, high, low, close = row
         if low > high or low > min(opening, close) or high < max(opening, close):
+            label = data.index[position]
+            if isinstance(label, pd.Timestamp) and label.tzinfo is None:
+                details = {"date": label.date().isoformat()}
+            else:
+                details = {"source_date": str(label)}
+            for column, value in zip(OHLC, row):
+                if isinstance(value, np.generic):
+                    value = value.item()
+                # Extended-precision floats may not have a lossless Python scalar equivalent.
+                details[column.lower()] = str(value) if isinstance(value, np.generic) else value
             issues.append(
                 _issue(
                     "INVALID_OHLC_RANGE",
                     "OHLC values contradict the low/high bounds",
                     position=position,
+                    **details,
                 )
             )
     return _report(issues)
@@ -636,17 +653,18 @@ def collect_fred(
         )
     values = []
     for position, value in enumerate(raw[spec.symbol]):
-        if value == ".":
+        # FRED는 결측을 '.' 또는 빈 문자열로 표기한다. 원문은 raw_data에 남는다.
+        if value in {".", ""}:
             values.append(np.nan)
         else:
             try:
                 values.append(float(value))
             except (TypeError, ValueError, OverflowError):
-                values.append(value)
+                values.append(np.nan)
                 issues.append(
                     _issue(
                         "INVALID_RATE_VALUE",
-                        "FRED rate is not a numeric value or '.' missing marker",
+                        "FRED rate is not a numeric value or a missing marker",
                         position=position,
                         value=value,
                     )

@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+/*
+ * 모노크롬 테마 두 가지. 색 대신 명도·기호·빗금으로 구분한다.
+ * - 블랙(기본): <html data-theme="dark">
+ * - 실버: <html data-theme="silver">
+ * data-theme은 app/layout.tsx의 인라인 스크립트가 저장된 선택(시스템·블랙·실버)과 OS 설정으로 정한다.
+ * tint는 배경 위에 겹치는 전경색(블랙에서는 흰색), shade는 그 반대(블랙에서는 검은색)다.
+ */
+:root {
+  --bg: #0b0c0d;
+  --frame: #111213;
+  --surface: rgba(30, 31, 33, 0.72);
+  --surface-solid: #1b1c1e;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink: #f4f4f2;
+  --ink-2: #b9bab6;
+  --ink-3: #8a8b87;
+  --ink-4: #5f605c;
+  --ink-hover: #ffffff;
+  --tint: #ffffff;
+  --shade: #000000;
+  /* 자산군 등 순서가 있는 계열(밝음 → 어두움) */
+  --series-1: #f4f4f2;
+  --series-2: #a9aaa5;
+  --series-3: #64655f;
+  --series-4: #3a3b3d;
+  --glass-top: rgba(38, 39, 41, 0.86);
+  --glass-bottom: rgba(22, 23, 24, 0.9);
+  --glass-highlight: rgba(255, 255, 255, 0.05);
+  --glass-shadow: rgba(0, 0, 0, 0.7);
+  --hatch: rgba(255, 255, 255, 0.34);
+  --headline-2: #d3d4d0;
+  --headline-3: #a3a49f;
+  --grain-1: #d9d9d6;
+  --grain-2: #8f908c;
+  --grain-3: #cfcfcb;
+  --grain-4: #7d7e7a;
+  --grain-5: #a5a6a2;
+  --grain-6: #2a2b2c;
+  --grain-7: #0d0e0f;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+:root[data-theme="silver"] {
+  --bg: #e6e7e9;
+  --frame: #dcdde0;
+  --surface: rgba(250, 250, 251, 0.72);
+  --surface-solid: #f4f4f5;
+  --line: rgba(14, 15, 17, 0.1);
+  --line-strong: rgba(14, 15, 17, 0.2);
+  --ink: #141517;
+  --ink-2: #45474b;
+  --ink-3: #6c6e72;
+  --ink-4: #929498;
+  --ink-hover: #2e3033;
+  --tint: #0e0f11;
+  --shade: #ffffff;
+  --series-1: #1c1d20;
+  --series-2: #5a5c60;
+  --series-3: #9a9ca0;
+  --series-4: #c9cacd;
+  --glass-top: rgba(252, 252, 253, 0.9);
+  --glass-bottom: rgba(238, 239, 241, 0.92);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --glass-shadow: rgba(24, 26, 30, 0.18);
+  --hatch: rgba(20, 21, 23, 0.32);
+  --headline-2: #393b3e;
+  --headline-3: #6e7074;
+  --grain-1: #ffffff;
+  --grain-2: #d4d5d8;
+  --grain-3: #f7f7f8;
+  --grain-4: #b8b9bd;
+  --grain-5: #f2f2f3;
+  --grain-6: #c3c4c8;
+  --grain-7: #8e9095;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-frame: var(--frame);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-ink-hover: var(--ink-hover);
+  --color-tint: var(--tint);
+  --color-shade: var(--shade);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* 프로그램으로만 포커스를 받는 요소(tabindex=-1, 예: 상세 패널)에는 테두리를 그리지 않는다. */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+/* 작은 대문자 라벨 */
+.label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+/* 흰→검 그레인 그라디언트 패널 */
+.grain-panel {
+  isolation: isolate;
+  background:
+    radial-gradient(120% 80% at 0% 0%, var(--grain-1) 0%, var(--grain-2) 28%, transparent 62%),
+    radial-gradient(90% 70% at 100% 100%, var(--grain-3) 0%, var(--grain-4) 30%, transparent 64%),
+    linear-gradient(160deg, var(--grain-5) 0%, var(--grain-6) 48%, var(--grain-7) 100%);
+}
+
+.grain-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.32;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* 반투명 카드 */
+.glass {
+  background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  border: 1px solid var(--line);
+  box-shadow:
+    0 1px 0 var(--glass-highlight) inset,
+    0 24px 60px -24px var(--glass-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* 현재 비중 등 보조 막대의 빗금 */
+.hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--hatch) 0 1px,
+    transparent 1px 6px
+  );
+  border: 1px solid var(--line-strong);
+}
+
+/* 헤드라인 줄마다 밝기 위계 */
+.headline-line-1 {
+  color: var(--ink);
+}
+.headline-line-2 {
+  color: var(--headline-2);
+}
+.headline-line-3 {
+  color: var(--headline-3);
+}
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: marquee 38s linear infinite;
+}
+
+.marquee[data-paused="true"] .marquee-track,
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee-mask {
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

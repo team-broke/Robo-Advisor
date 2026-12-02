@@ -1,0 +1,10 @@
+group,n
+"[""ppo"", ""up""]",15
+"[""ppo"", ""sideways""]",12
+"[""ppo"", ""down""]",6
+"[""mvo"", ""up""]",15
+"[""mvo"", ""sideways""]",12
+"[""mvo"", ""down""]",6
+"[""equal_weight"", ""up""]",15
+"[""equal_weight"", ""sideways""]",12
+"[""equal_weight"", ""down""]",6

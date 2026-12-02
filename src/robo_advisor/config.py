@@ -33,9 +33,14 @@ class Settings(BaseSettings):
     api_base_url: AnyHttpUrl = AnyHttpUrl("http://localhost:8000")
 
     dart_api_key: SecretStr | None = Field(default=None, repr=False)
+    # NAVER Cloud API HUB 뉴스 검색(#209). 개발자센터 키와 다르다.
+    naver_api_hub_client_id: SecretStr | None = Field(default=None, repr=False)
+    naver_api_hub_client_secret: SecretStr | None = Field(default=None, repr=False)
     llm_api_key: SecretStr | None = Field(default=None, repr=False)
     llm_model: str | None = None
     llm_provider: str | None = None
+    # OpenAI 호환 또는 Anthropic 게이트웨이 주소(예: https://copa.codyssey.kr/v1). 비우면 공식 API.
+    llm_base_url: str | None = None
 
 
 @lru_cache(maxsize=1)

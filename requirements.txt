@@ -345,6 +345,10 @@ protobuf==7.36.2
     #   opentelemetry-proto
     #   streamlit
     #   yfinance
+psycopg==3.3.9
+    # via -r requirements.in
+psycopg-binary==3.3.9
+    # via psycopg
 pyarrow==25.0.1
     # via
     #   -r requirements.in
@@ -456,6 +460,7 @@ soupsieve==2.10
     # via beautifulsoup4
 sqlalchemy==2.0.54
     # via
+    #   -r requirements.in
     #   langchain
     #   langchain-community
 stable-baselines3==2.3.2
@@ -519,6 +524,7 @@ typing-extensions==4.16.0
     #   opentelemetry-exporter-otlp-proto-grpc
     #   opentelemetry-sdk
     #   opentelemetry-semantic-conventions
+    #   psycopg
     #   pydantic
     #   pydantic-core
     #   pypika

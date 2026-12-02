@@ -1,9 +1,5 @@
 # 금융 데이터 수집 계약 (#9)
 
-> 이 문서의 후보 유니버스 설명은 `config/assets.yaml`에 해당한다. 확정 12자산의
-> 별도 명세는 `config/assets_team12.yaml`이며, 최신 원천 검증 결과와 공개시각·가격
-> 정의의 한계는 [원천 증거 검증](source-evidence.md)을 참조한다.
-
 ## 구현 범위와 현재 상태
 
 `config/assets.yaml`과 `robo_advisor.data.collectors`는 데이터셋 명세를 읽고,
@@ -13,12 +9,78 @@
 개인 파일을 import하거나 실행하지 않으며 원본을 변경하지 않는다.
 기존 helper가 하던 잘못된 날짜/중복 삭제, 모델 기간 슬라이스, 임의 보간은 가져오지 않았다.
 
-이 구현은 오프라인 mock으로 검증한다. 실제 데이터 재수집은 수행하지 않는다.
-최종 12개 ETF와 Rf 정책이 미확정이므로 전체 유니버스의 확보 또는 #9 전체 완료를
-선언하지 않는다. 설정에 있는 `confirmed`는 요구사항에 명시된 수집 대상이라는
-뜻이며 과거 시점 가용성이나 원천 검증이 모두 통과했다는 뜻이 아니다.
+팀의 확정 수집 대상은 [assets_team12.yaml](../config/assets_team12.yaml)에 있다.
+`confirmed`는 자산 선정 상태다. 무위험금리로는 FRED DGS3MO 후보를 수집했으며,
+최종 금리 선택과 일별 환산 정책은 별도 결정으로 남아 있다.
 
-## 설정과 미확정 팀 합의
+## Issue #9 완료 증빙 (2026-11-29)
+
+[Issue #9](https://github.com/team-broke/Robo-Advisor/issues/9)의 완료 조건은 확정 자산과
+벤치마크·환율·금리를 날짜·출처 메타데이터와 함께 수집하는 것이다. 2026-11-26 팀 전달
+스냅샷에서 **16개 대상 모두 관측값과 메타데이터가 존재**함을 확인했다.
+
+| 원문 작업 항목 | 구현 및 실제 수집 증빙 |
+| --- | --- |
+| 티커·자산군·선정 근거 설정 | [후보 설정](../config/assets.yaml)에 후보별 근거를 기록한다. 확정 팀 설정은 투자자산 순서를 고정하고 티커·자산군·선정 상태를 기록한다. |
+| 국내·해외 ETF OHLCV 및 가격 조정 | Yahoo/yfinance의 SPY, IWM, EFA, EEM, IEF, TIP, LQD, GLD, DBC, VNQ, KODEX_200TR(`278530.KS`), KTB10Y(`148070.KS`) 12종. 모두 Open·High·Low·Close·Volume과 `auto_adjust=true` 기록을 확인했다. |
+| 벤치마크 | Yahoo의 KOSPI(`^KS11`), S&P 500(`^GSPC`) 2종. 두 시계열은 지수 포인트 단위의 가격지수다. |
+| USD/KRW 환율 | Yahoo `KRW=X` 1종. 설정 단위는 1 USD당 KRW다. 과거 가용 시각과 해당 스냅샷의 원천 방향 증빙은 미확인이다. |
+| 무위험수익률 | FRED `DGS3MO` 1종. 미국 3개월 국채 연율(%) 수준이며 `auto_adjust` 적용 대상이 아니다. |
+| 워밍업 포함 2019-09-01 시작 | 16종 모두 요청 범위 `[2019-09-01, 2026-11-26)`를 기록했다. 실제 시작일은 국내 ETF·KOSPI·환율 2019-09-02, 미국 ETF·S&P 500·DGS3MO 2019-09-03이다. 2020년 이전 관측은 데이터셋별 81~87행이다. 마지막 관측은 가격·환율 2026-11-25, DGS3MO 2026-11-24다. |
+| 날짜·출처 및 스냅샷 | 16종 모두 요청·실제 관측 범위, 수집 시각, 원천·URL, 티커, 시간대, 단위와 상태가 있다. 전달 ZIP과 manifest 해시 일치, 참조 payload SHA-256 33/33 및 논리 fingerprint 통과, 누락·추가 파일 0개를 확인했다. |
+
+스냅샷 ID는 `20261126T110740613130Z_c16f90c679e24d4cbec588064367405f`다. 전달 ZIP과
+manifest의 SHA-256은 [최종 제출 증빙](final-delivery-readiness.md)에 기록돼 있다.
+팀에서 보존한 스냅샷을 [read_snapshot](data-snapshot.md)의 `expected_manifest_sha256`에
+해당 digest를 지정해 검증할 수 있다.
+
+### 실제 품질 상태
+
+| 상태 | 데이터셋 | 보존한 사유 |
+| --- | --- | --- |
+| `failed` | EFA | `INVALID_OHLC_RANGE` 2일. 조정된 가격의 수치 차이는 매우 작으며 조정 전 응답은 미확보 상태다. |
+| `failed` | DBC | `INVALID_OHLC_RANGE` 1일. 조정된 가격의 수치 차이는 매우 작으며 조정 전 응답은 미확보 상태다. |
+| `failed` | KTB10Y | `INVALID_OHLC_RANGE` 1일. 2020-03-10의 Open이 Low보다 낮다. |
+| `failed` | USD_KRW | `INVALID_OHLC_RANGE` 192일. Close가 OHLC 허용 범위를 벗어났다. |
+| `failed` | DGS3MO | `MISSING_VALUE` 79일. FRED 원문 결측이 정규화 자료에도 남아 있다. 금리 관측 달력이 미확인이라 79일 전부의 휴장 여부를 단정할 수 없다. |
+| `unverified` | SPY, IWM, EEM, IEF, TIP, LQD, GLD, VNQ, KODEX_200TR (9종) | 실제 공개 시각, 공식 달력 대조, 상장일, 독립 배당·분할 검증 근거가 없다. |
+| `unverified` | KOSPI, SP500 (2종) | 실제 공개 시각과 공식 달력 대조가 남아 있다. |
+
+`complete`는 스냅샷 저장 상태다. 품질은 `failed` 5종, `unverified` 11종,
+`passed` 0종이며 역사적 `available_at`은 16종 모두 미제공이다. Yahoo의
+`raw_data.parquet`는 yfinance의 조정 옵션이 적용된 응답 사본이다. 독립적인 배당
+재투자 검증과 실제 학습 입력의 계보가 필요하며 `training_approved=false`를 유지한다.
+[원천 증거 검증](source-evidence.md) · [품질 영향과 후속 조치](final-delivery-readiness.md)
+
+### 자동 수집과 재현
+
+프로젝트 Python 3.10 환경에서 원천 이용 및 네트워크가 허용된 경우 실행한다.
+종료일은 배타적이다. 아래 명령으로 다시 수집한 파일은 공급자 응답 변경에 따라
+기존 스냅샷과 달라질 수 있다. 이번 문서 검증은 기존 보존본을 읽고 오프라인 테스트를 실행했다.
+
+```sh
+python -m robo_advisor.data.pipeline --config config/assets_team12.yaml --end 2026-11-26 --allow-network
+python -m pytest -q tests/test_collectors.py tests/test_data_pipeline.py tests/test_snapshot.py
+```
+
+기본 출력은 `data/raw/snapshots/` 아래에 새 ID로 저장된다. CLI는 실패 자료의 응답과
+사유도 보존하며 실패가 하나라도 있으면 1, 설정·스냅샷 오류는 2를 반환한다. 직전
+스냅샷과 내용이 다르면 변경 경고를 낸다. 실제 공급자 호출 없이 16종 라우팅,
+실패 보존, 스냅샷 비교 및 종료 코드를 검증했다. 2026-11-29 Python 3.10에서
+위 수집기·파이프라인·스냅샷 테스트 **188개가 통과**했다.
+[수집기 #83](https://github.com/team-broke/Robo-Advisor/pull/83) ·
+[스냅샷 #85](https://github.com/team-broke/Robo-Advisor/pull/85) ·
+[원천 증거 #107](https://github.com/team-broke/Robo-Advisor/pull/107) ·
+[자동 수집 #135](https://github.com/team-broke/Robo-Advisor/pull/135) ·
+[OHLC 진단 #136](https://github.com/team-broke/Robo-Advisor/pull/136) ·
+[수집 타임아웃 테스트 #137](https://github.com/team-broke/Robo-Advisor/pull/137)
+
+기본 브랜치는 `main`이다. PR 본문의 `Closes #9`는 기본 브랜치 대상 PR에서
+자동 종료 키워드로 처리된다. 이 PR을 `develop`에 병합하는 작업만으로는 Issue가
+자동 종료되지 않는다.
+[GitHub의 PR과 Issue 연결 규칙](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)
+
+## 후보 설정과 금리 정책
 
 설정 버전은 `schema_version: 1`이다. `load_asset_config(path)`가 YAML을 읽고
 각 `datasets` 항목을 불변 `DatasetSpec`으로 변환한다. 데이터셋 필드는 아래와 같다.
@@ -36,7 +98,8 @@ ETF 후보는 미국 13개(SPY, IWM, EFA, EEM, IEF, TLT, TIP, LQD, GLD, VNQ,
 QQQ, AGG, DBC)와 국내 3개(069500.KS, 278530.KS, 148070.KS), 총 16개다.
 분석 보고서에서 확인한 후보 풀이며 투자 추천 또는 확정 12종 목록이 아니다.
 `universe.target_etf_count`는 12, `status`는 `unconfirmed`, `selected_etfs`는 빈 목록이다.
-069500.KS(KODEX 200)와 278530.KS(KODEX 200TR)는 별개 데이터셋이며 자동 대체하지 않는다.
+이 목록은 후보용 `config/assets.yaml`에만 해당한다. 069500.KS(KODEX 200)와
+278530.KS(KODEX 200TR)는 별개 데이터셋이며 자동 대체하지 않는다.
 
 `^KS11`, `^GSPC`, `KRW=X`는 Issue #9가 지정한 수집 대상으로 표시한다.
 DGS3MO는 기존 원천에서 확인한 Rf 후보 하나다. 팀 Rf의 소스·시리즈·통화·만기,
@@ -116,7 +179,7 @@ FX 시간대 `Asia/Seoul`은 이 설정의 일별 라벨 해석 기준이고 과
 #12 연결용 `fx_direction="USD/KRW"`는 같은 의미를 다른 계약으로 표현한다.
 `KRW/USD`라는 물리 단위 문자열을 그대로 #12 방향 인자에 전달하지 않는다.
 [Yahoo 통화쌍 페이지](https://finance.yahoo.com/quote/KRW%3DX/)는 제공자 참조 링크다.
-이번 작업에서 실제 Yahoo 통화쌍 응답을 수집해 방향을 인증한 것은 아니다.
+과거 실제 환율 방향의 원천 증빙은 별도로 확인한다.
 가격이 1,000 이상이라는 값 크기 추정으로 방향을 검증하지 않는다.
 
 방향 검증에는 호출자가 원천 근거를 확인한 뒤 정규화해서 제공한
@@ -296,11 +359,5 @@ $env:PYTHONDONTWRITEBYTECODE = '1'
   선택하거나 연율 금리를 일별 Rf로 자동 연결하지 않는다. 학습/검증 분할과 정규화는
   후행 계층에서 처리한다.
 
-[PR #82](https://github.com/team-broke/Robo-Advisor/pull/82)의 최신 요구사항 추적표는
-연계 작업과 산출물의 진행 상태를 판단하는 참조다. 2026-10-13 확인한 head
-`738f28d098ed2672fb8734131d94a033dd54988e`는 develop의 #10 원천 검증기와
-미구현 #9/#11/#15, 진행 중 #12를 구분한다. #82 자체도 open/unmerged다.
-[PR #81](https://github.com/team-broke/Robo-Advisor/pull/81)의 #12 구현은 열린 PR의
-계약 참조이며 확인한 head `c03df105f6c0b28475a03ea6097240f783a9dba8`도
-open/unmerged다. develop에 포함됐다고 가정하지 않는다. 이 #9 모듈은 미병합 #12 코드를
-import하지 않는다. 실제 데이터 재수집, Git 커밋/Push, PR 생성/Merge는 이번 작업에 포함하지 않는다.
+[요구사항 추적표](requirements-traceability.md) · [거래일 정합](trading-calendar-alignment.md) ·
+[피처 데이터셋](feature-dataset.md)

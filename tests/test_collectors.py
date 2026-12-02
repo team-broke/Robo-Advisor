@@ -1,6 +1,7 @@
 """수집 계약, 원천 보존 및 검증 근거를 외부 API 없이 확인한다."""
 
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 import socket
 
@@ -266,18 +267,67 @@ def test_missing_ohlcv_columns_fail_with_evidence(prices, column):
     pd.testing.assert_frame_equal(result.raw_data, source)
 
 
-@pytest.mark.parametrize("kind", ["low_above_high", "open_above_high"])
-def test_ohlc_relationship_anomalies_are_reported_without_repair(prices, kind):
+@pytest.mark.parametrize(
+    "defects, expected_rows",
+    [
+        ([(1, "Low", 104.0)], [(1, "2019-09-03", 101.0, 103.0, 104.0, 102.0)]),
+        ([(1, "Open", 104.0)], [(1, "2019-09-03", 104.0, 103.0, 100.0, 102.0)]),
+        (
+            [(0, "Low", 103.0), (2, "Open", 105.0)],
+            [
+                (0, "2019-09-02", 100.0, 102.0, 103.0, 101.0),
+                (2, "2019-09-04", 105.0, 104.0, 101.0, 103.0),
+            ],
+        ),
+    ],
+)
+def test_ohlc_relationship_anomalies_are_reported_without_repair(prices, defects, expected_rows):
     source = prices.copy(deep=True)
-    if kind == "low_above_high":
-        source.loc[source.index[1], "Low"] = 104.0
-    else:
-        source.loc[source.index[1], "Open"] = 104.0
+    for position, column, value in defects:
+        source.loc[source.index[position], column] = value
+    original = source.copy(deep=True)
+
     result = _yahoo(source)
+
+    expected = [
+        {
+            "code": "INVALID_OHLC_RANGE",
+            "message": "OHLC values contradict the low/high bounds",
+            "severity": "error",
+            "position": position,
+            "date": date,
+            "open": opening,
+            "high": high,
+            "low": low,
+            "close": close,
+        }
+        for position, date, opening, high, low, close in expected_rows
+    ]
     assert result.status == "failed"
-    assert result.metadata["issues"]
-    pd.testing.assert_frame_equal(result.raw_data, source)
-    pd.testing.assert_frame_equal(result.data, source)
+    report = result.validation["ohlc"]
+    assert report["status"] == "failed"
+    assert report["issues"] == expected
+    assert [issue for issue in result.metadata["issues"] if issue.get("check") == "ohlc"] == [
+        {**issue, "check": "ohlc"} for issue in expected
+    ]
+    assert json.loads(json.dumps(report, allow_nan=False)) == report
+    pd.testing.assert_frame_equal(source, original)
+    pd.testing.assert_frame_equal(result.raw_data, original)
+    pd.testing.assert_frame_equal(result.data, original)
+
+
+def test_ohlc_error_preserves_source_label_when_dates_are_invalid(prices):
+    source = prices.copy(deep=True)
+    source.index = pd.Index(["2019-09-02", "bad-date", "2019-09-04"], name="Date")
+    source.loc["bad-date", "Low"] = 104.0
+
+    result = _yahoo(source)
+
+    assert result.status == "failed"
+    assert "INVALID_DATE" in _codes(result)
+    report = result.validation["ohlc"]
+    assert report["issues"][0]["source_date"] == "bad-date"
+    assert json.loads(json.dumps(report, allow_nan=False)) == report
 
 
 @pytest.mark.parametrize("outside", ["2019-08-30", "2019-09-05"])
@@ -353,6 +403,28 @@ def test_provider_exception_is_recorded_without_synthetic_data():
     assert result.metadata["row_count"] == 0
     assert result.error["code"] == "COLLECTION_FAILED"
     assert result.error["exception_type"] == "RuntimeError"
+
+
+@pytest.mark.parametrize(
+    "collector,spec,request_arg",
+    [
+        pytest.param(collect_yahoo, _spec(), "download", id="yahoo"),
+        pytest.param(collect_fred, _fred_spec(), "http_get", id="fred"),
+    ],
+)
+def test_provider_timeout_is_recorded_without_synthetic_data(collector, spec, request_arg):
+    def timed_out(*args, **kwargs):
+        raise TimeoutError("fixture provider timeout")
+
+    result = collector(spec, end="2019-09-05", **{request_arg: timed_out})
+
+    assert result.status == "failed"
+    assert result.error["code"] == "COLLECTION_FAILED"
+    assert result.error["exception_type"] == "TimeoutError"
+    assert result.metadata["row_count"] == 0
+    assert result.data.empty
+    assert result.raw_data is None
+    assert result.raw_text is None
 
 
 def test_market_timezone_preserves_korean_native_session_dates(prices):
@@ -470,15 +542,16 @@ def test_fred_date_column_variants(date_column):
     assert date_column in result.raw_data.columns
 
 
-@pytest.mark.parametrize("value", [".", "unexpected", "inf"])
+@pytest.mark.parametrize("value", [".", "", "unexpected", "inf"])
 def test_fred_missing_or_invalid_observation_is_not_dropped(value):
     result = _fred(f"DATE,DGS3MO\n2019-09-02,2.0\n2019-09-03,{value}\n2019-09-04,2.1\n")
     assert result.status == "failed"
     assert len(result.raw_data) == 3
     assert len(result.data) == 3
     assert result.metadata["issues"]
-    if value == ".":
-        assert result.raw_data.loc[1, "DGS3MO"] == "."
+    assert result.raw_data.loc[1, "DGS3MO"] == value
+    assert result.data["Value"].dtype == float
+    if value in {".", "", "unexpected"}:
         assert pd.isna(result.data.loc[pd.Timestamp("2019-09-03"), "Value"])
 
 
@@ -642,6 +715,32 @@ def test_config_rejects_unconfirmed_decisions_and_ambiguous_dataset_ids(tmp_path
     invalid_config.write_text(yaml.safe_dump(document, allow_unicode=True), encoding="utf-8")
     with pytest.raises(ValueError):
         load_asset_config(invalid_config)
+
+
+@pytest.mark.parametrize(
+    "section,value",
+    [
+        ("collection", None),
+        ("universe", []),
+        ("risk_free_policy", "confirmed"),
+        ("selected_etfs", [["etf"]] * 12),
+        ("selected_dataset", ["rf"]),
+    ],
+)
+def test_asset_config_rejects_malformed_nested_types(tmp_path, section, value):
+    yaml = pytest.importorskip("yaml")
+    source = Path(__file__).resolve().parents[1] / "config" / "assets.yaml"
+    document = yaml.safe_load(source.read_text(encoding="utf-8"))
+    if section == "selected_etfs":
+        document["universe"].update(status="confirmed", selected_etfs=value)
+    elif section == "selected_dataset":
+        document["risk_free_policy"].update(status="confirmed", selected_dataset=value)
+    else:
+        document[section] = value
+    path = tmp_path / "assets.yaml"
+    path.write_text(yaml.safe_dump(document), encoding="utf-8")
+    with pytest.raises(ValueError, match="collection|universe|risk_free_policy|selected"):
+        load_asset_config(path)
 
 
 @pytest.mark.parametrize(

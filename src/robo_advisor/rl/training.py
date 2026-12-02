@@ -42,11 +42,14 @@ from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 from robo_advisor.config import get_settings
 from robo_advisor.rl.curves import MONITOR_DIR, write_run_curves
 from robo_advisor.rl.environment import PortfolioEnv
+from robo_advisor.rl.market_execution import ENVIRONMENT_VERSION
+from robo_advisor.rl.market_execution_input import EXECUTION_FILE, ExecutionInput, read_execution
 from robo_advisor.rl.progress import LOGGER, ProgressCallback, format_duration
 from robo_advisor.rl.rewards import RewardVariant
 from robo_advisor.schemas.risk import RiskTag
 
 PositiveInteger = Annotated[int, Field(gt=0, strict=True)]
+MIN_TRAINING_TIMESTEPS = 100000
 
 
 class StrictConfig(BaseModel):
@@ -86,6 +89,19 @@ class EnvironmentConfig(StrictConfig):
     max_episode_steps: PositiveInteger | None = None
     reward_variant: RewardVariant = RewardVariant.RETURN
     penalty_lambda: float = Field(default=1.0, ge=0)
+    # softmax: 행동 logits의 softmax(기존). tilt: 동일가중(현금 0)에서 자산별 기울기만 정한다(#175).
+    # mvo_tilt: 그달 MVO 비중에서 자산별 기울기만 정한다(#199).
+    action_mode: Literal["softmax", "tilt", "mvo_tilt"] = "softmax"
+    # tilt 모드의 기울기 크기. 자산별 편차는 ±2 × max_tilt 안에 있다.
+    max_tilt: float = Field(default=0.03, gt=0, le=0.5)
+    # 목표와 현재 비중의 최대 차이가 이 값 이하이면 주문하지 않는다. 0이면 매번 주문한다(기존).
+    trade_band: float = Field(default=0.0, ge=0, lt=1)
+    # 결정 시점의 MVO 추천 비중(직전 252개 결정 구간)을 관측 끝에 붙인다(#194). 기본은 끈다.
+    mvo_observation: bool = Field(default=False, strict=True)
+    factor_beta_mode: Literal["off", "observe", "reward"] = "off"
+    # 학습 에피소드에서 Safe-Guard를 적용하는 방식(#205). observe면 학습 환경만 종료하지 않고(mdd_limit=1.0)
+    # Validation·Test 평가와 서빙은 mdd_limit을 그대로 쓴다.
+    training_safeguard: Literal["terminate", "observe"] = "terminate"
     mdd_limit: float = Field(
         default_factory=lambda: get_settings().safeguard_mdd_limit,
         gt=0,
@@ -129,6 +145,7 @@ class ValidationConfig(StrictConfig):
 
     start: datetime
     eval_freq: PositiveInteger = 50000
+    evaluate_initial: bool = Field(default=False, strict=True)
     metric: Literal[
         "cumulative_return",
         "cagr",
@@ -164,8 +181,19 @@ class TrainingConfig(StrictConfig):
 
     @model_validator(mode="after")
     def training_contract(self, info: ValidationInfo):
-        if self.total_timesteps < 100000 and not (info.context or {}).get("smoke", False):
-            raise ValueError("total_timesteps must be >= 100000 unless smoke is explicitly enabled")
+        context = info.context or {}
+        if self.total_timesteps < MIN_TRAINING_TIMESTEPS and not context.get("smoke"):
+            if not (
+                context.get("research_preflight")
+                and self.validation
+                and self.validation.evaluate_initial
+            ):
+                raise ValueError(
+                    "total_timesteps must be >= 100000 unless smoke or a short research "
+                    "preflight with initial validation is explicitly enabled"
+                )
+            if self.total_timesteps < self.ppo.n_steps * self.n_envs:
+                raise ValueError("short research budget must cover at least one full PPO rollout")
         if self.ppo.batch_size > self.ppo.n_steps * self.n_envs:
             raise ValueError("batch_size must be <= n_steps * n_envs")
         if self.seed + self.n_envs - 1 > 2**32 - 1:
@@ -186,6 +214,7 @@ def load_training_config(
     device: str | None = None,
     total_timesteps: int | None = None,
     smoke: bool = False,
+    research_preflight: bool = False,
 ) -> TrainingConfig:
     """CLI의 명시적 덮어쓰기를 적용한 뒤 전체 설정을 검증한다."""
     with Path(path).open(encoding="utf-8") as stream:
@@ -200,7 +229,9 @@ def load_training_config(
     for key, value in (("device", device), ("total_timesteps", total_timesteps)):
         if value is not None:
             payload[key] = value
-    return TrainingConfig.model_validate(payload, context={"smoke": smoke})
+    return TrainingConfig.model_validate(
+        payload, context={"smoke": smoke, "research_preflight": research_preflight}
+    )
 
 
 @dataclass(frozen=True)
@@ -210,9 +241,19 @@ class TrainingDataset:
     macd: pd.DataFrame
     risk_tags: tuple[RiskTag, ...]
     file_sha256: dict[str, str]
+    execution: ExecutionInput | None = None
 
 
-def load_training_dataset(config: DataConfig) -> TrainingDataset:
+def training_rows(index, config, *, context_rows=0):
+    """Select the training range with any available preceding observation context."""
+    start = 0 if config.train_start is None else index.searchsorted(config.train_start)
+    end = index.searchsorted(config.train_end, side="right")
+    if start >= context_rows:
+        start -= context_rows
+    return slice(start, end)
+
+
+def load_training_dataset(config: DataConfig, *, lookback=1) -> TrainingDataset:
     """해시한 바이트에서 읽고 컷오프 밖 데이터를 환경 생성 전에 제외한다."""
     directory = config.dataset_dir.expanduser().resolve()
     hashes = {}
@@ -236,10 +277,10 @@ def load_training_dataset(config: DataConfig) -> TrainingDataset:
             raise ValueError("dataset indices must be ordered, unique and timezone-aware")
         if not index.equals(reference.index) or not frame.columns.equals(reference.columns):
             raise ValueError("dataset frames must have identical indices and asset column order")
-    mask = reference.index <= config.train_end
-    if config.train_start is not None:
-        mask &= reference.index >= config.train_start
-    frames = [frame.loc[mask].copy() for frame in frames]
+    execution_path = directory / EXECUTION_FILE
+    context_rows = lookback - 1 if execution_path.exists() else 0
+    rows = training_rows(reference.index, config, context_rows=context_rows)
+    frames = [frame.iloc[rows].copy() for frame in frames]
     if frames[0].empty:
         raise ValueError("training cutoff leaves no data")
     tags = []
@@ -253,7 +294,14 @@ def load_training_dataset(config: DataConfig) -> TrainingDataset:
                 raise ValueError("risk tag availability must be timezone-aware")
             if available <= config.train_end:
                 tags.append(RiskTag.model_validate(record))
-    return TrainingDataset(*frames, tuple(tags), hashes)
+    execution = None
+    if execution_path.exists():
+        from robo_advisor.ops.ppo_preflight import object_json
+
+        content = execution_path.read_bytes()
+        hashes[EXECUTION_FILE] = hashlib.sha256(content).hexdigest()
+        execution = read_execution(object_json(content), reference.columns)
+    return TrainingDataset(*frames, tuple(tags), hashes, execution)
 
 
 def resolve_device(requested: str) -> str:
@@ -283,20 +331,30 @@ def seed_everything(seed: int, device: str) -> None:
         torch.backends.cudnn.benchmark = False
 
 
+def training_env_config(config: EnvironmentConfig) -> EnvironmentConfig:
+    """학습 에피소드용 환경 설정. training_safeguard가 observe면 MDD로 종료하지 않는다(#205)."""
+    if config.training_safeguard == "observe":
+        return config.model_copy(update={"mdd_limit": 1.0})
+    return config
+
+
 def _make_env(
     dataset: TrainingDataset,
     config: EnvironmentConfig,
     seed: int,
     monitor_file: Path | None = None,
 ):
-    env = PortfolioEnv(
-        dataset.returns,
-        dataset.rsi,
-        dataset.macd,
-        n_assets=len(dataset.returns.columns),
-        risk_tags=dataset.risk_tags,
-        **config.model_dump(),
-    )
+    if dataset.execution is None:
+        env = PortfolioEnv(
+            dataset.returns,
+            dataset.rsi,
+            dataset.macd,
+            n_assets=len(dataset.returns.columns),
+            risk_tags=dataset.risk_tags,
+            **config.model_dump(exclude={"training_safeguard"}),
+        )
+    else:
+        env = dataset.execution.environment(dataset.returns.index, config, dataset.risk_tags)
     env.reset(seed=seed)
     # 종료 사유를 함께 남겨 학습곡선에서 Safe-Guard 빈도를 계산한다.
     filename = None if monitor_file is None else str(monitor_file)
@@ -331,23 +389,27 @@ def run_training(
     run_id: str | None = None,
     smoke: bool = False,
     log_interval: float = 30.0,
+    preflight_spec: str | Path | None = None,
 ) -> TrainingResult:
     """학습·체크포인트 저장 후 manifest를 완성하며 기존 실행을 덮어쓰지 않는다.
 
     진행 상황은 robo_advisor.training 로거로 남기고 실행 디렉터리의 train.log에도 쓴다.
     log_interval초마다 진행률과 최근 에피소드 요약을 기록한다.
 
-    PPO는 rollout 단위로 학습하므로 실제 스텝은 요청값을 초과할 수 있다.
+    일반 실행은 rollout 단위로 요청값을 초과할 수 있다. 짧은 연구 실행은 요청값
+    이내의 마지막 완전한 rollout까지 학습한다.
     save_freq는 n_envs로 나눈 값을 올림해 벡터 호출 간격으로 사용한다.
     warn_only 결정론 설정은 장치·라이브러리 버전 간 완전 동일성을 보장하지 않는다.
     """
-    config = TrainingConfig.model_validate(config.model_dump(), context={"smoke": smoke})
+    context = {"smoke": smoke, "research_preflight": preflight_spec is not None}
+    config = TrainingConfig.model_validate(config.model_dump(), context=context)
+    requested_config = config
     requested_device = config.device
     device = resolve_device(requested_device)
     resolved = config.model_dump(mode="json")
     resolved["device"] = device
     resolved["data"]["dataset_dir"] = str(config.data.dataset_dir.expanduser().resolve())
-    config = TrainingConfig.model_validate(resolved, context={"smoke": smoke})
+    config = TrainingConfig.model_validate(resolved, context=context)
     run_id = (
         run_id if run_id is not None else datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     )
@@ -358,7 +420,36 @@ def run_training(
     artifact_dir = settings.artifacts_dir.expanduser().resolve() / "training" / run_id
     if model_dir.exists() or artifact_dir.exists():
         raise FileExistsError(f"run_id already exists: {run_id}")
-    dataset = load_training_dataset(config.data)
+    from robo_advisor.rl.training_gate import (
+        authorize_training_input,
+        validate_research_environments,
+    )
+
+    spec_sha256 = (
+        None
+        if preflight_spec is None
+        else hashlib.sha256(Path(preflight_spec).read_bytes()).hexdigest()
+    )
+    gate, checked = authorize_training_input(
+        requested_config, smoke=smoke, preflight_spec=preflight_spec
+    )
+    rollout_steps = config.ppo.n_steps * config.n_envs
+    training_steps = config.total_timesteps
+    if gate["kind"] == "research" and training_steps < MIN_TRAINING_TIMESTEPS:
+        training_steps = training_steps // rollout_steps * rollout_steps
+    if (
+        preflight_spec is not None
+        and hashlib.sha256(Path(preflight_spec).read_bytes()).hexdigest() != spec_sha256
+    ):
+        raise ValueError("preflight specification changed during authorization")
+    if checked is not None and checked.dataset.execution is not None:
+        dataset = load_training_dataset(config.data, lookback=config.env.lookback)
+    else:
+        dataset = load_training_dataset(config.data)
+    if dataset.file_sha256 != gate["file_sha256"]:
+        raise ValueError("PPO input files changed after authorization")
+    if checked is not None:
+        gate["coverage"] = validate_research_environments(checked)
     validation_data = None
     if config.validation is not None:
         from robo_advisor.rl.validation import split_validation
@@ -368,7 +459,7 @@ def run_training(
             dataset, config.validation.start, config.env.lookback
         )
     # 환경 입력을 출력 디렉터리 생성과 프로세스 시작 전에 검증한다.
-    _make_env(dataset, config.env, config.seed).close()
+    _make_env(dataset, training_env_config(config.env), config.seed).close()
     if validation_data is not None:
         from robo_advisor.rl.evaluation import evaluation_env_config
 
@@ -384,6 +475,7 @@ def run_training(
     final_path = model_dir / "final_model.zip"
     canonical = json.dumps(resolved, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     save_calls = max(1, math.ceil(config.checkpoint.save_freq / config.n_envs))
+    training_index = dataset.returns.index[training_rows(dataset.returns.index, config.data)]
     manifest = {
         "run_id": run_id,
         "started_at": _utc_now(),
@@ -396,12 +488,16 @@ def run_training(
         "data_cutoff": {
             "train_start": resolved["data"]["train_start"],
             "train_end": resolved["data"]["train_end"],
-            "actual_first_index": dataset.returns.index[0].isoformat(),
-            "actual_last_index": dataset.returns.index[-1].isoformat(),
-            "rows": len(dataset.returns),
+            "actual_first_index": training_index[0].isoformat(),
+            "actual_last_index": training_index[-1].isoformat(),
+            "rows": len(training_index),
             "assets": list(dataset.returns.columns),
         },
         "data_file_sha256": dataset.file_sha256,
+        "preflight_spec_sha256": spec_sha256,
+        "training_approved": False,
+        "research_use": gate["kind"] == "research",
+        "input_gate": gate,
         "package_versions": {
             "python": sys.version.split()[0],
             **{
@@ -424,6 +520,10 @@ def run_training(
         "learning_curves": None,
         "validation": None,
     }
+    if dataset.execution is not None:
+        manifest["environment_version"] = ENVIRONMENT_VERSION
+    if training_steps != config.total_timesteps:
+        manifest["effective_total_timesteps"] = training_steps
     validator = None
     if validation_data is not None:
         from robo_advisor.rl.validation import ValidationCallback
@@ -436,6 +536,7 @@ def run_training(
             metric=config.validation.metric,
             higher_is_better=config.validation.higher_is_better,
             best_path=model_dir / "best_model.zip",
+            initial_rollout_steps=rollout_steps if config.validation.evaluate_initial else None,
         )
         manifest["validation"] = {
             "start": resolved["validation"]["start"],
@@ -497,7 +598,7 @@ def run_training(
     model = None
     # 진행 상태 파일은 학습 모니터와 실험 대기열이 읽는다.
     progress = ProgressCallback(
-        config.total_timesteps,
+        training_steps,
         interval_seconds=log_interval,
         checkpoint_calls=save_calls,
         checkpoint_dir=checkpoints,
@@ -512,7 +613,7 @@ def run_training(
             partial(
                 _make_env,
                 dataset,
-                config.env,
+                training_env_config(config.env),
                 config.seed + rank,
                 monitors / f"env-{rank:03d}",
             )
@@ -539,7 +640,13 @@ def run_training(
         ]
         if validator is not None:
             callbacks.append(validator)
-        model.learn(total_timesteps=config.total_timesteps, callback=callbacks)
+        if config.validation is not None and config.validation.evaluate_initial:
+            manifest["policy_parameter_count"] = sum(
+                parameter.numel()
+                for parameter in model.policy.parameters()
+                if parameter.requires_grad
+            )
+        model.learn(total_timesteps=training_steps, callback=callbacks)
         model.save(str(final_path))
         LOGGER.info("최종 모델 저장: %s", final_path)
         if validator is not None:
@@ -558,6 +665,13 @@ def run_training(
         # Monitor 파일을 닫아 마지막 에피소드까지 기록한 뒤 곡선을 만든다.
         vec.close()
         vec = None
+        if dataset.execution is not None:
+            checked_paths = [final_path]
+            if validator is not None and validator.best is not None:
+                checked_paths.append(model_dir / "best_model.zip")
+            manifest["checkpoint_sha256"] = {
+                path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in checked_paths
+            }
         manifest["status"] = "completed"
         # 곡선 생성 실패가 저장된 모델을 실패 처리하지 않도록 따로 기록한다.
         # python -m robo_advisor.rl.curves --refresh 로 다시 만들 수 있다.

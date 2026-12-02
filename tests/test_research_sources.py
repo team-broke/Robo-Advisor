@@ -2,7 +2,7 @@
 
 import logging
 from datetime import datetime, timedelta, timezone
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, quote
 
 import httpx
 import pytest
@@ -136,6 +136,94 @@ def test_dart_pagination_dates_assets_and_redacted_request_logs(clients, configu
     assert result.request_logs[0].robots_allowed is None
     assert all(log.robots_allowed for log in result.request_logs[1:])
     assert all(request.headers["User-Agent"] == "RoboAdvisorResearch/0.1" for request in requests)
+
+
+@pytest.mark.parametrize(
+    "key", ["api_key", "api-key", "API-KEY", "access_token", "access-token", "ACCESS-TOKEN"]
+)
+@pytest.mark.parametrize("secret", ["x", "a+b"])
+def test_secret_key_variants_are_removed_from_public_urls_and_masked_in_logs(
+    clients, caplog, key, secret
+):
+    caplog.set_level(logging.INFO, logger="httpx")
+    requests = []
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        requests.append(request)
+        return httpx.Response(200)
+
+    client, _ = clients(handler)
+    url = f"{RSS_URL}?page=2&{key}={quote(secret, safe='')}&lang=ko"
+    assert client.public_url(url) == f"{RSS_URL}?page=2&lang=ko"
+    assert "[redacted]" in client.redact(f"{key}={quote(secret, safe='')}")
+    client.get(url)
+    assert len(requests) == 1
+    assert parse_qs(requests[0].url.query.decode())[key] == [secret]
+    assert client.request_logs[-1].path == "/fixture.xml?page=2&lang=ko"
+    assert f"{key}={quote(secret, safe='')}" not in caplog.text
+    assert "[redacted]" in caplog.text
+    assert "page=2" in caplog.text and "lang=ko" in caplog.text
+
+
+def test_encoded_secret_key_and_registered_secret_are_redacted(clients):
+    client, _ = clients(lambda request: httpx.Response(404))
+    assert client.public_url(f"{RSS_URL}?api%2Dkey=x&topic=markets") == f"{RSS_URL}?topic=markets"
+    assert client.redact("api%2Dkey=x") == "api%2Dkey=[redacted]"
+    client.register_secret("a+b")
+    assert "a+b" not in client.redact("unlabeled a+b")
+    assert "a%2Bb" not in client.redact("unlabeled a%2Bb")
+
+
+@pytest.mark.parametrize("encoded", ["a%2Bb", "a%2bb"])
+def test_registered_secret_masks_percent_escape_case_in_summary_and_http_log(
+    clients, caplog, encoded
+):
+    caplog.set_level(logging.DEBUG, logger="httpx")
+    client, _ = clients(lambda request: httpx.Response(404))
+    client.register_secret("a+b")
+    assert client.redact(f"unlabeled {encoded}") == "unlabeled [redacted]"
+    assert client.safe_summary(f"DART error {encoded}") == "DART error [redacted]"
+    logging.getLogger("httpx").debug("HTTP Request: GET /?note=%s&page=2", encoded)
+    assert encoded not in caplog.text
+    assert "[redacted]" in caplog.text and "page=2" in caplog.text
+
+
+def test_multiple_percent_escapes_preserve_plain_letter_case_and_public_query(clients):
+    client, _ = clients(lambda request: httpx.Response(404))
+    client.register_secret("a+b/c")
+    for encoded in ("a%2Bb%2Fc", "a%2bb%2fc", "a%2Bb%2fc", "a%2bb%2Fc"):
+        assert client.redact(f"value {encoded}") == "value [redacted]"
+    assert client.redact("value A%2bb%2fc") == "value A%2bb%2fc"
+    assert client.public_url(f"{RSS_URL}?page=2&lang=ko") == f"{RSS_URL}?page=2&lang=ko"
+    client.register_secret("x+")
+    assert client.redact("value x+ and x%2b") == "value [redacted] and [redacted]"
+
+
+@pytest.mark.parametrize("key", ["api_key", "api-key", "API-KEY", "access-token", "api%2Dkey"])
+def test_rss_rejects_secret_query_key_variants(key):
+    with pytest.raises(ValidationError) as error:
+        FeedConfig(name="fixture", url=f"{RSS_URL}?{key}=x&page=2")
+    assert f"{key}=x" not in str(error.value)
+    assert FeedConfig(name="fixture", url=f"{RSS_URL}?page=2&lang=ko").url is not None
+
+
+def test_secret_query_is_hidden_in_failed_request_record_and_exception(clients, caplog):
+    caplog.set_level(logging.DEBUG, logger="httpx")
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        raise httpx.ReadTimeout("upstream failure", request=request)
+
+    client, _ = clients(handler)
+    with pytest.raises(SourceError) as error:
+        client.get(f"{RSS_URL}?api-key=x&topic=markets")
+    assert error.value.request_logs[-1].path == "/fixture.xml?topic=markets"
+    assert "api-key" not in repr(error.value)
+    assert "api-key" not in repr(error.value.request_logs)
+    assert "api-key=x" not in caplog.text
 
 
 def test_dart_013_empty_and_optional_corp_code(clients, configured_key):
@@ -454,3 +542,77 @@ def test_closed_client_and_unapproved_host_make_no_request(clients):
     client.close()
     with pytest.raises(SourceError, match="closed"):
         client.get(RSS_URL)
+
+
+@pytest.mark.parametrize(
+    ("location", "allowed"),
+    [("https://opendart.fss.or.kr/error.html", True), ("/elsewhere/robots.txt", False)],
+)
+def test_robots_redirect_to_a_page_means_no_rules(clients, location, allowed):
+    """OpenDART는 robots.txt를 error.html로 보낸다(#209). 다른 robots.txt로 보내면 계속 금지한다."""
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(302, headers={"location": location})
+        return httpx.Response(200)
+
+    client, _ = clients(handler)
+    if allowed:
+        assert client.get(DART_LIST_URL).status_code == 200
+    else:
+        with pytest.raises(RobotsDenied):
+            client.get(DART_LIST_URL)
+
+
+def test_hankyung_rss_feed_is_allowed_but_other_hosts_are_not():
+    assert FeedConfig(name="hk", url="https://www.hankyung.com/feed/finance")
+    with pytest.raises(ValueError):
+        FeedConfig(name="other", url="https://www.example.com/feed")
+
+
+def test_naver_news_keeps_summary_and_original_link_without_leaking_keys(clients, monkeypatch):
+    """NAVER API HUB 뉴스 검색(#209): 요약·원문 링크·게시 시각을 저장하고 키는 기록에서 가린다."""
+    from robo_advisor.research.sources import naver
+    from robo_advisor.research.sources.http import NaverNewsQuery
+
+    monkeypatch.setattr(
+        naver,
+        "get_settings",
+        lambda: Settings(
+            _env_file=None,
+            naver_api_hub_client_id=SecretStr("hub-id-123"),
+            naver_api_hub_client_secret=SecretStr("hub-secret-456"),
+        ),
+    )
+    seen = {}
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        seen.update(request.headers)
+        items = [
+            {
+                "title": "<b>미국 국채금리</b> 상승",
+                "originallink": "https://news.example.com/a/1",
+                "link": "https://n.news.naver.com/a/1",
+                "description": "<b>10년물</b> " + "금리 " * 200,
+                "pubDate": "Thu, 03 Dec 2026 00:50:00 +0900",
+            },
+            {"title": "링크 없음", "description": "", "pubDate": "Thu, 03 Dec 2026 00:50:00 +0900"},
+        ]
+        return httpx.Response(200, json={"items": items})
+
+    client, _ = clients(handler)
+    result = naver.NaverNewsAdapter(client).fetch(
+        NaverNewsQuery(query="미국 국채금리", related_assets=("IEF",))
+    )
+    [document] = result.documents
+    assert document.source is SourceKind.NAVER_NEWS
+    assert document.title == "미국 국채금리 상승"
+    assert str(document.url) == "https://news.example.com/a/1"
+    assert len(document.summary) <= 300 and "<b>" not in document.summary
+    assert document.related_assets == ("IEF",)
+    assert [item.reason for item in result.skipped] == ["missing_link"]
+    assert seen["x-ncp-apigw-api-key-id"] == "hub-id-123"
+    logs = " ".join(str(log) for log in client.request_logs)
+    assert "hub-secret-456" not in logs and "hub-id-123" not in logs

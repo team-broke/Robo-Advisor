@@ -28,6 +28,8 @@ dependencies = [
     "pydantic",
     "pydantic-settings",
     "httpx",
+    "sqlalchemy",
+    "psycopg[binary]",
     "streamlit",
     "plotly",
     "matplotlib",
