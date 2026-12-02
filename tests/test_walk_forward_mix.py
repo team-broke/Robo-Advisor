@@ -83,3 +83,24 @@ def test_paired_bootstrap_preserves_equal_paths_and_score_difference():
     equal, better = paired_intervals(folds, 21, draws=500)
     assert equal == (0.0, 0.0, 0.0)
     assert 0 < better[1] < better[0] < better[2]
+
+
+@pytest.mark.leakage
+def test_monthly_signals_and_mvo_cannot_see_future_returns():
+    rng = np.random.default_rng(196)
+    idx = pd.bdate_range("2007-01-02", periods=410, tz="UTC")
+    returns = pd.DataFrame(rng.normal(0.0005, 0.01, (len(idx), 4)), index=idx)
+    cutoff = idx[320]
+    revised = returns.copy()
+    revised.loc[cutoff:] *= -4
+    past_context, past_weights, _ = run_walk_forward_mix._signals(
+        SimpleNamespace(frames=lambda: (returns,))
+    )
+    revised_context, revised_weights, _ = run_walk_forward_mix._signals(
+        SimpleNamespace(frames=lambda: (revised,))
+    )
+    pd.testing.assert_frame_equal(past_context.loc[:cutoff], revised_context.loc[:cutoff])
+    times = [at for at in past_weights if idx[252] <= at <= cutoff]
+    assert times
+    for at in times:
+        np.testing.assert_array_equal(past_weights[at], revised_weights[at])

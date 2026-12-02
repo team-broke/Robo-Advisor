@@ -54,6 +54,7 @@ def _read(root, name):
     if (
         summary["protocol"] != PROTOCOL
         or summary["fold"] != name
+        or summary["role"] != ("replay" if name == "2025-replay" else "walk_forward")
         or len(daily) != summary["test_transitions"]
         or list(daily.columns) != expected
         or not daily.index.is_unique
@@ -107,7 +108,7 @@ def report(root):
         "|---|---|---:|---:|---:|---:|",
     ]
     for name, (summary, daily) in results.items():
-        scope = "2025 재현" if summary["role"] == "replay" else name
+        scope = "2025 재평가" if summary["role"] == "replay" else name
         lines.extend(_metric_rows(scope, daily))
     lines.extend(_metric_rows("2018–2023 연결", combined))
     lines.extend(
@@ -159,7 +160,7 @@ def report(root):
             "같은 날짜의 전략 수익률을 함께 10,000번 재표집했다. 블록은 연속 거래일이며 구간 경계를 "
             "넘지 않는다. 기본은 21거래일이고 10·42거래일을 민감도 분석에 썼다. 검증에서 선택한 "
             "모델을 고정한 구간으로, 새로운 시장이나 모델 선택의 불확실성은 포함하지 않는다. "
-            "2025년은 기존 결과의 재현이므로 주 판정에서 제외했다.",
+            "2025년은 이미 결과를 본 기간이어서 주 판정에서 제외했다.",
             "",
             "## 연도별 성과",
             "",
@@ -176,6 +177,13 @@ def report(root):
             "모든 구간은 이미 종료된 시장을 이용한 소급 평가다. 각 폴드의 정책·고정 비율 선택에는 "
             "그 폴드의 테스트 성과를 사용하지 않았다. 세 seed는 같은 시장 경로를 공유하며, "
             "주 비교는 실행 전에 세 정책의 월간 MVO 비율을 평균한 단일 포트폴리오로 했다.",
+            "",
+            "선택 스텝 0은 PPO를 갱신하기 전 초기 정책을 뜻한다. 0이 선택된 실행은 "
+            "학습으로 추가된 효과를 직접 보여주지 않는다.",
+            "",
+            "2025년 비교에는 이번 실험의 주문일 정의를 썼다. 기존 W2 기준선은 다음 평가일이 속한 달의 "
+            "첫 수익 구간에 맞춰 주문했고, 이번 실험은 해당 월의 첫 공동 결정일에 주문한다. "
+            "두 규칙은 같은 2025년 평가 날짜에서 주문 타이밍이 다르다.",
         ]
     )
     return "\n".join(lines) + "\n"
