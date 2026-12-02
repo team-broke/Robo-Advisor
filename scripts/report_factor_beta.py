@@ -19,11 +19,11 @@ LABELS = {"base": "기존 PPO", "observe": "팩터 베타 관측 PPO", "reward":
 
 def _fixed_controls(input_dir):
     config = load_training_config(
-        input_dir / "training_config.json",
+        input_dir / "training_config-sharpe-s42.json",
         dataset_dir=input_dir / "native",
         research_preflight=True,
     )
-    _, checked = authorize_research(config, input_dir / "preflight.json")
+    _, checked = authorize_research(config, input_dir / "preflight-sharpe-s42.json")
     environment, _ = evaluation_environment(checked)
     execution = checked.dataset.execution
     _, factor_scores = factor_beta_panel(execution.frames()[0])
