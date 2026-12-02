@@ -9,14 +9,14 @@
 
 ## 상태
 
-구현 완료, 실데이터 실험 대기 단계.
+기존 W2 실데이터 연구 결과와 제출 증빙을 정리했다. 2018년 확장 W1·W2 결과는
+[별도 리뷰 중인 보고서](https://github.com/team-broke/Robo-Advisor/pull/191)에 있다.
 
 데이터 수집·스냅샷, 누수 방지 전처리, Gymnasium 환경, PPO 학습기, Walk-Forward 재학습,
 MVO·동일가중·합성 벤치마크 비교, SHAP, ANOVA, LangGraph 리서치, FastAPI 5개 엔드포인트,
-Streamlit 6개 화면, Docker Compose가 `develop`에 병합되어 있다. 모든 검증은 합성 데이터
-또는 감사 단계까지이며, 원천 데이터 품질 문제로 실데이터 학습은 승인 전(`training_approved=false`)이다.
-따라서 아래 성능·ANOVA 결과 섹션은 아직 비어 있다. 판정 규칙은 결과를 보기 전에
-[평가 프로토콜](docs/evaluation-protocol.md)로 고정했다.
+Streamlit 6개 화면, Docker Compose가 `develop`에 병합되어 있다. W2의 실제 학습은 등록된
+연구용 입력으로 수행했으며, 원천 데이터의 정식 학습 승인 표시는 `training_approved=false`다.
+공식 W1·W2 판정은 [평가 프로토콜](docs/evaluation-protocol.md)을 따른다.
 
 ## 시스템 아키텍처
 
@@ -105,22 +105,34 @@ seed 42 하나로 학습하고, 학습 구간 마지막 1년인 **검증 구간*
 테스트 구간 결과로 λ를 고르지 않는다. 본실험은 `return`·`sharpe`·선택된 λ의 `mdd_penalty`
 3종 × seed 42~46 × 2개 윈도우(30회)이며, 세 보상의 학습 스텝은 같게 둔다.
 
-비교 결과와 최종 선택한 보상은 실데이터 본실험 후 이 절에 추가한다.
+기존 W2 연구에서는 세 보상 중 `mdd_penalty`의 Test 평균 Sharpe가 가장 높았다.
+별도 λ 탐색에서는 공식 후보 0.5·1.0·2.0 중 λ=1.0의 Validation Sharpe가 가장 높았다.
+2018년 확장 연구의 보상 선택은 Validation 기준으로 `sharpe`였다.
+[보상·λ·관측 기간 비교](docs/report/final-requirements-evidence.md)
 
 ## 성능 지표 요약
 
-실데이터 본실험 후 작성. PPO·MVO·동일가중·50:50 합성 벤치마크를 같은 평가일·비용 기준의
-12개 지표로 비교한다. 판정 기준(샤프 +0.2, 누적 수익률 +10%p)은
-[평가 프로토콜](docs/evaluation-protocol.md) 5절에 고정되어 있다.
+기존 W2 `return` 연구에서 PPO의 seed 3개 평균 Sharpe는 1.503, 월간 동일가중은 1.520,
+KOSPI·S&P 500(KRW) 50:50은 2.312였다. 세 seed의 평가 전이 232개를 벤치마크와 대조해
+PPO 평균 연율 Alpha −4.05%, Beta 0.5185, Information Ratio −2.2010을 산출했다.
+동일가중 대비 Sharpe +0.2와 시장 대비 Sharpe +0.2·누적수익률 +10%p에 미달했다.
+[12개 성과지표와 2018년 확장 연구 비교](docs/report/final-requirements-evidence.md)
+
+기존 W2 SHAP의 [Summary](docs/report/figures/fig6-shap-top-features.png)는 13개 정책 출력의
+평균 절대 기여를 보여준다. [SPY Force Plot](docs/report/figures/w2-spy-shap-force.png)은
+첫 Test 결정에서 정책 logit의 기준값과 기여를 보여준다.
 
 ## ANOVA 검증 결과 요약
 
-실데이터 본실험 후 작성. 검정 3종(보상별 One-way, 전략별 One-way, 전략×시장 국면 Two-way)의
-표본 설계는 [평가 프로토콜](docs/evaluation-protocol.md) 7절에 있다.
+W2 연구에서 보상별 One-way는 p=0.554, 전략별 One-way는 p=0.892였다.
+전략×시장 국면은 하락 블록이 1개여서 공식 Two-way ANOVA를 수행하지 않았다.
+[기존 결과](docs/report/w2-results.md#7-anova)와 별도로 2018년 확장 연구의
+[상승·횡보 탐색 결과](docs/report/final-requirements-evidence.md#4-anova-검정-3)를 기록했다.
 
 ## 에러 분석 및 개선 방향
 
-실험 결과에 대한 에러 분석은 본실험 후 추가한다. 지금까지 확인된 문제는 데이터 단계에 있다.
+실험 성과의 한계는 [제출 증빙](docs/report/final-requirements-evidence.md)에 정리했다.
+원천 데이터 감사에서 확인한 주요 문제는 다음과 같다.
 
 | 문제 | 영향 | 현재 처리 |
 |---|---|---|

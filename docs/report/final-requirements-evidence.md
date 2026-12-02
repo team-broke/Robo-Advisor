@@ -1,0 +1,107 @@
+# 필수 평가·해석 항목의 제출 증빙
+
+검증 기준은 `origin/develop@ff2475e`다. #168·#171·#174·#181·#186·#188·#189는 병합본이다. 검토 시점에 #131·#190·#191은 열린 PR이었다. 확장 결과 수치는 #191의 보고서와 집계에 연결한다. 요구사항 전체 추적표는 #131의 담당 범위로 두고, 이 문서는 수치와 재현 절차의 근거를 제공한다. [과제 원문](https://nimble-ceder-40b.notion.site/38_-RAG-1bd17efd202c831fb96381f11fb17539) · [평가 프로토콜](../evaluation-protocol.md) · [요구사항 검증 #131](https://github.com/team-broke/Robo-Advisor/pull/131)
+
+## 1. 기존 W2의 12개 성과지표
+
+#168의 return 보상 seed 42·123·2024 원장을 검증했다. ZIP SHA-256은 `ed7c1521f356f924b31818817107d9ac23b3bc206de24c3db18cb112ed9c09a1`다. CRC와 SHA256SUMS의 9개 파일, 비교 manifest의 원장 SHA-256과 등록된 native·preflight 해시를 대조했다. 체크포인트 ID는 비교 manifest에 기록된 SHA-256을 사용했다. ZIP에 가중치와 원래 학습 manifest는 포함되지 않았다. 50,000스텝 선택은 #168의 기존 기록에 따른다. [#168 집계](w2-sweep-summary.json) · [검증 및 집계 JSON](w2-original-relative-metrics.json)
+
+#171의 가격지수 50:50 벤치마크를 등록된 W2 체결 테이프와 기존 지수 스냅샷으로 다시 계산했다. PPO·MVO·월간 동일가중 원장의 시작과 종료 시각은 모두 **232개 전이**에서 벤치마크와 정확히 일치했다. 평가는 2025-01-02~12-30 KST 15:30, KRW, 연 252일, 무위험수익률 0이다. 비교 전략의 비용은 이미 일별 수익률에 들어 있으며 벤치마크는 무비용이다. 절대 지표는 #168·#171의 보고 값과 대조했다. [벤치마크 방법과 가정](w2-benchmark-comparison.md) · [공통 계산기](../../src/robo_advisor/backtest/metrics.py)
+
+| 지표 | PPO return 3 seed 지표 평균 | PPO seed 42 | MVO | 월간 동일가중 | 시장 50:50 |
+|---|---:|---:|---:|---:|---:|
+| 누적수익률 | 15.96% | 14.78% | 30.49% | 17.23% | 42.54% |
+| CAGR | 17.45% | 16.15% | 33.52% | 18.85% | 46.96% |
+| 연환산 변동성 | 11.10% | 10.92% | 12.50% | 11.83% | 17.31% |
+| 일간 VaR 95% | 1.01% | 0.96% | 1.20% | 1.11% | 1.62% |
+| 일간 CVaR 95% | 1.62% | 1.61% | 1.88% | 1.73% | 2.40% |
+| MDD | 7.90% | 7.62% | 4.79% | 8.35% | 15.11% |
+| Sharpe | 1.5031 | 1.4249 | 2.3766 | 1.5197 | 2.3118 |
+| Sortino | 2.3038 | 2.1868 | 3.6375 | 2.3059 | 3.5117 |
+| Calmar | 2.2079 | 2.1204 | 6.9982 | 2.2583 | 3.1072 |
+| 연환산 Alpha | −4.05% | −4.54% | +13.89% | −4.00% | 0.00% |
+| Beta | 0.5185 | 0.5025 | 0.3952 | 0.5491 | 1.0000 |
+| Information Ratio | -2.2010 | -2.2523 | -0.6968 | -2.0979 | 정의 불가 |
+
+| PPO seed | 연환산 Alpha | Beta | Information Ratio |
+|---:|---:|---:|---:|
+| 42 | −4.54% | 0.5025 | -2.2523 |
+| 123 | −3.81% | 0.5198 | -2.1788 |
+| 2024 | −3.80% | 0.5332 | -2.1718 |
+| 평균 | −4.05% | 0.5185 | -2.2010 |
+
+각 seed의 지표를 계산한 뒤 산술평균했다. 벤치마크를 자기 자신과 비교한 IR은 초과수익 표준편차가 0이므로 정의되지 않는다.
+
+### 성능 기준 판정
+
+기존 W2 기본 PPO의 동일가중 대비 Sharpe는 **−0.0166**으로 과제의 +0.2에 미달했고, 시장 대비 누적수익률은 **−26.58%p**로 +10%p에 미달했다. 팀 기준의 시장 대비 Sharpe도 **−0.8087**로 +0.2에 미달했다. 별도 #174의 Validation 선택 **PPO + 실행 규칙**은 같은 W2에서 월간 동일가중 대비 Sharpe **+0.213**을 기록했다. 같은 거래 문턱 등을 균등 전략에도 적용한 비교에서는 PPO의 추가 차이가 약 +0.07~+0.10이었다. #181 경량화는 Validation에서 [32,32]가 1.3323으로 가장 높았고, 보고된 Test에서는 네 구조 모두 동일가중보다 낮았다. [실행 규칙 #174](w2-execution-rules.md) · [경량화 #181](w2-arch-sweep.md)
+
+## 2. 보상함수·관측 기간·λ
+
+기존 W2는 return·sharpe·mdd_penalty 중 seed 평균 Validation Sharpe가 각각 1.292·1.286·1.265로 return을 선택했다. #186에서 N=20·40·60의 평균 Validation Sharpe는 1.292·1.245·1.223이었다. N=20이 가장 높았고 관측 차원은 289로 40일(529), 60일(769)보다 작았다. λ 공식 후보 0.5·1.0·2.0을 seed 42로 대조하면 Validation Sharpe는 1.2314·1.2422·1.2207이므로 λ=1.0이 가장 높다. 추가 후보 5.0은 세 seed 평균 1.293으로 탐색 최고였지만 공식 후보 밖이다. λ에 따른 Validation MDD는 4.90~5.08%였다. 선택은 Validation 기준을 따랐다. [#186 결과와 트레이드오프 그림](w2-lookback-lambda.md) · [실행별 집계](lb-lam/results.json)
+
+## 3. 2018년 확장 W1·W2
+
+#188은 기존 W2와 겹치는 결정 1,216개와 환율 1,330개 등 테이프를 대조했다. FRED DEXKOUS 이력과 당시 가용 시각 가정을 사용했고, KTB10Y의 2020-03-10 Open < Low를 포함한 32일은 같은 분배 구간의 가격 비율과 5원 호가 단위로 네이버 값을 복원했다. 이는 별도 연구 입력의 복원 근거다. 원시 Yahoo 오류는 부모 자료에 남아 있고, 해당 시점의 KRX 원시 OHLC 재확인은 미완료다. #189에서 두 창 18개 명세를 연구 허용 목록에 등록했다. `training_approved=false`가 유지된다. [빌더 #188](https://github.com/team-broke/Robo-Advisor/pull/188) · [등록 #189](https://github.com/team-broke/Robo-Advisor/pull/189)
+
+| 연구 입력 | PPO Train | Validation | Test | Train 행 |
+|---|---|---|---|---:|
+| 기존 W2 | 2021~2023 | 2024 | 2025 | 714 |
+| 확장 W1 | 2018-02-01~2022-12 | 2023 | 2024 | 1,172 |
+| 확장 W2 | 2018-02-01~2023-12 | 2024 | 2025 | 1,409 |
+
+공식 rolling 설계는 시작·종료일을 함께 앞당기며 같은 창 길이를 유지한다. 확장 연구는 시작일을 2018-02-01에 고정하고 종료일을 1년 전진시키는 expanding 설계다. 두 창의 seed는 42·123·2024 세 개로, 공식 42~46 다섯 개와 다르다. 이 차이와 연구용 next-open·가격 기준 때문에 공식 W1·W2 합산 판정은 보류한다.
+
+#191의 **열린 PR**에서 확장 18개 실행과 연구용 시장 비교를 확인했다. 같은 W2 Test의 보상별 Sharpe 변화는 return 1.503→1.554, sharpe 1.517→1.542, mdd_penalty 1.549→1.513이었다. 평균 차이 +0.013은 seed 간 변동보다 작았다. 두 창 Validation으로 선택한 보상은 sharpe(평균 1.120)다. [확장 실험 #191](https://github.com/team-broke/Robo-Advisor/pull/191)
+
+| 창 | 선택 PPO 누적 / Sharpe | MVO 누적 / Sharpe | 동일가중 누적 / Sharpe | 시장 누적 / Sharpe |
+|---|---|---|---|---|
+| 확장 W1 | 12.57% / 1.315 | 22.93% / 2.015 | 13.70% / 1.322 | 12.48% / 0.953 |
+| 확장 W2 | 16.81% / 1.542 | 30.49% / 2.377 | 17.23% / 1.520 | 42.54% / 2.312 |
+
+확장 W1은 시장 대비 Sharpe 약 +0.36, 누적수익률 +0.09%p로 시장 Sharpe 목표만 넘었다. 확장 W2의 동일가중 대비 Sharpe 약 +0.023은 과제 기준 +0.2에 미달했다.
+
+### 확장 실행 12개 지표를 채우는 자료
+
+#191 공개 집계의 실행별 Test 값은 누적수익률·Sharpe·MDD·변동성이다. 정렬된 일별 원장이 없어 확장 모델의 Alpha·Beta·IR과 일별 꼬리 지표는 직접 확인하지 못했다. 기존 ZIP은 2021년 시작 W2의 return 모델에만 적용한다. 데이터를 외부로 보내지 않고 다음 파일을 **학습 PC**에서 사용한다.
+
+- `~/ra-runs/comparisons/w{1,2}-2018-sharpe-seed{42,123,2024}-v1/`의 비교 `manifest.json`과 `daily_returns.csv` 6쌍
+- #189 등록 native `market_execution.json` 및 #191의 `scripts/benchmark_returns.py`로 계산해 둔 비공개 `benchmark-returns.csv`의 `return_end,return` 열. `return_start`가 있으면 함께 검증한다.
+
+```bash
+export PYTHONPATH=src:.
+for window in W1 W2; do
+  python scripts/report_w2_relative_metrics.py \
+    --runs "$HOME/ra-runs/comparisons" --tape "$PINNED_NATIVE/market_execution.json" \
+    --benchmark "$PRIVATE_BENCHMARK" --window "$window" --reward sharpe \
+    --output "$PRIVATE_RESULTS/$window-aggregate.json" || break
+done
+```
+
+$PINNED_NATIVE는 #189의 두 창에서 공통 해시를 쓰는 native 테이프가 들어 있는 디렉터리다. 도구는 등록 tape·preflight·native 해시, 비교 원장 SHA-256, 모든 전이의 시작·종료 시각과 seed 간 기준전략 일치를 확인한다. 집계 JSON만 출력한다. [집계 도구](../../scripts/report_w2_relative_metrics.py)
+
+## 4. ANOVA 검정 3
+
+#191 보고값과 기존 #171 재생의 시장 라벨 수는 일치했다. 완전 21전이 블록의 상승·횡보·하락은 W1 **7·4·0**, W2 **6·4·1**이다. 하락 1블록은 셀당 최소 2블록에 미달하므로 공식 검정 3의 F·p·η²와 사후 검정은 미산출이다. #191의 검정 1·2는 p=0.909·0.533이다.
+
+별도 탐색은 상승 13개와 횡보 8개만 사용했다. 국면 효과는 F=8.36, p=0.005, η²=0.123이었다. 전략(p=0.363)과 전략×국면(p=0.879)은 유의하지 않았다. 국면 Tukey 차이는 2.26(p=0.005)이었고 등분산 가정이 위배됐다(Levene p=0.028). 공식 검정 3의 대체 결과로 사용하지 않는다. [확장 결과 및 ANOVA #191](https://github.com/team-broke/Robo-Advisor/pull/191)
+
+## 5. SHAP
+
+기존 [Summary 그림](figures/fig6-shap-top-features.png)은 233개 시점·13개 출력의 평균 절대 SHAP 크기다. 아래 그림은 ZIP에서 비교 manifest와 같은 체크포인트인 **기존 W2 seed 42**의 SPY 단일 출력에 대해 첫 Test 결정(2025-01-02 15:30 KST)을 설명한다.
+
+![SPY Force Plot. 기준 logit 0.076490에 순기여 −0.045661을 더하면 출력 0.030829.](figures/w2-spy-shap-force.png)
+
+SPY 기여도 233×289와 예측 233×13의 결정 시각 및 파일 해시가 일치했다. 기준값과 모든 기여도의 합은 예측 logit과 최대 절대오차 **5.98×10⁻⁸ 이내**로 일치했다. 그림은 상위 양·음 기여와 나머지 합을 부호별로 표현한다. 원래 피처 값은 ZIP에 없으므로 라벨에 표시하지 않았다. logit은 softmax 전 정책의 평균 출력이다. 13개 logit을 함께 변환한 목표 비중과 이후 체결된 보유 비중을 구분한다. [기존 해석](w2-results.md#6-shap)
+
+#190은 확장 모델의 SHAP 배경 재생에서만 가드 중단을 끄는 변경이다. Test 설명 절차는 평가 정책을 유지한다. 확장 모델의 시점별 SHAP 파생 파일은 확보하지 못했다. 확장 Force Plot에는 그 모델의 `explanations/manifest.json`, `contributions__SPY.csv`, `predictions.csv`가 필요하다. [SHAP 배경 수정 #190](https://github.com/team-broke/Robo-Advisor/pull/190)
+
+## 6. 데이터 기여 및 남은 증빙
+
+#140의 국내 ETF 복구는 24일·48개 관측으로 ALFRED **1,060→1,424행**, SMBS **955→1,319행**을 확보했다. 피처 72개와 Train-only 정규화, 분할·단절 경계의 보상 차단을 유지했다. #153·#155에서 관측·체결·보상 시점을 분리하고 기존 W2의 12자산 native 계보·파일을 고정했다. #188·#189의 확장 복원은 그 뒤의 별도 연구 입력이다. [데이터 복구 및 기존 W2 감사](w2-benchmark-comparison.md) · [원천 감사](../real-data-inventory.md)
+
+남은 증빙은 공식 rolling 판정, 확장 12개 지표의 원장 기반 검산, 확장 SHAP 및 공식 ANOVA 검정 3이다. 위 집계와 그래프의 범위는 비상업 학술 연구용 파생 출력이다.
+
+## 7. 검증
+
+Linux Python 3.10에서 관련 회귀 170개와 누수 테스트 129개를 통과했다. 신규 집계 테스트 3개는 관련 회귀에 포함되며, 포맷 적용 후 별도로 재실행했다. Black, flake8, `git diff --check`를 통과했다. 경고는 기존 SHAP 및 Starlette 의존성의 사용 중단 안내였다.
