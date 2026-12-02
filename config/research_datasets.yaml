@@ -177,3 +177,67 @@ research_datasets:
       - Historical price and FX release times are assumed. H.10 maximum observation age is 14 calendar days.
       - Price-only returns omit cash distributions. Historical vintages and the reference calendar remain unverified.
       - PPO updates end before Validation begins in 2024. The execution cutoff includes Validation for checkpoint selection only.
+  - dataset_id: w2-11asset-mix-2018-2019-v1
+    source_use_policy: academic_derived_serving_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/pull/202
+    allowed_train_start: "2008-01-01T00:00:00+09:00"
+    allowed_train_end: "2017-12-28T15:30:00+09:00"
+    file_sha256:
+      macd.parquet: 68a0b5cece516dd2258d5de39c7b8ff6a2e8f504537fa65e1fe647358d2dbd36
+      market_execution.json: d25a04c5d137d2ba7d564df4f835f5e073beeb879106fc2597e2c2c6cfecac8f
+      returns.parquet: 6c89726596d8be002d16e1b8604f7b67ba2f8b70ba1b17660405c41fb303ef9e
+      rsi.parquet: c14aec47330d248cdd662f4ca5f0d6cdc0ab3afa469425cf9a4f61134b45fffe
+    preflight_spec_sha256:
+      - d1478892860e9ff32a9582642223e585ad101a25b0febe62d5116c660544ca10
+    limitations:
+      - Noncommercial academic research. Only aggregate derived metrics are published.
+      - Historical split-adjusted price-only source data and release times remain unverified.
+      - The pinned monthly protocol limits each learner to its chronological Train partition.
+  - dataset_id: w2-11asset-mix-2020-2021-v1
+    source_use_policy: academic_derived_serving_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/pull/202
+    allowed_train_start: "2008-01-01T00:00:00+09:00"
+    allowed_train_end: "2019-12-30T15:30:00+09:00"
+    file_sha256:
+      macd.parquet: 5fd032e71c42858577c879c82b216308c8fbecc004604ec8b6941765fd70a31b
+      market_execution.json: d25a04c5d137d2ba7d564df4f835f5e073beeb879106fc2597e2c2c6cfecac8f
+      returns.parquet: 5cc91a24a0dd873f97f3a60afe32ffaa60b0d59880197f60e9a845114a2742b0
+      rsi.parquet: a99c2fda83d609a3882532db6f2185c6e117db342ed84915b821c914a09a20b8
+    preflight_spec_sha256:
+      - f6f085f4c43edca552de7a5700e3bbacb5e1da911507976fdf4ecda215170f83
+    limitations:
+      - Noncommercial academic research. Only aggregate derived metrics are published.
+      - Historical split-adjusted price-only source data and release times remain unverified.
+      - The pinned monthly protocol limits each learner to its chronological Train partition.
+  - dataset_id: w2-11asset-mix-2022-2023-v1
+    source_use_policy: academic_derived_serving_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/pull/202
+    allowed_train_start: "2008-01-01T00:00:00+09:00"
+    allowed_train_end: "2021-12-30T15:30:00+09:00"
+    file_sha256:
+      macd.parquet: 4cd7b9bc36ee43275a2862b0dab62bad07fdbf56201373dd8560197ee41fa286
+      market_execution.json: d25a04c5d137d2ba7d564df4f835f5e073beeb879106fc2597e2c2c6cfecac8f
+      returns.parquet: a3d955f1753dea53f3243194bb3b4c7d750ed1235f19f663563b3e8a1ace6864
+      rsi.parquet: f8b904f2982d7b39d930f0c12eb90eebb15837f3e2ed0065bcab54010c36e5b7
+    preflight_spec_sha256:
+      - 269e6b43d2b570f309e64256ca329838df7553c48cee56dd0e4c42869fe5a520
+    limitations:
+      - Noncommercial academic research. Only aggregate derived metrics are published.
+      - Historical split-adjusted price-only source data and release times remain unverified.
+      - The pinned monthly protocol limits each learner to its chronological Train partition.
+  - dataset_id: w2-11asset-mix-2025-replay-v1
+    source_use_policy: academic_derived_serving_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/pull/202
+    allowed_train_start: "2008-01-01T00:00:00+09:00"
+    allowed_train_end: "2024-12-30T15:30:00+09:00"
+    file_sha256:
+      macd.parquet: 806c359f078f11b12d3c858e93fafeb0143b04509447d30cfb99ee02d0d6ca6f
+      market_execution.json: d25a04c5d137d2ba7d564df4f835f5e073beeb879106fc2597e2c2c6cfecac8f
+      returns.parquet: 57f24be852795f6f789e1b505645f18ce0deebe76080f5d002abca9c702e13eb
+      rsi.parquet: 32d1e23c5b4df505c88da3a444538a40a70b3fdbca4da83ea2f3d3d86723f45b
+    preflight_spec_sha256:
+      - 66a5849bbfb2034dda92ecdcc122e026eb8ceabca544d939964007ebcf511d71
+    limitations:
+      - Noncommercial academic research. Only aggregate derived metrics are published.
+      - Historical split-adjusted price-only source data and release times remain unverified.
+      - The pinned monthly protocol limits each learner to its chronological Train partition.

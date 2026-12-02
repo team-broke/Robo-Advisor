@@ -60,7 +60,10 @@ def prepare(source, output, approval_ref):
             assumptions=source_policy["assumptions"],
             limitations=[
                 "Retrospective walk-forward experiment with distinct chronological test slices.",
-                "Only aggregate derived research metrics can be published; provider rights unverified.",
+                (
+                    "Only aggregate derived research metrics can be published; "
+                    "provider rights unverified."
+                ),
                 *source_policy["limitations"][1:],
             ],
         )
