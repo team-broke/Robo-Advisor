@@ -42,3 +42,28 @@ def test_variant_config_refuses_other_changes():
     base = {"seed": 1, "env": {"reward_variant": "return", "lookback": 20}}
     assert variant_config(base, "sharpe", 2)["env"]["lookback"] == 20
     assert base["env"]["reward_variant"] == "return"
+
+
+def test_budget_overrides_change_only_listed_keys(tmp_path, recipe):  # noqa: F811
+    root, spec = convert(tmp_path, recipe)
+    base = check_inputs(spec, root).config
+    overrides = {
+        "total_timesteps": 1_000_000,
+        "validation.eval_freq": 25_000,
+        "checkpoint.save_freq": 250_000,
+    }
+    (row,) = make_variants(root / "preflight.json", ["return"], [base.seed], overrides, "1m")
+    # 기준 조합이어도 예산을 바꾸면 새 파일을 만든다.
+    assert row["preflight"] == f"preflight-return-s{base.seed}-1m.json"
+    assert row["technical_status"] == "passed"
+    effective = check_inputs(json.loads((root / row["preflight"]).read_text()), root).config
+    assert effective.total_timesteps == 1_000_000
+    assert effective.validation.eval_freq == 25_000
+    assert effective.checkpoint.save_freq == 250_000
+    assert effective.env == base.env and effective.ppo == base.ppo and effective.seed == base.seed
+
+
+def test_only_budget_keys_can_be_overridden():
+    base = {"seed": 1, "env": {"reward_variant": "return", "lookback": 20}}
+    with pytest.raises(ValueError, match="may be overridden"):
+        variant_config(base, "return", 1, {"env.lookback": 30})

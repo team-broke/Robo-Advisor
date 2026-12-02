@@ -26,6 +26,8 @@ research_datasets:
       - 324bf5b07f9875c5a62a73a81545553f57cc7094a4a7fe2cb6ff28905af71a64  # mdd_penalty, seed 42
       - 6ecee2a332418d40f07112d5735a4454678a46684cda4d92d9e944b6d5e2d27b  # mdd_penalty, seed 123
       - bab2c9a7221a4a701489b24119fdcc03990c6cd6992f01f3ed366c75de691042  # mdd_penalty, seed 2024
+      # 학습 예산 시험(#169): return, seed 42, 100만 스텝, 검증 2.5만·체크포인트 25만 스텝마다. 보고서 미반영.
+      - e1f165c82cebd1c33af1609204cd83e11c03605668d1e6eae4a6b98bdf79c85a  # return, seed 42, 1m
     limitations:
       - Noncommercial academic research service only. ETF source-use permissions remain unverified.
       - No redistribution of source prices, execution tape, training inputs or model weights. Only derived outputs (target weights, aggregate metrics, return curves, SHAP attributions, risk tag summaries) may be served publicly. Explicit supplier restrictions still apply.
