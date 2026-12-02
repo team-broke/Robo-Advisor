@@ -121,6 +121,10 @@ research_datasets:
       - edd9a24822435bcaf8c58625fb64f0a97549e6fa71d132abacff368465f9698e  # sharpe, seed 42, mvo
       - 3827bdc75d283339d353f9b4e3cf0fb2ae19b560e20afed1825d6910f18d5f00  # sharpe, seed 123, mvo
       - 8f0578799ea71495af2fed1f5148cd86101821b8862de0235759bf363bb26d23  # sharpe, seed 2024, mvo
+      # MVO 출발점 기울기 행동(#199): sharpe, action_mode mvo_tilt, max_tilt 0.05, trade_band 0.02
+      - d5acef4ea380f4bc6286d0e8a6cdcc6510a07b3e8795dd60f771fcff8ffffe88  # sharpe, seed 42, mvotilt
+      - f67108c02c94654d3bb5afe54327d1886400d070009de346b2171f987e9aff34  # sharpe, seed 123, mvotilt
+      - 81b2a4f2014e1756578c8e710113e5e819ccdcf671c938a1762fb050fdd65a7a  # sharpe, seed 2024, mvotilt
     limitations:
       - Noncommercial academic research service only. ETF source-use permissions remain unverified.
       - No redistribution of source prices, execution tape, training inputs or model weights. Only derived outputs (target weights, aggregate metrics, return curves, SHAP attributions, risk tag summaries) may be served publicly. Explicit supplier restrictions still apply.

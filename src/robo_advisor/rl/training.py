@@ -90,7 +90,8 @@ class EnvironmentConfig(StrictConfig):
     reward_variant: RewardVariant = RewardVariant.RETURN
     penalty_lambda: float = Field(default=1.0, ge=0)
     # softmax: 행동 logits의 softmax(기존). tilt: 동일가중(현금 0)에서 자산별 기울기만 정한다(#175).
-    action_mode: Literal["softmax", "tilt"] = "softmax"
+    # mvo_tilt: 그달 MVO 비중에서 자산별 기울기만 정한다(#199).
+    action_mode: Literal["softmax", "tilt", "mvo_tilt"] = "softmax"
     # tilt 모드의 기울기 크기. 자산별 편차는 ±2 × max_tilt 안에 있다.
     max_tilt: float = Field(default=0.03, gt=0, le=0.5)
     # 목표와 현재 비중의 최대 차이가 이 값 이하이면 주문하지 않는다. 0이면 매번 주문한다(기존).

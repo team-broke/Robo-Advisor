@@ -9,8 +9,8 @@
 
 ## 상태
 
-기존 W2 실데이터 연구 결과와 제출 증빙을 정리했다. 2018년 확장 W1·W2 결과는
-[별도 리뷰 중인 보고서](https://github.com/team-broke/Robo-Advisor/pull/191)에 있다.
+기존 W2 실데이터 연구 및 2018년 확장 W1·W2 연구의 제출 증빙을 정리했다.
+[확장 W1·W2 결과](docs/report/2018-extension.md)
 
 데이터 수집·스냅샷, 누수 방지 전처리, Gymnasium 환경, PPO 학습기, Walk-Forward 재학습,
 MVO·동일가중·합성 벤치마크 비교, SHAP, ANOVA, LangGraph 리서치, FastAPI 5개 엔드포인트,
@@ -117,6 +117,10 @@ KOSPI·S&P 500(KRW) 50:50은 2.312였다. 세 seed의 평가 전이 232개를 �
 PPO 평균 연율 Alpha −4.05%, Beta 0.5185, Information Ratio −2.2010을 산출했다.
 동일가중 대비 Sharpe +0.2와 시장 대비 Sharpe +0.2·누적수익률 +10%p에 미달했다.
 [12개 성과지표와 2018년 확장 연구 비교](docs/report/final-requirements-evidence.md)
+
+2018년 확장 `sharpe` 연구의 PPO 평균 Alpha는 W1 +5.60%, W2 −3.79%였다.
+두 창의 12개 지표는 전달받은 집계 JSON을 #191 공개 수치와 대조했으며, 일별 원장 기반 독립 재현은 남아 있다.
+[윈도우별 12개 지표와 성과·위험 비교 그래프](docs/report/2018-extension.md#3-시장-벤치마크-비교)
 
 기존 W2 SHAP의 [Summary](docs/report/figures/fig6-shap-top-features.png)는 13개 정책 출력의
 평균 절대 기여를 보여준다. [SPY Force Plot](docs/report/figures/w2-spy-shap-force.png)은
