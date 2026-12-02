@@ -1,0 +1,48 @@
+{
+  "validation": {
+    "equal_weight_monthly": {
+      "sharpe": 1.321531043682677,
+      "cumulative_return": 0.1369853068734257,
+      "volatility": 0.10865465733783394,
+      "turnover": 1.233754742541277,
+      "cost": 0.000815039909116699
+    },
+    "equal_weight_band5": {
+      "sharpe": 1.3240487676632005,
+      "cumulative_return": 0.13953141787518808,
+      "volatility": 0.11040567824394763,
+      "turnover": 0.9993504222255537,
+      "cost": 0.0006495777744466098
+    },
+    "uniform13_with_cash_band5": {
+      "sharpe": 1.3184639187657579,
+      "cumulative_return": 0.1287751033300204,
+      "volatility": 0.10252030508443687,
+      "turnover": 0.923076923076923,
+      "cost": 0.0006000000000000002
+    }
+  },
+  "test": {
+    "equal_weight_monthly": {
+      "sharpe": 1.5196990618407573,
+      "cumulative_return": 0.17234107164401924,
+      "volatility": 0.118257938902858,
+      "turnover": 1.2370148098066986,
+      "cost": 0.0008133578946082985
+    },
+    "equal_weight_band5": {
+      "sharpe": 1.6335007315899779,
+      "cumulative_return": 0.18613819851467417,
+      "volatility": 0.11777057537745342,
+      "turnover": 1.1122448439292274,
+      "cost": 0.0007358688183511939
+    },
+    "uniform13_with_cash_band5": {
+      "sharpe": 1.6616137027583435,
+      "cumulative_return": 0.1778174651065132,
+      "volatility": 0.11068920646167499,
+      "turnover": 0.923076923076923,
+      "cost": 0.0006000000000000002
+    }
+  }
+}

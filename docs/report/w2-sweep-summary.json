@@ -275,7 +275,13 @@
         "grouping": "groups_or_cells"
       }
     ],
-    "tukey_rows": 0
+    "tukey_rows": 0,
+    "power": {
+      "cohens_f": 0.4666576139525977,
+      "observed_power": 0.15210932451247605,
+      "n_total_for_80pct": 47.37079575970822,
+      "n_per_group_for_80pct": 15.790265253236074
+    }
   },
   "test2_strategy": {
     "blocks": 11,
@@ -370,6 +376,12 @@
         "statistic": 0.05250364608653513,
         "p": 0.974089760472383
       }
+    },
+    "power": {
+      "cohens_f": 0.0875075479583871,
+      "observed_power": 0.06762268635299229,
+      "n_total_for_80pct": 1261.1918201884898,
+      "n_per_group_for_80pct": 420.39727339616326
     }
   },
   "selected_vs_baselines": {
