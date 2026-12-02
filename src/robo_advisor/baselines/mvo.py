@@ -172,3 +172,21 @@ def markowitz_panel(
             continue
         out[i] = rolling_markowitz(clean, as_of=at, lookback=lookback).weights.to_numpy()
     return out
+
+
+def monthly_markowitz_panel(
+    returns: pd.DataFrame, rows: pd.DatetimeIndex, *, lookback: int = 252
+) -> np.ndarray:
+    """각 시각이 속한 달(서울 기준)의 첫 시각에 계산한 MVO 비중을 그달 동안 유지한 행렬.
+
+    비교 백테스트의 MVO(매월 첫 결정일 리밸런싱)와 같은 비중을 ``mvo_tilt`` 행동의 출발점으로 쓴다(#199).
+    달의 첫 시각은 ``returns`` 전체 인덱스에서 찾으므로 잘린 구간에서도 같은 값이 나온다.
+    """
+    local = returns.index.tz_convert("Asia/Seoul")
+    month = pd.Series(local.year * 12 + local.month, index=returns.index)
+    first = month.groupby(month.values).apply(lambda part: part.index[0])
+    keys = rows.tz_convert("Asia/Seoul")
+    starts = pd.DatetimeIndex([first[y * 12 + m] for y, m in zip(keys.year, keys.month)])
+    unique = starts.unique()
+    weights = dict(zip(unique, markowitz_panel(returns, unique, lookback=lookback)))
+    return np.asarray([weights[at] for at in starts])

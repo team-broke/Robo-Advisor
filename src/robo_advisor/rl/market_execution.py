@@ -405,6 +405,12 @@ class NextOpenPortfolioEnv(PortfolioEnv):
             from robo_advisor.baselines.mvo import markowitz_panel
 
             mvo = markowitz_panel(returns, returns.index[selected])
+        base = None
+        if kwargs.get("action_mode") == "mvo_tilt":
+            # 비교 백테스트의 월간 MVO와 같도록 테이프 처음부터의 수익률로 계산한다(#199).
+            from robo_advisor.baselines.mvo import monthly_markowitz_panel
+
+            base = monthly_markowitz_panel(returns, returns.index[selected])
         super().__init__(
             returns.iloc[selected],
             rsi.iloc[selected],
@@ -413,6 +419,7 @@ class NextOpenPortfolioEnv(PortfolioEnv):
             n_assets=len(tape.assets),
             mvo_observation=mvo_observation,
             mvo_weights=mvo,
+            mvo_base=base,
             **kwargs,
         )
 
