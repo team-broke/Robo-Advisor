@@ -1,0 +1,16 @@
+{
+  "reversal_5d_monthly": {
+    "sharpe": 1.3188485841973137,
+    "cumulative_return": 0.15033665072828217,
+    "volatility": 0.12088593153580685,
+    "turnover": 4.553057344242197,
+    "cost": 0.003070797763467822
+  },
+  "equal_weight_monthly": {
+    "sharpe": 1.5196990618407573,
+    "cumulative_return": 0.17234107164401924,
+    "volatility": 0.118257938902858,
+    "turnover": 1.2370148098066986,
+    "cost": 0.0008133578946082985
+  }
+}
