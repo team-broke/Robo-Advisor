@@ -268,5 +268,86 @@
       "tilt_excess_annual": 0.001579646391261576,
       "tilt_excess_ir": 0.16390835958120747
     }
+  },
+  "vol_20d_low": {
+    "train": {
+      "months": 35,
+      "mean_ic": -0.15404595404595406,
+      "ic_t": -2.0348404268920928,
+      "hit_rate": 0.3142857142857143,
+      "tilt_excess_annual": -0.013413166046931352,
+      "tilt_excess_ir": -0.8428260090884943
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": 0.09032634032634035,
+      "ic_t": 1.092576822047418,
+      "hit_rate": 0.75,
+      "tilt_excess_annual": 0.005053707874986287,
+      "tilt_excess_ir": 0.6507237207234767
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": -0.09032634032634035,
+      "ic_t": -1.092576822047418,
+      "hit_rate": 0.25,
+      "tilt_excess_annual": -0.005053707874986287,
+      "tilt_excess_ir": -0.6507237207234767
+    }
+  },
+  "corr_60d_low": {
+    "train": {
+      "months": 32,
+      "mean_ic": -0.09287587412587413,
+      "ic_t": -1.4245064313812108,
+      "hit_rate": 0.40625,
+      "tilt_excess_annual": -0.006172760424553156,
+      "tilt_excess_ir": -0.4147254293770731
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": -0.060023310023310024,
+      "ic_t": -0.5772101454301403,
+      "hit_rate": 0.3333333333333333,
+      "tilt_excess_annual": -0.008719690041037658,
+      "tilt_excess_ir": -0.8113348342718457
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": 0.060023310023310024,
+      "ic_t": 0.5772101454301403,
+      "hit_rate": 0.5,
+      "tilt_excess_annual": 0.008719690041037658,
+      "tilt_excess_ir": 0.8113348342718457
+    }
+  },
+  "beta_60d_low": {
+    "train": {
+      "months": 32,
+      "mean_ic": -0.13199300699300703,
+      "ic_t": -1.6075013345868898,
+      "hit_rate": 0.3125,
+      "tilt_excess_annual": -0.012785928264436038,
+      "tilt_excess_ir": -0.7757851793536151
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": -0.03438228438228438,
+      "ic_t": -0.3755635480650823,
+      "hit_rate": 0.5833333333333334,
+      "tilt_excess_annual": -0.010585844567137886,
+      "tilt_excess_ir": -1.0466088178462039
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": 0.03438228438228438,
+      "ic_t": 0.3755635480650823,
+      "hit_rate": 0.4166666666666667,
+      "tilt_excess_annual": 0.010585844567137886,
+      "tilt_excess_ir": 1.0466088178462039
+    }
   }
 }
