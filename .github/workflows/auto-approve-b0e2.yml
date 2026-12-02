@@ -1,0 +1,96 @@
+name: Auto-approve b0e2 pull requests
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    branches: [develop, main]
+
+permissions: {}
+
+jobs:
+  approve:
+    if: >-
+      github.repository == 'team-broke/Robo-Advisor' &&
+      github.event.pull_request.user.login == 'b0e2' &&
+      github.event.pull_request.head.repo.id == github.event.repository.id &&
+      github.event.pull_request.base.repo.id == github.event.repository.id
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    concurrency:
+      group: auto-approve-b0e2-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Approve the current PR revision
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          number=$(jq -er '.pull_request.number' "$GITHUB_EVENT_PATH")
+          head=$(jq -er '.pull_request.head.sha' "$GITHUB_EVENT_PATH")
+          base=$(jq -er '.pull_request.base.ref' "$GITHUB_EVENT_PATH")
+          repo_id=$(jq -er '.repository.id | select(type == "number")' "$GITHUB_EVENT_PATH")
+          if [[ ! $number =~ ^[1-9][0-9]*$ || ! $head =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'Invalid pull request number or head SHA.' >&2
+            exit 1
+          fi
+          if [[ "$base" != 'develop' && "$base" != 'main' ]]; then
+            exit 0
+          fi
+
+          endpoint="repos/team-broke/Robo-Advisor/pulls/$number"
+
+          matches_event_revision() {
+            jq -e --arg head "$head" --arg base "$base" --argjson repo_id "$repo_id" '
+              .state == "open" and
+              .user.login == "b0e2" and
+              .base.repo.full_name == "team-broke/Robo-Advisor" and
+              .head.repo.id == $repo_id and
+              .base.repo.id == $repo_id and
+              .base.ref == $base and
+              .head.sha == $head
+            ' >/dev/null
+          }
+
+          pull=$(gh api --hostname github.com "$endpoint")
+          if ! matches_event_revision <<< "$pull"; then
+            echo "PR #$number is out of scope or no longer at $head."
+            exit 0
+          fi
+
+          reviews=$(gh api --hostname github.com --paginate --slurp "$endpoint/reviews?per_page=100")
+          reviewed=$(jq -r --arg head "$head" '
+            if type != "array" or length == 0 or any(.[]; type != "array") then
+              error("Expected paginated reviews")
+            else
+              any(.[][];
+                .user.login == "github-actions[bot]" and
+                .commit_id == $head and
+                (.state == "APPROVED" or .state == "DISMISSED"))
+            end
+          ' <<< "$reviews")
+          if [[ "$reviewed" == 'true' ]]; then
+            echo "PR #$number already has an approval or dismissal on $head."
+            exit 0
+          fi
+          if [[ "$reviewed" != 'false' ]]; then
+            echo 'Could not determine review history.' >&2
+            exit 1
+          fi
+
+          pull=$(gh api --hostname github.com "$endpoint")
+          if ! matches_event_revision <<< "$pull"; then
+            echo "PR #$number changed before approval. Skipping $head."
+            exit 0
+          fi
+
+          review=$(gh api --hostname github.com --method POST "$endpoint/reviews" \
+            -f event=APPROVE -f "commit_id=$head" \
+            -f 'body=Automated approval by GitHub Actions for b0e2. This workflow did not review the code or evaluate CI results.')
+          review_id=$(jq -er --arg head "$head" '
+            select(.state == "APPROVED" and .commit_id == $head and .user.login == "github-actions[bot]") | .id
+          ' <<< "$review")
+          echo "GitHub recorded approval $review_id for PR #$number at $head."
