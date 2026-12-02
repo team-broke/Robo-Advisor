@@ -147,3 +147,15 @@ tail -F ~/ra-runs/sweep.log      # 실행마다 학습(약 80초)·Test 비교(�
 
 작업자 PC로는 실행별 포트폴리오 일별 수익률·전략 지표와 학습 요약만 가져온다(`artifacts/sweep`, Git 제외).
 ANOVA와 그림은 `PYTHONPATH=. python scripts/report_w2_anova.py --runs artifacts/sweep --output docs/report`로 만든다.
+
+## 8. 2018년부터 확장한 W1·W2 (#187)
+
+원천은 `~/w2long-inputs/raw`(권한 700)에 둔다. 빌드·변환·학습·비교는 [2018 확장 보고서](report/2018-extension.md)의
+재현 절차를 따른다. 입력 폴더는 `~/w2long-inputs/approved-W1-2018`, `~/w2long-inputs/approved-W2-2018`이고,
+18개 학습·비교는 `scripts/run_2018_sweep.sh`(로그 `~/ra-runs/sweep-2018.log`)로 돌린다.
+
+- 실행 이름: `w1-2018-<보상>-seed<seed>-v1`, `w2-2018-<보상>-seed<seed>-v1`
+- 서빙 모델: W2에서 선택 보상(`sharpe`) 중 Validation 최고 seed(`w2-2018-sharpe-seed2024-v1`). SHAP과
+  `derived_serving`은 6절과 같은 명령을 이 실행에 쓴다. 긴 Train은 Safe-Guard에 걸리므로 SHAP 배경 재생은
+  관찰 모드로 돈다(#190).
+

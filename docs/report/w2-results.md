@@ -11,6 +11,7 @@
 - 수치 원본: [`w2-summary.json`](w2-summary.json)(공개 묶음에서 계산), [`w2-aggregates.json`](w2-aggregates.json)(학습 PC 집계),
   [`w2-sweep-summary.json`](w2-sweep-summary.json)(9개 실행·ANOVA), [`anova/`](anova/)(효과·진단·그룹 수·Tukey)
 - 산출 절차: [학습 PC W2 절차](../train-pc-w2.md) 4–6절
+- **2018년부터 확장한 W1·W2 재학습(#187)**: [2018-extension.md](2018-extension.md). 학습 기간을 늘려도 Test 성과는 거의 같았고, W1(Test 2024) 결과와 두 윈도우 ANOVA를 추가했다.
 
 ## 원고 섹션과 이 문서의 대응
 
