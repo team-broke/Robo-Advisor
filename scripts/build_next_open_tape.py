@@ -100,7 +100,8 @@ def _at(day: date, clock: time, zone: ZoneInfo) -> datetime:
 
 
 def _csv(path: Path) -> pd.DataFrame:
-    frame = pd.read_csv(path, index_col=0, parse_dates=True)
+    # 기본 실수 파서는 플랫폼마다 마지막 비트가 달라 테이프 해시가 바뀐다.
+    frame = pd.read_csv(path, index_col=0, parse_dates=True, float_precision="round_trip")
     frame.index = pd.Index([stamp.date() for stamp in frame.index])
     return frame[~frame.index.duplicated(keep="last")].sort_index()
 
@@ -245,7 +246,7 @@ def build_tape(raw: Path, start: date, end: date):
             "opens": _quote_block(opens),
             "closes": _quote_block(closes),
         }
-    fx = pd.read_csv(raw / "DEXKOUS.csv")
+    fx = pd.read_csv(raw / "DEXKOUS.csv", float_precision="round_trip")
     fx.columns = ["date", "value"]
     fx["value"] = pd.to_numeric(fx["value"], errors="coerce")
     fx = fx.dropna()
