@@ -89,3 +89,11 @@ def test_ktb10y_refuses_a_gap_across_a_distribution_date():
     )
     with pytest.raises(ValueError, match="ambiguous"):
         ktb10y_prices(yahoo, naver, days)
+
+
+def test_w0_window_tests_2022_after_three_training_years():
+    """하락장 Test 창(#215): 학습 2018-02–2020, Validation 2021, Test 2022."""
+    from scripts.build_next_open_tape import WINDOWS
+
+    assert WINDOWS["W0"] == ("2018-02-01", "2021-01-01", "2022-01-01", "2023-01-01")
+    assert list(WINDOWS) == ["W0", "W1", "W2"]
