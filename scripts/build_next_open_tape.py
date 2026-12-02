@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -214,39 +215,49 @@ def build_tape(raw: Path, start: date, end: date):
     for asset in TEAM12_ASSETS:
         domestic = asset in DOMESTIC
         sessions = krx if domestic else us
-        close_delay = timedelta(minutes=30 if domestic else 120)
-        opens, closes = [], []
-        for day, opening, closing in sessions:
-            if asset == "KTB10Y":
-                open_value, close_value = ktb[day]
-            else:
-                frame = naver[asset] if asset == "KODEX_200TR" else yahoo[asset]
-                if day not in frame.index:
-                    raise ValueError(f"{asset} has no source row on {day}")
-                open_value, close_value = float(frame.at[day, "Open"]), float(
-                    frame.at[day, "Close"]
-                )
-            opens.append(
-                {
-                    "assumed_usable_at": _iso(opening + timedelta(minutes=15)),
-                    "reference_at": _iso(opening),
-                    "value": open_value,
-                }
-            )
-            closes.append(
-                {
-                    "assumed_usable_at": _iso(closing + close_delay),
-                    "reference_at": _iso(closing),
-                    "value": close_value,
-                }
-            )
-        assets[asset] = {
-            "currency": "KRW" if domestic else "USD",
-            "market": "KRX" if domestic else "US",
-            "opens": _quote_block(opens),
-            "closes": _quote_block(closes),
-        }
-    fx = pd.read_csv(raw / "DEXKOUS.csv", float_precision="round_trip")
+        frame = naver[asset] if asset == "KODEX_200TR" else yahoo[asset]
+        if asset == "KTB10Y":
+            prices = ktb
+        else:
+            prices = {
+                day: (float(frame.at[day, "Open"]), float(frame.at[day, "Close"]))
+                for day in frame.index
+            }
+        assets[asset] = quote_asset(asset, prices, sessions, domestic=domestic)
+    return assemble_tape(assets, krx, us, raw / "DEXKOUS.csv", start, end), rebuilt
+
+
+def quote_asset(asset, prices, sessions, *, domestic):
+    close_delay = timedelta(minutes=30 if domestic else 120)
+    opens, closes = [], []
+    for day, opening, closing in sessions:
+        if day not in prices:
+            raise ValueError(f"{asset} has no source row on {day}")
+        open_value, close_value = prices[day]
+        opens.append(
+            {
+                "assumed_usable_at": _iso(opening + timedelta(minutes=15)),
+                "reference_at": _iso(opening),
+                "value": open_value,
+            }
+        )
+        closes.append(
+            {
+                "assumed_usable_at": _iso(closing + close_delay),
+                "reference_at": _iso(closing),
+                "value": close_value,
+            }
+        )
+    return {
+        "currency": "KRW" if domestic else "USD",
+        "market": "KRX" if domestic else "US",
+        "opens": _quote_block(opens),
+        "closes": _quote_block(closes),
+    }
+
+
+def assemble_tape(assets, krx, us, fx_path, start, end):
+    fx = pd.read_csv(fx_path, float_precision="round_trip")
     fx.columns = ["date", "value"]
     fx["value"] = pd.to_numeric(fx["value"], errors="coerce")
     fx = fx.dropna()
@@ -254,10 +265,12 @@ def build_tape(raw: Path, start: date, end: date):
         fx["value"].to_numpy(), index=[d.date() for d in pd.to_datetime(fx["date"])]
     )
     dexkous = dexkous[(dexkous.index >= start - timedelta(days=60)) & (dexkous.index < end)]
-    tape = {
-        "asset_order": list(TEAM12_ASSETS),
+    first_marks = max(krx[0][2] + timedelta(minutes=30), us[0][2] + timedelta(minutes=120))
+    common_decisions = decisions(krx, [day for day, _, _ in us])
+    return {
+        "asset_order": list(assets),
         "assets": assets,
-        "decisions": [_iso(at) for at in decisions(krx, us_days)],
+        "decisions": [_iso(at) for at in common_decisions if at >= first_marks],
         "fx": {"rows": fx_rows(dexkous), "timing_status": "assumed"},
         "fx_direction": "KRW_per_USD",
         "fx_max_age_days": 14,
@@ -267,7 +280,6 @@ def build_tape(raw: Path, start: date, end: date):
         },
         "version": ENVIRONMENT_VERSION,
     }
-    return tape, rebuilt
 
 
 def _near(ours: dict, theirs: dict) -> bool:
@@ -324,7 +336,8 @@ def verify(tape: dict, reference: dict) -> dict:
             )
             for side in ("opens", "closes")
         }
-        for asset in TEAM12_ASSETS
+        for asset in tape["asset_order"]
+        if asset in reference["assets"]
     }
     return report
 
@@ -334,17 +347,51 @@ def _write(directory: Path, name: str, content: bytes) -> dict:
     return {"path": name, "sha256": sha256(content)}
 
 
+@dataclass(frozen=True)
+class WindowRecipe:
+    directory: str
+    window_id: str
+    bounds: tuple[str, str, str, str]
+    dataset_id: str
+    calendar_source: str
+    policy_version: str
+    source_policy: str
+    assumptions: dict
+    limitations: list[str]
+
+
 def write_window(output, window, tape_bytes, tape, lineage_bytes, sources, approval_ref, w2_config):
-    train_start, validation_start, test_start, end = (
-        pd.Timestamp(f"{day}T00:00:00+09:00") for day in WINDOWS[window]
+    recipe = WindowRecipe(
+        directory=window,
+        window_id=window,
+        bounds=WINDOWS[window],
+        dataset_id=f"team12-w{window[-1]}-2018-h10-next-open-price-only-v1",
+        calendar_source=(
+            "Built from KRX sessions closing 15:30 Asia/Seoul on US trading days (#187)"
+        ),
+        policy_version=f"w{window[-1]}-2018-h10-1530-next-open-price-only-v1",
+        source_policy=DERIVED_SERVING_POLICY,
+        assumptions=ASSUMPTIONS,
+        limitations=LIMITATIONS,
     )
-    directory = output / window
+    return write_window_recipe(
+        output, recipe, tape_bytes, tape, lineage_bytes, sources, approval_ref, w2_config
+    )
+
+
+def write_window_recipe(
+    output, window, tape_bytes, tape, lineage_bytes, sources, approval_ref, w2_config
+):
+    train_start, validation_start, test_start, end = (
+        pd.Timestamp(f"{day}T00:00:00+09:00") for day in window.bounds
+    )
+    directory = output / window.directory
     directory.mkdir(parents=True, exist_ok=False)
     decisions_ = pd.DatetimeIndex([pd.Timestamp(d) for d in tape["decisions"]])
     in_range = decisions_[(decisions_ >= train_start) & (decisions_ < end)]
     calendar = {
         "schema_version": 1,
-        "source": "Built from KRX sessions closing 15:30 Asia/Seoul on US trading days (#187)",
+        "source": window.calendar_source,
         "status": "unverified",
         "start": train_start.isoformat(),
         "end": end.isoformat(),
@@ -361,25 +408,27 @@ def write_window(output, window, tape_bytes, tape, lineage_bytes, sources, appro
         "status": "unverified",
         "training_approved": False,
         "source_use": {
-            "policy": DERIVED_SERVING_POLICY,
-            **POLICY_SCOPES[DERIVED_SERVING_POLICY],
+            "policy": window.source_policy,
+            **POLICY_SCOPES[window.source_policy],
             "status": "unverified",
             "sources": sources,
         },
     }
     files["source_audit"] = _write(directory, "audit.json", json_bytes(audit))
-    assumed = sorted([f"{a}.{side}" for a in TEAM12_ASSETS for side in ("close", "open")] + ["FX"])
+    assumed = sorted(
+        [f"{a}.{side}" for a in tape["asset_order"] for side in ("close", "open")] + ["FX"]
+    )
     policy = {
         "schema_version": 1,
-        "version": f"w{window[-1]}-2018-h10-1530-next-open-price-only-v1",
+        "version": window.policy_version,
         "status": "approved",
         "approval_ref": approval_ref,
         "execution_model": ENVIRONMENT_VERSION,
         "calendar_sha256": calendar_ref["sha256"],
         "fx_max_age_days": 14,
         "assumed_sources": assumed,
-        "assumptions": ASSUMPTIONS,
-        "limitations": LIMITATIONS,
+        "assumptions": window.assumptions,
+        "limitations": window.limitations,
     }
     files["evaluation_policy"] = _write(directory, "evaluation-policy.json", json_bytes(policy))
     last_validation = in_range[in_range < test_start][-1]
@@ -401,8 +450,8 @@ def write_window(output, window, tape_bytes, tape, lineage_bytes, sources, appro
         {"name": "test", "start": test_start.isoformat(), "end": end.isoformat()},
     ]
     recipe = {
-        "dataset_id": f"team12-w{window[-1]}-2018-h10-next-open-price-only-v1",
-        "window_id": window,
+        "dataset_id": window.dataset_id,
+        "window_id": window.window_id,
         "periods": periods,
         **files,
     }

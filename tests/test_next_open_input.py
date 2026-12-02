@@ -575,3 +575,58 @@ def test_comparison_reads_short_research_configs_like_training(tmp_path, recipe)
     raw["validation"]["evaluate_initial"] = False
     with pytest.raises(ValueError, match="total_timesteps must be >= 100000"):
         research_training_config(raw)
+
+
+@pytest.mark.leakage
+def test_historical_w2_borrows_context_without_advancing_training_start(tmp_path, recipe):
+    from robo_advisor.data.next_open_assets import W2_HISTORICAL_ASSETS, W2_HISTORICAL_DATASETS
+    from robo_advisor.rl.training import load_training_dataset
+
+    def read(key):
+        return json.loads((tmp_path / recipe[key]["path"]).read_bytes())
+
+    def update(key, value):
+        recipe[key] = write(tmp_path, recipe[key]["path"], value)
+
+    tape, calendar, config, policy, audit, lineage = map(
+        read,
+        (
+            "execution_tape",
+            "calendar",
+            "training_config",
+            "evaluation_policy",
+            "source_audit",
+            "lineage",
+        ),
+    )
+    recipe["dataset_id"] = W2_HISTORICAL_DATASETS["2008"]
+    tape["asset_order"] = lineage["asset_order"] = list(W2_HISTORICAL_ASSETS)
+    tape["assets"]["KODEX_200"] = tape["assets"].pop("KODEX_200TR")
+    del tape["assets"]["KTB10Y"]
+    calendar["evaluation_at"] = calendar["evaluation_at"][3:]
+    calendar["start"] = config["data"]["train_start"] = recipe["periods"][0]["start"] = calendar[
+        "evaluation_at"
+    ][0]
+    update("execution_tape", tape)
+    update("calendar", calendar)
+    update("training_config", config)
+    update("lineage", lineage)
+    policy["calendar_sha256"] = recipe["calendar"]["sha256"]
+    audit["source_lineage_sha256"] = recipe["lineage"]["sha256"]
+    update("evaluation_policy", policy)
+    update("source_audit", audit)
+
+    output, spec = convert(tmp_path, recipe)
+    checked = check_inputs(spec, output)
+    assert checked.result["technical_status"] == "passed"
+    assert checked.result["assets"] == list(W2_HISTORICAL_ASSETS)
+
+    data = checked.config.data.model_copy(update={"dataset_dir": output / "native"})
+    loaded = load_training_dataset(data, lookback=checked.config.env.lookback)
+    assert loaded.returns.index[3] == pd.Timestamp(calendar["start"])
+    assert loaded.returns.index[-1] == pd.Timestamp(config["data"]["train_end"])
+
+    spec["dataset_id"] = "unregistered-fixture"
+    rejected = check_inputs(spec, output).result
+    assert rejected["technical_status"] == "failed"
+    assert "registered asset order" in rejected["reasons"][0]["detail"]

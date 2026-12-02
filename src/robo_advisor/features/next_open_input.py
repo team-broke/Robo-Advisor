@@ -6,8 +6,8 @@ import tempfile
 
 import pandas as pd
 
+from robo_advisor.data.next_open_assets import W2_HISTORICAL_DATASETS, next_open_assets
 from robo_advisor.data.research_source_use import source_use_policy
-from robo_advisor.features.dataset import TEAM12_ASSETS
 from robo_advisor.ops.ppo_preflight import check_inputs, json_bytes, object_json, pinned, sha256
 from robo_advisor.rl.market_execution import ENVIRONMENT_VERSION
 from robo_advisor.rl.market_execution_input import EXECUTION_FILE, read_execution
@@ -24,13 +24,20 @@ def convert_next_open(recipe_path, output):
         name: pinned(recipe_path.parent, recipe[name])
         for name in ("lineage", "source_audit", "calendar", "evaluation_policy", "training_config")
     }
+    assets = next_open_assets(recipe["dataset_id"])
     audit = object_json(evidence["source_audit"])
-    source_use_policy(audit, TEAM12_ASSETS, sha256(evidence["lineage"]))
+    source_use_policy(audit, assets, sha256(evidence["lineage"]))
     tape_bytes = pinned(recipe_path.parent, recipe["execution_tape"])
-    execution = read_execution(object_json(tape_bytes), TEAM12_ASSETS)
+    execution = read_execution(object_json(tape_bytes), assets)
     evaluation = object_json(evidence["calendar"])
     dates = pd.DatetimeIndex([pd.Timestamp(date) for date in evaluation["evaluation_at"]])
     dates = dates.tz_convert("UTC")
+    if recipe["dataset_id"] in W2_HISTORICAL_DATASETS.values():
+        lookback = object_json(evidence["training_config"])["env"]["lookback"]
+        start = execution.decisions.get_loc(dates[0])
+        if start < 33 + lookback - 1:
+            raise ValueError("historical input lacks warmup and pre-training lookback")
+        dates = execution.decisions[start - lookback + 1 : start].append(dates)
     frames = execution.frames()
     output = output.absolute()
     if output.exists() or output.is_symlink():
@@ -48,7 +55,7 @@ def convert_next_open(recipe_path, output):
             "conversion_version": ENVIRONMENT_VERSION,
             "dataset_kind": lineage["dataset_kind"],
             "source_lineage_sha256": sha256(evidence["lineage"]),
-            "asset_order": list(TEAM12_ASSETS),
+            "asset_order": list(assets),
             "window_id": recipe["window_id"],
             "training_approved": False,
             "files": files,

@@ -239,7 +239,16 @@ class TrainingDataset:
     execution: ExecutionInput | None = None
 
 
-def load_training_dataset(config: DataConfig) -> TrainingDataset:
+def training_rows(index, config, *, context_rows=0):
+    """Select the training range with any available preceding observation context."""
+    start = 0 if config.train_start is None else index.searchsorted(config.train_start)
+    end = index.searchsorted(config.train_end, side="right")
+    if start >= context_rows:
+        start -= context_rows
+    return slice(start, end)
+
+
+def load_training_dataset(config: DataConfig, *, lookback=1) -> TrainingDataset:
     """해시한 바이트에서 읽고 컷오프 밖 데이터를 환경 생성 전에 제외한다."""
     directory = config.dataset_dir.expanduser().resolve()
     hashes = {}
@@ -263,10 +272,10 @@ def load_training_dataset(config: DataConfig) -> TrainingDataset:
             raise ValueError("dataset indices must be ordered, unique and timezone-aware")
         if not index.equals(reference.index) or not frame.columns.equals(reference.columns):
             raise ValueError("dataset frames must have identical indices and asset column order")
-    mask = reference.index <= config.train_end
-    if config.train_start is not None:
-        mask &= reference.index >= config.train_start
-    frames = [frame.loc[mask].copy() for frame in frames]
+    execution_path = directory / EXECUTION_FILE
+    context_rows = lookback - 1 if execution_path.exists() else 0
+    rows = training_rows(reference.index, config, context_rows=context_rows)
+    frames = [frame.iloc[rows].copy() for frame in frames]
     if frames[0].empty:
         raise ValueError("training cutoff leaves no data")
     tags = []
@@ -281,10 +290,10 @@ def load_training_dataset(config: DataConfig) -> TrainingDataset:
             if available <= config.train_end:
                 tags.append(RiskTag.model_validate(record))
     execution = None
-    if (directory / EXECUTION_FILE).exists():
+    if execution_path.exists():
         from robo_advisor.ops.ppo_preflight import object_json
 
-        content = (directory / EXECUTION_FILE).read_bytes()
+        content = execution_path.read_bytes()
         hashes[EXECUTION_FILE] = hashlib.sha256(content).hexdigest()
         execution = read_execution(object_json(content), reference.columns)
     return TrainingDataset(*frames, tuple(tags), hashes, execution)
@@ -421,7 +430,7 @@ def run_training(
         and hashlib.sha256(Path(preflight_spec).read_bytes()).hexdigest() != spec_sha256
     ):
         raise ValueError("preflight specification changed during authorization")
-    dataset = load_training_dataset(config.data)
+    dataset = load_training_dataset(config.data, lookback=config.env.lookback)
     if dataset.file_sha256 != gate["file_sha256"]:
         raise ValueError("PPO input files changed after authorization")
     if checked is not None:

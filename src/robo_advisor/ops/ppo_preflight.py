@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from robo_advisor.data.next_open_assets import next_open_assets
 from robo_advisor.data.research_source_use import (
     ACADEMIC_POLICIES,
     source_use_evidence,
@@ -26,7 +27,7 @@ from robo_advisor.features.ppo_input import CONVERSION_VERSION
 from robo_advisor.rl.evaluation import evaluation_env_config
 from robo_advisor.rl.market_execution import ENVIRONMENT_VERSION
 from robo_advisor.rl.market_execution_input import EXECUTION_FILE, read_execution
-from robo_advisor.rl.training import TrainingConfig, TrainingDataset, _make_env
+from robo_advisor.rl.training import TrainingConfig, TrainingDataset, _make_env, training_rows
 from robo_advisor.rl.validation import split_validation
 from robo_advisor.schemas.risk import RiskTag
 
@@ -150,16 +151,19 @@ def _load_dataset(files):
     return TrainingDataset(*frames, tags, hashes, execution)
 
 
-def _check_execution_manifest(manifest, dataset, kind, evidence, window_id):
+def _check_execution_manifest(manifest, dataset, kind, evidence, window_id, dataset_id):
+    assets = next_open_assets(dataset_id)
     if (
         kind != "research"
         or manifest.get("conversion_version") != ENVIRONMENT_VERSION
         or manifest.get("training_approved") is not False
         or manifest.get("window_id") != _text(window_id, "window_id")
-        or manifest.get("asset_order") != list(TEAM12_ASSETS)
-        or list(dataset.returns.columns) != list(TEAM12_ASSETS)
+        or manifest.get("asset_order") != list(assets)
+        or list(dataset.returns.columns) != list(assets)
     ):
-        raise ValueError("next-open input requires an explicit Team12 research manifest")
+        raise ValueError(
+            "next-open input requires an explicit research manifest with the registered asset order"
+        )
     lineage = object_json(evidence["lineage"])
     if (
         lineage.get("training_approved") is not False
@@ -173,7 +177,7 @@ def _check_execution_manifest(manifest, dataset, kind, evidence, window_id):
     ):
         raise ValueError("next-open manifest differs from its source lineage or input hashes")
     audit = object_json(evidence["source_audit"])
-    use_policy = source_use_policy(audit, TEAM12_ASSETS, manifest["source_lineage_sha256"])
+    use_policy = source_use_policy(audit, assets, manifest["source_lineage_sha256"])
     policy = object_json(evidence["evaluation_policy"])
     if use_policy in ACADEMIC_POLICIES:
         age_days = policy.get("fx_max_age_days")
@@ -210,9 +214,9 @@ def _check_execution_manifest(manifest, dataset, kind, evidence, window_id):
     return use_policy
 
 
-def _check_dataset_manifest(manifest, dataset, kind, evidence, bounds, window_id):
+def _check_dataset_manifest(manifest, dataset, kind, evidence, bounds, window_id, dataset_id):
     if dataset.execution is not None:
-        return _check_execution_manifest(manifest, dataset, kind, evidence, window_id)
+        return _check_execution_manifest(manifest, dataset, kind, evidence, window_id, dataset_id)
     native = manifest.get("conversion_version") == CONVERSION_VERSION
     if not native and (
         kind != "synthetic"
@@ -361,10 +365,11 @@ def _check_environments(dataset, config, bounds):
     selection = index[(index >= validation_start) & (index < validation_end)]
     if selection.empty or cutoff != selection[-1]:
         raise ValueError("training cutoff must equal the last model-selection session")
-    mask = (index >= start) & (index <= cutoff)
+    context_rows = config.env.lookback - 1 if dataset.execution is not None else 0
+    rows = training_rows(index, config.data, context_rows=context_rows)
     frames = (dataset.returns, dataset.rsi, dataset.macd)
     limited = TrainingDataset(
-        *(frame.loc[mask] for frame in frames),
+        *(frame.iloc[rows] for frame in frames),
         tuple(tag for tag in dataset.risk_tags if tag.available_at <= cutoff),
         dataset.file_sha256,
         dataset.execution,
@@ -504,6 +509,7 @@ def check_inputs(spec, root, *, relocated=False, check_environments=True):
             evidence,
             bounds,
             spec.get("window_id"),
+            spec.get("dataset_id"),
         )
         if use_policy is not None:
             result["source_use_policy"] = use_policy

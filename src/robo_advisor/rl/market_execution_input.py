@@ -5,6 +5,7 @@ from datetime import timedelta
 
 import pandas as pd
 
+from robo_advisor.data.next_open_assets import DOMESTIC_NEXT_OPEN_ASSETS
 from robo_advisor.features.indicators import calculate_macd, calculate_rsi
 from robo_advisor.rl.market_execution import (
     ENVIRONMENT_VERSION,
@@ -106,7 +107,7 @@ def read_execution(payload, assets):
     entries, assumed, price_bases = {}, [], set()
     for asset in assets:
         block = payload["assets"][asset]
-        domestic = asset in {"KODEX_200TR", "KTB10Y"}
+        domestic = asset in DOMESTIC_NEXT_OPEN_ASSETS
         if (block["market"], block["currency"]) != (("KRX", "KRW") if domestic else ("US", "USD")):
             raise ValueError(f"execution market or currency differs for {asset}")
         basis = block["closes"].get("price_basis")
