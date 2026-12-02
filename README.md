@@ -54,6 +54,9 @@ Railway 배포는 [docs/railway-deploy.md](docs/railway-deploy.md)를 따른다.
 
 화면을 보며 개발할 때는 Docker 없이 `./scripts/dev.sh`로 API(SQLite)와 웹을 함께 띄운다.
 자세한 내용은 [docs/web.md](docs/web.md)에 있다.
+띄운 상태에서 `python scripts/integration_smoke.py`를 실행하면 API·웹 BFF를 실제 서빙 묶음으로 끝까지 호출한다
+(결정·SHAP·백테스트·대시보드·계정 수명주기·쿠키 세션·출처 검사). 테스트 계정은 만들고 지운다.
+`--dashboard http://127.0.0.1:8501`로 Streamlit 상태를, `--chat`으로 대화(LLM) 호출까지 확인한다.
 
 WSL Ubuntu의 NVIDIA GPU 학습 PC에서는 Python 3.10 venv를 활성화한 뒤
 `bash scripts/install_cuda_torch.sh`를 실행한다. 먼저 `requirements.txt`를 설치하고,
