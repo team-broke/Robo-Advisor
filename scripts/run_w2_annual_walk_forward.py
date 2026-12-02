@@ -202,7 +202,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--stage", choices=("pilot", "all"), required=True)
+    parser.add_argument("--stage", choices=("pilot", "all", "remainder"), required=True)
     parser.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1))
     parser.add_argument("--reward-sweep", action="store_true")
     args = parser.parse_args()
@@ -213,6 +213,8 @@ def main():
         if args.stage == "pilot"
         else (*priority, *(year for year in YEARS if year not in priority))
     )
+    if args.stage == "remainder":
+        selected = tuple(year for year in selected if year not in PILOT_YEARS)
     context = multiprocessing.get_context("spawn")
     errors = []
     with ProcessPoolExecutor(max_workers=args.workers, mp_context=context) as pool:
