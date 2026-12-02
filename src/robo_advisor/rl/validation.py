@@ -85,6 +85,7 @@ class ValidationCallback(BaseCallback):
         metric: str,
         higher_is_better: bool,
         best_path: Path,
+        initial_rollout_steps: int | None = None,
     ):
         super().__init__()
         self.dataset = dataset
@@ -93,12 +94,23 @@ class ValidationCallback(BaseCallback):
         self.metric = metric
         self.higher_is_better = higher_is_better
         self.best_path = Path(best_path)
+        self.initial_rollout_steps = initial_rollout_steps
         self.history: list[dict] = []
         self.best: dict | None = None
 
+    def _on_training_start(self) -> None:
+        if self.initial_rollout_steps is not None:
+            self.evaluate(trained_through=0)
+
     def _on_step(self) -> bool:
         if self.n_calls % self.eval_calls == 0:
-            self.evaluate()
+            if self.initial_rollout_steps is None:
+                self.evaluate()
+            else:
+                # SB3 calls on_step during collection, before the rollout's gradient update.
+                actual = int(self.model.num_timesteps)
+                completed = (actual - 1) // self.initial_rollout_steps * self.initial_rollout_steps
+                self.evaluate(trained_through=completed)
         return True
 
     def _better(self, score: float) -> bool:
@@ -107,15 +119,24 @@ class ValidationCallback(BaseCallback):
         best = self.best["score"]
         return score > best if self.higher_is_better else score < best
 
-    def evaluate(self) -> dict:
-        """현재 모델을 평가한다. 같은 스텝을 두 번 평가하지 않는다."""
+    def evaluate(self, *, trained_through: int | None = None) -> dict:
+        """Evaluate once per step and training state."""
         timesteps = int(self.model.num_timesteps)
-        if self.history and self.history[-1]["timesteps"] == timesteps:
-            return self.history[-1]
+        if self.initial_rollout_steps is not None and trained_through is None:
+            trained_through = timesteps
+        if self.history:
+            previous = self.history[-1]
+            if (
+                previous["timesteps"] == timesteps
+                and previous.get("trained_through") == trained_through
+            ):
+                return previous
         record = {
             "timesteps": timesteps,
             **score_rollout(self.model, self.dataset, self.env_config, self.metric),
         }
+        if trained_through is not None:
+            record["trained_through"] = trained_through
         self.history.append(record)
         improved = record["score"] is not None and self._better(record["score"])
         if improved:
@@ -125,6 +146,8 @@ class ValidationCallback(BaseCallback):
                 "score": record["score"],
                 "path": str(self.best_path),
             }
+            if trained_through is not None:
+                self.best["trained_through"] = trained_through
         score = "계산 불가" if record["score"] is None else f"{record['score']:.4f}"
         LOGGER.info(
             "검증 평가 %s 스텝: %s=%s, 관측 %d일, 종료 %s%s",

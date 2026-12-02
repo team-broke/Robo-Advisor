@@ -489,7 +489,8 @@ def check_inputs(spec, root, *, relocated=False, check_environments=True):
         for name, descriptor in descriptors.items():
             checked.files[name] = pinned(root, descriptor)
         config = TrainingConfig.model_validate(
-            yaml.safe_load(evidence["training_config"]), context={"smoke": kind == "synthetic"}
+            yaml.safe_load(evidence["training_config"]),
+            context={"smoke": kind == "synthetic", "research_preflight": kind == "research"},
         )
         checked.config = config
         if not relocated:

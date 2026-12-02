@@ -5,7 +5,7 @@ import json
 import pytest
 
 from robo_advisor.ops.ppo_preflight import check_inputs, sha256
-from scripts.make_experiment_preflights import make_variants, variant_config
+from scripts.make_experiment_preflights import main, make_variants, variant_config
 from tests.test_next_open_input import convert, recipe  # noqa: F401
 
 
@@ -69,6 +69,30 @@ def test_only_budget_keys_can_be_overridden():
         variant_config(base, "return", 1, {"env.lookback": 30})
 
 
+def test_short_architecture_preserves_other_parameters(tmp_path, recipe):  # noqa: F811
+    root, spec = convert(tmp_path, recipe)
+    base = check_inputs(spec, root).config
+    (row,) = make_variants(
+        root / "preflight.json",
+        ["return"],
+        [base.seed],
+        {"total_timesteps": 25_000, "validation.eval_freq": 2_500},
+        "arch32-25k",
+        short_arch_width=32,
+    )
+    assert row["technical_status"] == "passed"
+    variant = json.loads((root / row["preflight"]).read_bytes())
+    assert {key: value for key, value in variant.items() if key != "training_config"} == {
+        key: value for key, value in spec.items() if key != "training_config"
+    }
+    cfg = check_inputs(variant, root).config
+    assert cfg.ppo.net_arch.pi == cfg.ppo.net_arch.vf == [32, 32]
+    assert cfg.ppo.model_dump(exclude={"net_arch"}) == base.ppo.model_dump(exclude={"net_arch"})
+    assert cfg.validation.evaluate_initial and cfg.validation.eval_freq == 2_500
+    assert cfg.total_timesteps == 25_000
+    assert cfg.env == base.env and cfg.checkpoint == base.checkpoint
+
+
 def test_env_options_can_be_overridden(tmp_path, recipe):  # noqa: F811
     root, spec = convert(tmp_path, recipe)
     base = check_inputs(spec, root).config
@@ -82,3 +106,45 @@ def test_env_options_can_be_overridden(tmp_path, recipe):  # noqa: F811
     assert effective.env.max_tilt == 0.02 and effective.env.trade_band == 0.02
     assert effective.env.reward_variant.value == "excess_return"
     assert effective.ppo == base.ppo and effective.total_timesteps == base.total_timesteps
+
+
+def test_cli_combines_short_architecture_and_environment_options(tmp_path, recipe):  # noqa: F811
+    root, spec = convert(tmp_path, recipe)
+    base = check_inputs(spec, root).config
+    main(
+        [
+            str(root / "preflight.json"),
+            "--rewards",
+            "excess_return",
+            "--seeds",
+            str(base.seed),
+            "--tag",
+            "arch32-tilt",
+            "--short-arch-width",
+            "32",
+            "--set",
+            "total_timesteps=25000",
+            "--set",
+            "validation.eval_freq=2500",
+            "--set",
+            "env.action_mode=tilt",
+            "--set",
+            "env.max_tilt=0.02",
+            "--set",
+            "env.trade_band=0.02",
+        ]
+    )
+    path = root / f"preflight-excess_return-s{base.seed}-arch32-tilt.json"
+    variant = json.loads(path.read_bytes())
+    assert {key: value for key, value in variant.items() if key != "training_config"} == {
+        key: value for key, value in spec.items() if key != "training_config"
+    }
+    checked = check_inputs(variant, root)
+    assert checked.result["technical_status"] == "passed"
+    cfg = checked.config
+    assert cfg.ppo.net_arch.pi == cfg.ppo.net_arch.vf == [32, 32]
+    assert cfg.total_timesteps == 25_000
+    assert cfg.validation.evaluate_initial and cfg.validation.eval_freq == 2_500
+    assert cfg.env.action_mode == "tilt"
+    assert cfg.env.max_tilt == 0.02 and cfg.env.trade_band == 0.02
+    assert cfg.env.reward_variant.value == "excess_return"

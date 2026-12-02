@@ -267,7 +267,17 @@ def _reviewed_spec(setup, monkeypatch, requested):
     return spec, registry
 
 
-def test_sweep_forwards_reviewed_spec_and_rejects_changed_approval(setup, monkeypatch):
+@pytest.fixture
+def reviewed_setup(setup):
+    # Mixed jobs use the smoke fixture, but the legacy research spec still needs its budget.
+    base = yaml.safe_load(setup.base_path.read_text())
+    base["total_timesteps"] = training.MIN_TRAINING_TIMESTEPS
+    setup.base_path.write_text(yaml.safe_dump(base))
+    return setup
+
+
+def test_sweep_forwards_reviewed_spec_and_rejects_changed_approval(reviewed_setup, monkeypatch):
+    setup = reviewed_setup
     config = setup.config
     run_id = sweep.experiment_run_id(config.sweep_id, 1, "mdd_penalty", 42, 0.5)
     base = training.load_training_config(setup.base_path, smoke=True)
@@ -291,7 +301,8 @@ def test_sweep_forwards_reviewed_spec_and_rejects_changed_approval(setup, monkey
     assert len(setup.calls) == 5
 
 
-def test_stage2_forwards_reviewed_spec(setup, monkeypatch):
+def test_stage2_forwards_reviewed_spec(reviewed_setup, monkeypatch):
+    setup = reviewed_setup
     config = setup.config
     run_id = sweep.experiment_run_id(config.sweep_id, 2, "return", 42)
     base = training.load_training_config(setup.base_path, smoke=True)

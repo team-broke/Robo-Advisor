@@ -425,9 +425,17 @@ def test_recovered_closes_cannot_be_mixed_with_incompatible_opens(tmp_path, reci
         convert(tmp_path, recipe)
 
 
-def test_registry_binds_the_entire_next_open_preflight(tmp_path, recipe, monkeypatch):
+@pytest.mark.parametrize("short", [False, True])
+def test_registry_binds_the_entire_next_open_preflight(tmp_path, recipe, monkeypatch, short):
+    if short:
+        config_path = recipe["training_config"]["path"]
+        raw = json.loads((tmp_path / config_path).read_bytes())
+        raw["total_timesteps"] = 25_000
+        raw["validation"].update(eval_freq=2500, evaluate_initial=True)
+        recipe["training_config"] = write(tmp_path, config_path, raw)
     root, spec = convert(tmp_path, recipe)
     checked = check_inputs(spec, root)
+    assert checked.result["technical_status"] == "passed"
     config = checked.config.model_copy(
         update={
             "data": checked.config.data.model_copy(update={"dataset_dir": root / "native"}),
@@ -447,6 +455,11 @@ def test_registry_binds_the_entire_next_open_preflight(tmp_path, recipe, monkeyp
     write(tmp_path, registry.name, {"schema_version": 1, "research_datasets": [entry]})
     with pytest.raises(ValueError, match="require a preflight SHA-256"):
         authorize_research(config, pin)
+    if short:
+        entry["preflight_spec_sha256"] = "0" * 64
+        write(tmp_path, registry.name, {"schema_version": 1, "research_datasets": [entry]})
+        with pytest.raises(ValueError, match="preflight SHA-256 differs"):
+            authorize_research(config, pin)
     entry["preflight_spec_sha256"] = sha256(pin.read_bytes())
     write(tmp_path, registry.name, {"schema_version": 1, "research_datasets": [entry]})
     result, _ = authorize_research(config, pin)

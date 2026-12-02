@@ -38,6 +38,7 @@ def main(argv=None):
             device=args.device,
             total_timesteps=args.total_timesteps,
             smoke=args.smoke,
+            research_preflight=args.preflight_spec is not None,
         )
         result = run_training(
             config,

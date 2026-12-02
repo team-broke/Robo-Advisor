@@ -207,6 +207,7 @@ def authorize_research(config, preflight_spec):
         raise ValueError("research training requires a preflight specification")
     # Lazy import avoids the existing preflight -> training import cycle.
     from robo_advisor.ops.ppo_preflight import check_inputs
+    from robo_advisor.rl.training import MIN_TRAINING_TIMESTEPS
 
     path = Path(preflight_spec).resolve(strict=True)
     content = path.read_bytes()
@@ -216,6 +217,11 @@ def authorize_research(config, preflight_spec):
     entry = _registry().get(spec.get("dataset_id"))
     if entry is None:
         raise ValueError("dataset is absent from the reviewed research registry")
+    if (
+        config.total_timesteps < MIN_TRAINING_TIMESTEPS
+        and EXECUTION_FILE not in entry["file_sha256"]
+    ):
+        raise ValueError("short research training requires a registered execution tape")
     pins = entry.get("preflight_spec_sha256")
     pins = {pins} if isinstance(pins, str) else set(pins or ())
     if EXECUTION_FILE in entry["file_sha256"] and hashlib.sha256(content).hexdigest() not in pins:
