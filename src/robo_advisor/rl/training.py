@@ -430,7 +430,10 @@ def run_training(
         and hashlib.sha256(Path(preflight_spec).read_bytes()).hexdigest() != spec_sha256
     ):
         raise ValueError("preflight specification changed during authorization")
-    dataset = load_training_dataset(config.data, lookback=config.env.lookback)
+    if checked is not None and checked.dataset.execution is not None:
+        dataset = load_training_dataset(config.data, lookback=config.env.lookback)
+    else:
+        dataset = load_training_dataset(config.data)
     if dataset.file_sha256 != gate["file_sha256"]:
         raise ValueError("PPO input files changed after authorization")
     if checked is not None:
@@ -460,6 +463,7 @@ def run_training(
     final_path = model_dir / "final_model.zip"
     canonical = json.dumps(resolved, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     save_calls = max(1, math.ceil(config.checkpoint.save_freq / config.n_envs))
+    training_index = dataset.returns.index[training_rows(dataset.returns.index, config.data)]
     manifest = {
         "run_id": run_id,
         "started_at": _utc_now(),
@@ -472,9 +476,9 @@ def run_training(
         "data_cutoff": {
             "train_start": resolved["data"]["train_start"],
             "train_end": resolved["data"]["train_end"],
-            "actual_first_index": dataset.returns.index[0].isoformat(),
-            "actual_last_index": dataset.returns.index[-1].isoformat(),
-            "rows": len(dataset.returns),
+            "actual_first_index": training_index[0].isoformat(),
+            "actual_last_index": training_index[-1].isoformat(),
+            "rows": len(training_index),
             "assets": list(dataset.returns.columns),
         },
         "data_file_sha256": dataset.file_sha256,

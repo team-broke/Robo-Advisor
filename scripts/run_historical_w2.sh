@@ -4,14 +4,19 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
 export PYTHONPATH="$PWD/src"
-ROOT="${1:?Usage: scripts/run_historical_w2.sh /absolute/private/research-root}"
+ROOT="${1:?Usage: scripts/run_historical_w2.sh /absolute/private/research-root [2008|2018]}"
 ROOT="$(cd "$ROOT" && pwd)"
-PYTHON="${PYTHON:-python}"
+W2_PYTHON="${W2_PYTHON:-python}"
+case "${2:-}" in
+  "") years=(2008 2018) ;;
+  2008|2018) years=("$2") ;;
+  *) printf 'Unknown start year: %s\n' "$2" >&2; exit 2 ;;
+esac
 export MODELS_DIR="$ROOT/models" ARTIFACTS_DIR="$ROOT/artifacts"
 mkdir -p "$ROOT/comparisons" "$ROOT/logs"
 
 for seed in 42 123 2024; do
-  for year in 2008 2018; do
+  for year in "${years[@]}"; do
     INPUT="$ROOT/approved-$year"
     RUN="w2-11asset-$year-sharpe-seed$seed-v1"
     PREFLIGHT="$INPUT/preflight-sharpe-s$seed.json"
@@ -23,12 +28,12 @@ for seed in 42 123 2024; do
 
     if [[ ! -f "$MANIFEST" ]] || ! grep -q '"status": "completed"' "$MANIFEST"; then
       printf '%s %s 학습 시작\n' "$(date -Is)" "$RUN"
-      "$PYTHON" -m robo_advisor.rl.train --config "$CONFIG" --dataset-dir "$INPUT/native" \
+      "$W2_PYTHON" -m robo_advisor.rl.train --config "$CONFIG" --dataset-dir "$INPUT/native" \
         --preflight-spec "$PREFLIGHT" --run-id "$RUN" > "$ROOT/logs/$RUN.train.log" 2>&1
     fi
 
     if [[ ! -f "$OUTPUT/manifest.json" ]]; then
-      "$PYTHON" - "$ROOT" "$PREFLIGHT" "$MANIFEST" "$CHECKPOINT" "$SPEC" <<'PY'
+      "$W2_PYTHON" - "$ROOT" "$PREFLIGHT" "$MANIFEST" "$CHECKPOINT" "$SPEC" <<'PY'
 from pathlib import Path
 import sys
 
@@ -41,7 +46,7 @@ spec.write_bytes(json_bytes({
     for key, path in files.items()
 }))
 PY
-      "$PYTHON" -m robo_advisor.backtest.next_open_comparison --root "$ROOT" \
+      "$W2_PYTHON" -m robo_advisor.backtest.next_open_comparison --root "$ROOT" \
         --spec "$SPEC" --output "$OUTPUT" > "$ROOT/logs/$RUN.compare.log" 2>&1
     fi
     printf '%s %s 비교 완료\n' "$(date -Is)" "$RUN"

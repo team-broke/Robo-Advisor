@@ -128,3 +128,44 @@ research_datasets:
       - Price-only returns omit cash distributions. Historical vintages and the reference calendar remain unverified.
       - KTB10Y rows missing or OHLC-invalid in Yahoo are reconstructed from Naver within the same distribution segment.
       - PPO updates end before Validation begins in 2024. The execution cutoff includes Validation for checkpoint selection only.
+  # #196 11종 W2 두 시작일. x86_64 학습 PC에서 같은 테이프로 변환한 로컬 연구 입력.
+  - dataset_id: w2-11asset-2008-h10-next-open-price-only-v1
+    source_use_policy: local_academic_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/pull/198
+    allowed_train_start: "2008-01-01T00:00:00+09:00"
+    allowed_train_end: "2024-12-30T15:30:00+09:00"
+    file_sha256:
+      macd.parquet: 806c359f078f11b12d3c858e93fafeb0143b04509447d30cfb99ee02d0d6ca6f
+      market_execution.json: d25a04c5d137d2ba7d564df4f835f5e073beeb879106fc2597e2c2c6cfecac8f
+      returns.parquet: 57f24be852795f6f789e1b505645f18ce0deebe76080f5d002abca9c702e13eb
+      rsi.parquet: 32d1e23c5b4df505c88da3a444538a40a70b3fdbca4da83ea2f3d3d86723f45b
+    preflight_spec_sha256:
+      - b7c70ccb17d366d632686e3ef901ea6333e8c4d120d97c05352b4fb8750732f7  # sharpe, seed 42
+      - 9c99009920e55fad269c7f78e86187cfe5fbd6f038749858c71a01f8c6e9d482  # sharpe, seed 123
+      - 3139e9f8c06ba6ec1b1b0f4948b0c17f170f33ecfe7ff4fe9940bb5037c32a06  # sharpe, seed 2024
+    limitations:
+      - Local noncommercial academic research only. Source-use permissions remain unverified.
+      - Source prices, tapes, inputs and model weights may not be redistributed or publicly served.
+      - Historical price and FX release times are assumed. H.10 maximum observation age is 14 calendar days.
+      - Price-only returns omit cash distributions. Historical vintages and the reference calendar remain unverified.
+      - PPO updates end before Validation begins in 2024. The execution cutoff includes Validation for checkpoint selection only.
+  - dataset_id: w2-11asset-2018-h10-next-open-price-only-v1
+    source_use_policy: local_academic_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/pull/198
+    allowed_train_start: "2018-02-01T00:00:00+09:00"
+    allowed_train_end: "2024-12-30T15:30:00+09:00"
+    file_sha256:
+      macd.parquet: b1565a3f9001868af1ed8ec0ddc61844317c95ca25f583ef0869cd7b584d6e84
+      market_execution.json: d25a04c5d137d2ba7d564df4f835f5e073beeb879106fc2597e2c2c6cfecac8f
+      returns.parquet: bc921abeb35c9e65d9474f057cc1447599ebd7441d84e056db74ac2a5f58d63a
+      rsi.parquet: 6a227b6013f2aadac7688a040c395f8cb0e82d8f9ed0b3ac7f7b42b8a5d1902d
+    preflight_spec_sha256:
+      - 54c7f26b2689c2093a2dfea0281c412a0b3c2d35b7fa4ef38aba6175e30cdc5f  # sharpe, seed 42
+      - 860103e4a5425b1ef5621a1babdea1ba5fd3a786eebcf253a6d80d87cca1c07b  # sharpe, seed 123
+      - 8eb236e5395bffa81893ad4ef2468e6ca3a08fc22911111ab4a85ef97516de74  # sharpe, seed 2024
+    limitations:
+      - Local noncommercial academic research only. Source-use permissions remain unverified.
+      - Source prices, tapes, inputs and model weights may not be redistributed or publicly served.
+      - Historical price and FX release times are assumed. H.10 maximum observation age is 14 calendar days.
+      - Price-only returns omit cash distributions. Historical vintages and the reference calendar remain unverified.
+      - PPO updates end before Validation begins in 2024. The execution cutoff includes Validation for checkpoint selection only.
