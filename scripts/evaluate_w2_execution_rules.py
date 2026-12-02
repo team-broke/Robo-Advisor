@@ -10,6 +10,8 @@
 - 선택: Validation 2024에서 선택 보상 ``return`` seed 3개의 평균 Sharpe가 가장 높은 규칙.
   최고값과 0.005 이내인 규칙들 중에서는 거래가 적고(월간 < 5 < 2 < 1%p < 매일) 배율이 작은 규칙을 고른다.
 - Test 2025: 선택된 규칙 하나만, 한 번만 평가한다(결과 파일이 있으면 거부).
+- diagnose: 선택 뒤 해석용. 같은 거래 문턱을 동일가중·13칸 균등에 적용해 규칙 자체의 효과를 본다.
+  PPO 결과나 선택에는 영향을 주지 않는다.
 
     cd ~/ra-w2 && PYTHONPATH=$PWD/src:$PWD python scripts/evaluate_w2_execution_rules.py validation
     cd ~/ra-w2 && PYTHONPATH=$PWD/src:$PWD python scripts/evaluate_w2_execution_rules.py test
@@ -114,6 +116,41 @@ def evaluate(period, names):
     return rows
 
 
+def diagnose(path):
+    """같은 문턱 규칙을 균등 배분에 적용한 결과(모델 무관). 실행 규칙 자체의 효과를 분리한다."""
+    checked = authorize(preflight_for("return", 42))
+    environment, _ = evaluation_environment(checked)
+    periods = {p.name: p for p in checked.periods}
+    assets = len(checked.dataset.returns.columns)
+    held = slice(
+        checked.config.env.lookback * assets, (checked.config.env.lookback + 1) * assets + 1
+    )
+    equal = np.r_[np.full(assets, 1 / assets), 0.0]
+    uniform = np.full(assets + 1, 1 / (assets + 1))
+
+    def banded(weights, threshold):
+        def decide(observation, at, valuation):
+            current = np.asarray(observation[held], dtype=float)
+            return weights.copy() if np.abs(weights - current).max() > threshold else None
+
+        return decide
+
+    cases = {
+        "equal_weight_monthly": lambda: equal_weight(assets),
+        "equal_weight_band5": lambda: banded(equal, 0.05),
+        "uniform13_with_cash_band5": lambda: banded(uniform, 0.05),
+    }
+    result = {
+        period: {
+            name: replay(checked, environment, periods[period], make())
+            for name, make in cases.items()
+        }
+        for period in ("validation", "test")
+    }
+    path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(path)
+
+
 def mean(rows, name, key, reward=None):
     values = [
         row["metrics"][name][key]
@@ -145,7 +182,7 @@ def summary(rows, names):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("validation", "test"))
+    parser.add_argument("stage", choices=("validation", "test", "diagnose"))
     args = parser.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
     validation_path, test_path = OUT / "validation.json", OUT / "test.json"
@@ -174,6 +211,9 @@ def main(argv=None):
             encoding="utf-8",
         )
         print(f"selected: {chosen} (validation Sharpe {scores[chosen]:.4f})")
+        return
+    if args.stage == "diagnose":
+        diagnose(OUT / "diagnostics.json")
         return
     if test_path.exists():
         raise SystemExit("Test 2025 was already evaluated once; refusing to evaluate again")
