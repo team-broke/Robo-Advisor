@@ -98,6 +98,7 @@ class EnvironmentConfig(StrictConfig):
     trade_band: float = Field(default=0.0, ge=0, lt=1)
     # 결정 시점의 MVO 추천 비중(직전 252개 결정 구간)을 관측 끝에 붙인다(#194). 기본은 끈다.
     mvo_observation: bool = Field(default=False, strict=True)
+    factor_beta_mode: Literal["off", "observe", "reward"] = "off"
     # 학습 에피소드에서 Safe-Guard를 적용하는 방식(#205). observe면 학습 환경만 종료하지 않고(mdd_limit=1.0)
     # Validation·Test 평가와 서빙은 mdd_limit을 그대로 쓴다.
     training_safeguard: Literal["terminate", "observe"] = "terminate"

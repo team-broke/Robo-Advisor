@@ -7,6 +7,12 @@ import numpy as np
 import pandas as pd
 from gymnasium import spaces
 
+from robo_advisor.rl.factor_beta import (
+    BETA_LIMIT,
+    FACTOR_NAMES,
+    FACTOR_REWARD_WEIGHT,
+    factor_beta_panel,
+)
 from robo_advisor.rl.accounting import rebalance_step
 from robo_advisor.rl.rewards import RewardVariant, calculate_reward
 from robo_advisor.rl.safeguard import MDDSafeguard
@@ -94,6 +100,8 @@ class PortfolioEnv(gym.Env):
         max_tilt: float = 0.03,
         trade_band: float = 0.0,
         mvo_observation: bool = False,
+        factor_beta_mode: str = "off",
+        factor_panel: tuple[np.ndarray, np.ndarray] | None = None,
         mvo_weights=None,
         mvo_base=None,
     ):
@@ -206,6 +214,22 @@ class PortfolioEnv(gym.Env):
             self._mvo_base = mvo_base
         elif mvo_base is not None:
             raise ValueError("mvo_base requires action_mode mvo_tilt")
+        if factor_beta_mode not in {"off", "observe", "reward"}:
+            raise ValueError("factor_beta_mode must be off, observe or reward")
+        self._factor_mode = factor_beta_mode
+        self._betas = None
+        if factor_beta_mode != "off":
+            betas, scores = factor_beta_panel(returns) if factor_panel is None else factor_panel
+            if (
+                betas.shape != (len(index), n_assets, len(FACTOR_NAMES))
+                or scores.shape != (len(index), n_assets)
+                or not np.isfinite(betas).all()
+                or not np.isfinite(scores).all()
+                or (np.abs(betas) > BETA_LIMIT).any()
+            ):
+                raise ValueError("factor beta panel must match the environment dates and assets")
+            self._betas = betas.reshape(len(index), -1)
+            self._factor_scores = scores
         self.lookback = lookback
         self.n_assets = n_assets
         self._initial_nav = float(initial_nav)
@@ -228,14 +252,18 @@ class PortfolioEnv(gym.Env):
         self.action_space = spaces.Box(-20.0, 20.0, (n_assets + 1,), dtype=np.float64)
         size = n_assets * (lookback + 4) + 1
         extra = n_assets if self._mvo is not None else 0
-        low = np.full(size + extra, -np.inf)
-        high = np.full(size + extra, np.inf)
+        beta_size = 0 if self._betas is None else self._betas.shape[1]
+        low = np.full(size + extra + beta_size, -np.inf)
+        high = np.full(size + extra + beta_size, np.inf)
+        if beta_size:
+            low[-beta_size:] = -BETA_LIMIT
+            high[-beta_size:] = BETA_LIMIT
         low[: lookback * n_assets] = -1
         offset = lookback * n_assets
         low[offset : offset + 2 * n_assets + 1] = 0
         high[offset : offset + 2 * n_assets + 1] = 1
-        low[size - n_assets :] = 0
-        high[size - n_assets :] = 1
+        low[size - n_assets : size + extra] = 0
+        high[size - n_assets : size + extra] = 1
         self.observation_space = spaces.Box(low, high, dtype=np.float64)
         self._done = True
 
@@ -265,6 +293,7 @@ class PortfolioEnv(gym.Env):
                 self._macd[self._cursor],
                 self._scores[self._cursor],
                 *(() if self._mvo is None else (self._mvo[self._cursor],)),
+                *(() if self._betas is None else (self._betas[self._cursor],)),
             )
         )
 
@@ -331,6 +360,10 @@ class PortfolioEnv(gym.Env):
             penalty_lambda=self._penalty,
             benchmark_log_return=benchmark,
         )
+        if self._factor_mode == "reward":
+            reward += FACTOR_REWARD_WEIGHT * float(
+                result.weights[:-1] @ self._factor_scores[self._cursor]
+            )
         self._history.append(log_return)
         self._nav, self._weights = result.nav, result.weights
         self._cursor += 1
