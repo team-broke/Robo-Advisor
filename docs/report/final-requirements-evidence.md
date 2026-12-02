@@ -180,6 +180,14 @@ Colima의 새 Linux 환경에서 API·Next.js·Streamlit 이미지를 빌드하�
 
 2026년 동일가중 Sharpe는 0.071이었다. 시장 Sharpe는 0.542, 누적수익률은 +11.25%였다. PPO의 시장 대비 Sharpe는 **+0.761**이다. PPO 최대낙폭은 15.98%였고 10월 13일에 가드가 발동했다. 2025–2026 연속 평가는 연말에 NAV·보유 비중·가드 상태를 초기화하지 않았다. 2025년은 전략 연구에서 이미 확인했던 구간이므로 연속 결과는 별도 참고 수치로 사용한다. [홀드아웃 집계](w2-relative-trend-2026-holdout.json) · [전략별 12개 지표](w2-relative-trend-frozen-periods.json)
 
+### 월간 MVO 대조와 추정 범위
+
+같은 216개 평가 전이에서 PPO가 월간 결정 11회 모두 MVO 배분을 선택했다. 같은 가드·체결·비용을 적용한 MVO와 Sharpe 1.304, 누적수익률 +28.52%, 최대낙폭 15.98%가 일치했다. 일별 수익률의 최대 절대 차이는 0이다. PPO의 추가 개선 폭은 이 기간에 관측되지 않았다.
+
+동일 날짜를 묶어 1만 번 재표집한 21거래일 블록 부트스트랩의 95% 구간은 동일가중 대비 Sharpe [+0.234, +2.089], 시장 대비 누적수익률 [−20.82, +38.80]%p다. 10·42거래일 민감도와 네 고정 배분 비교를 집계에 포함했다. [2026년 MVO 및 불확실성 집계](w2-relative-trend-2026-audit.json)
+
+세 정책 버전의 4개 과거 평가 창과 체크포인트 선택 기록을 보존했다. v1의 집계에는 현금 고정형 낙폭 가드를 동일가중에 적용했고, v2·v3의 기준 동일가중에는 낙폭 가드를 적용하지 않았다. [세 버전의 집계·선택 기록](w2-relative-trend-research-runs.json)
+
 ### 2001년부터 평가 기간을 분류한 근거
 
 | 기간 | 처리 |
@@ -215,6 +223,10 @@ python -m scripts.evaluate_frozen_2026 \
 python -m scripts.report_frozen_ppo_periods \
   "$FREEZE" "$CHECKPOINT" "$PREFLIGHT" "$REPLAY" "$RUN/replay-holdout-2026/private-daily.parquet" \
   "$RUN/2026-sources" "$INDEXES" "$RUN/pretrain-sources" "$RUN/replay-period-metrics.json"
+python -m scripts.audit_frozen_2026 \
+  "$FREEZE" "$CHECKPOINT" "$PREFLIGHT" "$RUN/2026-sources" "$INDEXES" \
+  "$RUN/replay-holdout-2026/scorecard.json" "$RUN/replay-holdout-2026/private-daily.parquet" \
+  "$RUN/replay-holdout-2026/audit.json"
 ```
 
 새로 수집해야 할 경우 `python -m scripts.collect_frozen_ppo_sources "$FREEZE" <비공개-출력-폴더>`를 실행한다. `--pretraining-coverage`는 2001년 이후 동일 자산으로 평가 가능한 날짜를 점검하기 위한 초기 가격 파일을 별도 폴더에 수집한다.
