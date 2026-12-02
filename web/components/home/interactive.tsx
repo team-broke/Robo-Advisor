@@ -5,17 +5,7 @@ import { KeyboardEvent, useMemo, useState } from "react";
 
 import { EASE } from "@/components/motion/primitives";
 import { type Answers, CASH, type Row, type Weights, displayName, percent, pp, reasons, tradeoffs } from "@/lib/advisor";
-import {
-  type Anova,
-  type AssetClass,
-  CLASSES,
-  type Point,
-  type Signal,
-  type StrategyRow,
-  assetClass,
-  classTotals,
-  featureLabel,
-} from "@/lib/dashboard";
+import { type Anova, type AssetClass, CLASSES, type Point, type Signal, type StrategyRow, assetClass, classTotals, featureLabel, anovaTestLabel } from "@/lib/dashboard";
 
 // ---------------------------------------------------------------- 공통
 
@@ -631,13 +621,19 @@ export function AnovaExplorer({ anova }: { anova: Anova }) {
         const significant = r.p !== null && r.p < anova.alpha;
         return (
           <li
-            key={r.effect}
-            onPointerEnter={() => setHover(r.effect)}
+            key={r.id}
+            tabIndex={0}
+            onPointerEnter={() => setHover(r.id)}
             onPointerLeave={() => setHover(null)}
-            className={`rounded-xl border px-4 py-3 transition-colors ${hover === r.effect ? "border-line-strong bg-tint/[0.04]" : "border-line"}`}
+            onFocus={() => setHover(r.id)}
+            onBlur={() => setHover(null)}
+            className={`rounded-xl border px-4 py-3 transition-colors ${hover === r.id ? "border-line-strong bg-tint/[0.04]" : "border-line"}`}
           >
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[14px]">{r.effect}</span>
+              <span className="min-w-0">
+                <span className="block text-[11px] text-ink-4">{anovaTestLabel(r.test)}</span>
+                <span className="text-[14px]">{r.label}</span>
+              </span>
               <span className={`rounded px-1.5 py-0.5 text-[11px] ${significant ? "bg-ink text-bg" : "border border-line-strong text-ink-3"}`}>
                 {significant ? "의미 있음" : "불확실"}
               </span>
@@ -654,7 +650,7 @@ export function AnovaExplorer({ anova }: { anova: Anova }) {
               </div>
               <span className="tabular w-12 text-right text-[12px]">{r.eta !== null ? r.eta.toFixed(2) : "–"}</span>
             </div>
-            {hover === r.effect && (
+            {hover === r.id && (
               <p className="tabular mt-2 text-[12px] text-ink-3">
                 F={r.F !== null ? r.F.toFixed(2) : "–"} · p={r.p !== null ? r.p.toFixed(3) : "–"} (유의수준 {anova.alpha}) ·{" "}
                 {significant

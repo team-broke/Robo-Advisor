@@ -601,14 +601,17 @@ function AnovaCard({ anova }: { anova: NonNullable<DashboardData["anova"]> }) {
         <h3 className="label">통계적으로 의미 있는 차이인가요</h3>
       </header>
       <ul className="mt-4 space-y-3 text-[13px]">
-        {anova.rows.slice(0, 4).map((r) => {
+        {anova.rows.map((r) => {
           const significant = r.p !== null && r.p < anova.alpha;
           return (
             <li
-              key={r.effect}
+              key={r.id}
               className="flex items-center justify-between gap-3"
             >
-              <span className="text-ink-2">{r.effect}</span>
+              <span className="min-w-0 text-ink-2">
+                <span className="mr-1.5 text-[11px] text-ink-4">검정 {r.test}</span>
+                {r.label}
+              </span>
               <span className="flex items-center gap-2">
                 <span className="tabular text-[12px] text-ink-3">
                   p={r.p !== null ? r.p.toFixed(3) : "–"}
