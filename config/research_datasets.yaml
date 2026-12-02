@@ -28,6 +28,17 @@ research_datasets:
       - bab2c9a7221a4a701489b24119fdcc03990c6cd6992f01f3ed366c75de691042  # mdd_penalty, seed 2024
       # 학습 예산 시험(#169): return, seed 42, 100만 스텝, 검증 2.5만·체크포인트 25만 스텝마다. 보고서 미반영.
       - e1f165c82cebd1c33af1609204cd83e11c03605668d1e6eae4a6b98bdf79c85a  # return, seed 42, 1m
+      # 기울기 행동·초과수익 보상 실험(#175): tilt, max_tilt 0.02, 30만 스텝, 검증 1만·체크포인트 5만 스텝마다
+      # t1 = excess_return + trade_band 0.02, t2 = excess_return + trade_band 0, t3 = return + trade_band 0.02
+      - 9f76571fe5e3e66060450232ca8296004f9da8356f480c709c72eaeefdbd0c62  # excess_return, seed 42, t1
+      - 886e9483486ca86263e08ecad336cf4b77ecf826375f263574c336a8d6a6a0fc  # excess_return, seed 123, t1
+      - 2dc1c87e84d48eaca23d4ff6075825fb16473d3b5bd1753443fa8ec200132353  # excess_return, seed 2024, t1
+      - 489675fe32a1e1ca26d567bcf7c95932b113962a37cab4de786af199a4531dd0  # excess_return, seed 42, t2
+      - 6b61972126672b0bee0cafdd1714dd52d734ddb7ce19213f3b4ff5e987e9c59d  # excess_return, seed 123, t2
+      - 8df838e8b496e285634154447205f52627988addb60dfd4ee884bfe5664d23af  # excess_return, seed 2024, t2
+      - 33bab01578635294e1136c32b100122a8a809d816f2fcbe47f97adbf8b7d1081  # return, seed 42, t3
+      - eecd91cb9ebbaaa0d711096aea417014891e9eb2f845c2d0ebb8317315ff3037  # return, seed 123, t3
+      - e65cae5bca92ef515bfa99974c5562ca36ea04c4fff8efaf5a3676cb259b2e1d  # return, seed 2024, t3
     limitations:
       - Noncommercial academic research service only. ETF source-use permissions remain unverified.
       - No redistribution of source prices, execution tape, training inputs or model weights. Only derived outputs (target weights, aggregate metrics, return curves, SHAP attributions, risk tag summaries) may be served publicly. Explicit supplier restrictions still apply.
