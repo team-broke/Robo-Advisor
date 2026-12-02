@@ -66,7 +66,7 @@ def test_budget_overrides_change_only_listed_keys(tmp_path, recipe):  # noqa: F8
 def test_only_budget_keys_can_be_overridden():
     base = {"seed": 1, "env": {"reward_variant": "return", "lookback": 20}}
     with pytest.raises(ValueError, match="may be overridden"):
-        variant_config(base, "return", 1, {"env.lookback": 30})
+        variant_config(base, "return", 1, {"ppo.learning_rate": 1e-4})
 
 
 def test_short_architecture_preserves_other_parameters(tmp_path, recipe):  # noqa: F811
@@ -148,3 +148,16 @@ def test_cli_combines_short_architecture_and_environment_options(tmp_path, recip
     assert cfg.env.action_mode == "tilt"
     assert cfg.env.max_tilt == 0.02 and cfg.env.trade_band == 0.02
     assert cfg.env.reward_variant.value == "excess_return"
+
+
+def test_lookback_and_lambda_can_be_overridden(tmp_path, recipe):  # noqa: F811
+    root, spec = convert(tmp_path, recipe)
+    base = check_inputs(spec, root).config
+    overrides = {"env.penalty_lambda": 2.0}
+    (row,) = make_variants(root / "preflight.json", ["mdd_penalty"], [base.seed], overrides, "l2")
+    assert row["technical_status"] == "passed"
+    effective = check_inputs(json.loads((root / row["preflight"]).read_text()), root).config
+    assert (
+        effective.env.penalty_lambda == 2.0 and effective.env.reward_variant.value == "mdd_penalty"
+    )
+    assert effective.env.lookback == base.env.lookback and effective.ppo == base.ppo
