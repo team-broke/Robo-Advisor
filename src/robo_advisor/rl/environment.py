@@ -262,8 +262,8 @@ class PortfolioEnv(gym.Env):
         offset = lookback * n_assets
         low[offset : offset + 2 * n_assets + 1] = 0
         high[offset : offset + 2 * n_assets + 1] = 1
-        low[size - n_assets :] = 0
-        high[size - n_assets :] = 1
+        low[size - n_assets : size + extra] = 0
+        high[size - n_assets : size + extra] = 1
         self.observation_space = spaces.Box(low, high, dtype=np.float64)
         self._done = True
 
