@@ -72,6 +72,7 @@ class MonthlyMix(gym.Env):
         _, info = self.daily.reset(seed=seed)
         self.at = info["timestamp"]
         self.nav = float(info["nav"])
+        self.current_weights = info.get("weights")
         self.finished = False
         self.ledger = []
         return self._features(), info
@@ -85,16 +86,22 @@ class MonthlyMix(gym.Env):
     def step(self, action):
         return self.advance(MVO_SHARES[action])
 
+    def _target(self, share):
+        base = self.weights[self.at]
+        return np.r_[share * base + (1 - share) / len(base), 0.0]
+
+    def _order(self, target):
+        return target
+
     def advance(self, share):
         if self.finished:
             raise gym.error.ResetNeeded("reset is required before stepping")
         start, initial_nav = self.at, self.nav
-        base = self.weights[self.at]
-        target = np.r_[share * base + (1 - share) / len(base), 0.0]
+        target = self._target(share)
         complete = True
         turnover = cost = 0.0
         while True:
-            _, _, terminated, truncated, info = self.daily.step_target(target)
+            _, _, terminated, truncated, info = self.daily.step_target(self._order(target))
             target = None
             at, nav = info["timestamp"], float(info["nav"])
             complete &= info["execution_complete"]
@@ -103,6 +110,7 @@ class MonthlyMix(gym.Env):
             if self.record:
                 self.ledger.append((at, nav / self.nav - 1, info["turnover"], info["cost"]))
             self.at, self.nav = at, nav
+            self.current_weights = info.get("weights")
             if terminated or truncated or _month(at) != _month(start):
                 break
         self.finished = terminated or truncated
@@ -110,7 +118,11 @@ class MonthlyMix(gym.Env):
             raise ValueError(f"incomplete next-open replay at {at}: {info['reason']}")
         log_return = float(np.log(self.nav / initial_nav))
         reference = 0.0 if self.baseline is None else self.baseline[start]
-        observation = np.zeros(5, dtype=np.float32) if self.finished else self._features()
+        observation = (
+            np.zeros(self.observation_space.shape, dtype=np.float32)
+            if self.finished
+            else self._features()
+        )
         return (
             observation,
             (log_return - reference) * 100,

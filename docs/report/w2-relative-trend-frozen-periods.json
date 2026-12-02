@@ -1,0 +1,205 @@
+{
+  "continuous_guard_events": [
+    [
+      "exit",
+      "2026-10-13T06:30:00+00:00"
+    ]
+  ],
+  "freeze_sha256": "e342985a699ec76e7ae11a69894c6101a65f370b6527b4373e0729cdfcaeb62b",
+  "model_sha256": "6fc637545faa1a1b791ca650b8d29c833bba475976159c0713f866a357cb79ce",
+  "periods": {
+    "2025": {
+      "cumulative_return_delta_market": 0.19658454759604793,
+      "first_valuation": "2025-01-03T06:30:00+00:00",
+      "intervals": 232,
+      "last_valuation": "2025-12-30T06:30:00+00:00",
+      "metrics": {
+        "equal": {
+          "alpha": -0.04324719506729383,
+          "beta": 0.5984073871008094,
+          "cagr": 0.20678662452122554,
+          "calmar": 2.24942046186751,
+          "cumulative_return": 0.1889179332138904,
+          "cvar_95": 0.018863197958092263,
+          "information_ratio": -1.9824346763533904,
+          "mdd": 0.09192884479656038,
+          "sharpe": 1.5284210833270375,
+          "sortino": 2.306882215631962,
+          "var_95": 0.012245517250477638,
+          "volatility": 0.12838038847796057
+        },
+        "market": {
+          "alpha": 0.0,
+          "beta": 1.0,
+          "cagr": 0.4695919616754902,
+          "calmar": 3.107226357429198,
+          "cumulative_return": 0.4253685860306726,
+          "cvar_95": 0.02399354940063076,
+          "information_ratio": null,
+          "mdd": 0.15112898374871309,
+          "sharpe": 2.31182970285132,
+          "sortino": 3.511702444421431,
+          "var_95": 0.016177464802447725,
+          "volatility": 0.1730979635668951
+        },
+        "ppo": {
+          "alpha": 0.2944191164863748,
+          "beta": 0.6053268858907392,
+          "cagr": 0.6910056209330762,
+          "calmar": 13.577789010962274,
+          "cumulative_return": 0.6219531336267206,
+          "cvar_95": 0.020866469867067323,
+          "information_ratio": 1.1002238701571108,
+          "mdd": 0.050892352236080574,
+          "sharpe": 3.643054312812053,
+          "sortino": 6.110038551069816,
+          "var_95": 0.012895976544038889,
+          "volatility": 0.1473089760934031
+        }
+      },
+      "role": "retrospective replay; seen during strategy research",
+      "sharpe_delta_equal_weight": 2.1146332294850154
+    },
+    "2025-2026": {
+      "cumulative_return_delta_market": 0.4752768098786071,
+      "first_valuation": "2025-01-03T06:30:00+00:00",
+      "intervals": 449,
+      "last_valuation": "2026-11-30T06:30:00+00:00",
+      "metrics": {
+        "equal": {
+          "alpha": -0.02612101335512,
+          "beta": 0.4693544744240025,
+          "cagr": 0.10364236655258585,
+          "calmar": 0.4524444516077608,
+          "cumulative_return": 0.19209061041531084,
+          "cvar_95": 0.023703709732766354,
+          "information_ratio": -1.0642254089951784,
+          "mdd": 0.229072024608309,
+          "sharpe": 0.7042751449169716,
+          "sortino": 1.0236906956425824,
+          "var_95": 0.017028842551464418,
+          "volatility": 0.15763414390670072
+        },
+        "market": {
+          "alpha": -1.0928757898653885e-16,
+          "beta": 1.0000000000000004,
+          "cagr": 0.2948079372449701,
+          "calmar": 0.8555760958962643,
+          "cumulative_return": 0.5846065341969153,
+          "cvar_95": 0.039256839351008106,
+          "information_ratio": null,
+          "mdd": 0.3445724333101454,
+          "sharpe": 1.1254101703279786,
+          "sortino": 1.6014124540677834,
+          "var_95": 0.028644704370885943,
+          "volatility": 0.2596262613573583
+        },
+        "ppo": {
+          "alpha": 0.25912019867285496,
+          "beta": 0.5718383792775557,
+          "cagr": 0.5001797541686477,
+          "calmar": 3.129618442863796,
+          "cumulative_return": 1.0598833440755224,
+          "cvar_95": 0.03143872332234511,
+          "information_ratio": 0.7622837473252104,
+          "mdd": 0.15982132112915082,
+          "sharpe": 2.115370394836989,
+          "sortino": 3.149403537218181,
+          "var_95": 0.02023878319193073,
+          "volatility": 0.20147931937785724
+        }
+      },
+      "role": "continuous retrospective check with portfolio state carried across years",
+      "sharpe_delta_equal_weight": 1.4110952499200171
+    },
+    "2026": {
+      "cumulative_return_delta_market": 0.17275617707527235,
+      "first_valuation": "2026-01-05T06:30:00+00:00",
+      "intervals": 216,
+      "last_valuation": "2026-11-30T06:30:00+00:00",
+      "metrics": {
+        "equal": {
+          "alpha": -0.06339889987640829,
+          "beta": 0.428540357414898,
+          "cagr": -0.0038235692890543627,
+          "calmar": -0.016691559687816385,
+          "cumulative_return": -0.0032782414939341864,
+          "cvar_95": 0.026786340939615114,
+          "information_ratio": -0.7440139207516456,
+          "mdd": 0.22907201966544133,
+          "sharpe": 0.07078061904035418,
+          "sortino": 0.1009477544579072,
+          "var_95": 0.01939720487160293,
+          "volatility": 0.18416806380400755
+        },
+        "market": {
+          "alpha": 1.0928757898653885e-16,
+          "beta": 0.9999999999999993,
+          "cagr": 0.13242813980422508,
+          "calmar": 0.3843259849084573,
+          "cumulative_return": 0.11248674487894483,
+          "cvar_95": 0.04522415414855265,
+          "information_ratio": null,
+          "mdd": 0.34457243331014464,
+          "sharpe": 0.5423390387331485,
+          "sortino": 0.7587940316955798,
+          "var_95": 0.037758425453607636,
+          "volatility": 0.32887164719883916
+        },
+        "ppo": {
+          "alpha": 0.22538747792139663,
+          "beta": 0.5513797679591141,
+          "cagr": 0.34013769873952326,
+          "calmar": 2.1282373165703428,
+          "cumulative_return": 0.2852429219542172,
+          "cvar_95": 0.03852406209887488,
+          "information_ratio": 0.6465286547073861,
+          "mdd": 0.15982132071984134,
+          "sharpe": 1.3035963957480299,
+          "sortino": 1.877227091083329,
+          "var_95": 0.02899700429753807,
+          "volatility": 0.2483372441445044
+        }
+      },
+      "role": "frozen holdout; initialized separately",
+      "sharpe_delta_equal_weight": 1.2328157767076757
+    }
+  },
+  "pretraining_coverage": {
+    "available_close_to_close_intervals_upper_bound": 217,
+    "earliest_original_model_input": "2007-01-04T06:30:00+00:00",
+    "first_common_source_date": "2006-02-06",
+    "last_pretraining_source_date": "2007-01-03",
+    "required_warmup_intervals": 252,
+    "source_sha256": {
+      "DBC": "2597f9c537f063367e31fa5d32f4bd46ac33dfc69965ddf53adcfa85dc50ba4e",
+      "EEM": "5339add6f48d36f1e40aa6fb6de72ec583297b1021a0c290229382c2b41cfec1",
+      "EFA": "ca86e2a05899e54054f13f88e2ce418e0263862d6ca3169606f5866ee8e3e37b",
+      "GLD": "acf32fcb4f022731713c7956491be0c1daaac92d3352b472fd76df880727643b",
+      "IEF": "ad944d3e67a1b8cd39758f5f862f839877f4341395809cf69dffb01bdffa2499",
+      "IWM": "102e8924af58a3b09ff08ae06d956a418debd709d2e99e0997083e76fac6e5e7",
+      "KODEX_200": "449d4df46566fd6e3d60e37675482c4fd62eb08de38f61d81b9d001a6fc92ff6",
+      "LQD": "988861810281cc3a2777c5e3c1633e2473c39067387f8bef15e8d433306b5347",
+      "SPY": "52c45b0ba1354032bf66e8e8419735ec0366d8080fa958f37c8ff814748e4671",
+      "TIP": "c9ccc9b6608f1b6a464b8e1726ae3eab3dae654936e5d33900cb1eabdcf5c7b7",
+      "VNQ": "029741705ddd9ab1ae21f351bd09a48e9a69273cb99ac34cf268bc8984065579",
+      "^GSPC": "67e65f0f32a56a27005f7fee37829897e405da8fc661d88184ee61af0a788dea",
+      "^KS11": "62d109153b9a51cfcdcf6697878331fb5d7b5a5e329ff0abc9fe80afce970c11"
+    },
+    "status": "insufficient_history"
+  },
+  "requested_range": [
+    "2001-01-01",
+    "2026-11-30"
+  ],
+  "training_and_selection_bounds": [
+    [
+      "2008-01-01T00:00:00+09:00",
+      "2024-01-01T00:00:00+09:00"
+    ],
+    [
+      "2024-01-01T00:00:00+09:00",
+      "2025-01-01T00:00:00+09:00"
+    ]
+  ]
+}
