@@ -143,6 +143,10 @@ research_datasets:
       - b7c70ccb17d366d632686e3ef901ea6333e8c4d120d97c05352b4fb8750732f7  # sharpe, seed 42
       - 9c99009920e55fad269c7f78e86187cfe5fbd6f038749858c71a01f8c6e9d482  # sharpe, seed 123
       - 3139e9f8c06ba6ec1b1b0f4948b0c17f170f33ecfe7ff4fe9940bb5037c32a06  # sharpe, seed 2024
+      # 학습 예산 시험: 30만 스텝, 2.5만 스텝마다 Validation.
+      - 63d8368c943eededa14956f1461da010a90ae16957c8cc17b57866ff75698eb5  # sharpe, seed 42, 300k
+      - 94d87d745b7617d2678f1bc95b358cad016a7d97e6e3709ab9c8ddd3435463ff  # sharpe, seed 123, 300k
+      - 2d6d3679398e23ccfa8bec9bc4777ead053ed421511f7fb30258e4fdf9faa08c  # sharpe, seed 2024, 300k
     limitations:
       - Local noncommercial academic research only. Source-use permissions remain unverified.
       - Source prices, tapes, inputs and model weights may not be redistributed or publicly served.

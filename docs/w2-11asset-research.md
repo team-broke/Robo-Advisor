@@ -43,3 +43,21 @@ for year in 2008 2018; do
 done
 bash scripts/run_historical_w2.sh "$ROOT"
 ```
+
+## 2008년 시작판 학습 예산 시험
+
+2008년 시작 입력에서 목표 스텝만 30만으로 늘리고, Validation을 2.5만 스텝마다 계산한다. 같은 실행에서 10만 스텝 이하의 최고 Validation Sharpe와 10만 초과~30만 스텝의 최고 Validation Sharpe를 seed별로 비교한다. 평가 구간은 2024년이다.
+
+```bash
+python -m scripts.make_experiment_preflights "$ROOT/approved-2008/preflight.json" \
+  --rewards sharpe --seeds 42 123 2024 --tag 300k \
+  --set total_timesteps=300000 --set validation.eval_freq=25000
+export MODELS_DIR="$ROOT/models" ARTIFACTS_DIR="$ROOT/artifacts"
+for seed in 42 123 2024; do
+  python -m robo_advisor.rl.train \
+    --config "$ROOT/approved-2008/training_config-sharpe-s$seed-300k.json" \
+    --dataset-dir "$ROOT/approved-2008/native" \
+    --preflight-spec "$ROOT/approved-2008/preflight-sharpe-s$seed-300k.json" \
+    --run-id "w2-11asset-2008-sharpe-seed$seed-300k-v1"
+done
+```
