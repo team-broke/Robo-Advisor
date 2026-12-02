@@ -123,7 +123,7 @@ python -m scripts.export_frozen_holdout_serving \
 ```bash
 sed -E 's#^(API_(POLICY_DECISIONS|SHAP_DERIVED|BACKTEST_DIR|DASHBOARD_MANIFEST))=#\1=/app/artifacts/served-frozen-2026/#' \
   artifacts/served-frozen-2026/serving.env > artifacts/frozen-compose.env
-printf '\nAPI_REQUIRE_FROZEN_SERVING=true\nAPI_REQUIRE_RESEARCH=true\nAPI_RESEARCH_ISSUER_ROUTING=true\n' >> artifacts/frozen-compose.env
+printf '\nROBO_BIND_ADDRESS=127.0.0.1\nAPI_REQUIRE_FROZEN_SERVING=true\nAPI_REQUIRE_RESEARCH=true\nAPI_RESEARCH_ISSUER_ROUTING=true\n' >> artifacts/frozen-compose.env
 docker compose --env-file .env --env-file artifacts/frozen-compose.env up -d --build --wait
 ```
 

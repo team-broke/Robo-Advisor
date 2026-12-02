@@ -38,7 +38,7 @@ services:
       - ./data:/app/data:ro
       - state:/app/state
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "${ROBO_BIND_ADDRESS:-0.0.0.0}:${API_PORT:-8000}:8000"
     networks: [robo]
     restart: unless-stopped
 
@@ -52,7 +52,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "${DASHBOARD_PORT:-8501}:8501"
+      - "${ROBO_BIND_ADDRESS:-0.0.0.0}:${DASHBOARD_PORT:-8501}:8501"
     networks: [robo]
     restart: unless-stopped
 
@@ -67,7 +67,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "${WEB_PORT:-3000}:3000"
+      - "${ROBO_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-3000}:3000"
     networks: [robo]
     restart: unless-stopped
 
