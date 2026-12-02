@@ -365,6 +365,7 @@ class NextOpenPortfolioEnv(PortfolioEnv):
         reference_decisions=None,
         decision_market="KRX",
         mvo_observation=False,
+        factor_beta_mode="off",
         **kwargs,
     ):
         decisions = _utc_index(decisions)
@@ -411,6 +412,11 @@ class NextOpenPortfolioEnv(PortfolioEnv):
             from robo_advisor.baselines.mvo import monthly_markowitz_panel
 
             base = monthly_markowitz_panel(returns, returns.index[selected])
+        factors = None
+        if factor_beta_mode != "off":
+            from robo_advisor.rl.factor_beta import factor_beta_panel
+
+            factors = tuple(panel[selected] for panel in factor_beta_panel(returns))
         super().__init__(
             returns.iloc[selected],
             rsi.iloc[selected],
@@ -420,6 +426,8 @@ class NextOpenPortfolioEnv(PortfolioEnv):
             mvo_observation=mvo_observation,
             mvo_weights=mvo,
             mvo_base=base,
+            factor_beta_mode=factor_beta_mode,
+            factor_panel=factors,
             **kwargs,
         )
 

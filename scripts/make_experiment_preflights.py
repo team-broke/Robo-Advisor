@@ -47,6 +47,7 @@ OVERRIDABLE = (
     "env.penalty_lambda",
     # #194 MVO 추천 비중 관측
     "env.mvo_observation",
+    "env.factor_beta_mode",
     # #205 학습 중 Safe-Guard 관찰 모드
     "env.training_safeguard",
 )
