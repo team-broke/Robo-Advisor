@@ -123,6 +123,23 @@ def test_run_records_history_and_saves_best_model(dataset):
     assert manifest["status"] == "completed"
 
 
+def test_initial_validation_distinguishes_pre_and_post_rollout_at_same_step(dataset):
+    cfg = config(dataset, evaluate_initial=True)
+    result = training.run_training(cfg, run_id="with-initial", smoke=True)
+    manifest = json.loads(result.manifest_path.read_text())
+    history = manifest["validation"]["history"]
+    assert [(row["timesteps"], row["trained_through"]) for row in history] == [
+        (0, 0),
+        (32, 0),
+        (64, 32),
+        (64, 64),
+    ]
+    assert history[0]["metrics"] == history[1]["metrics"]
+    assert manifest["policy_parameter_count"] == sum(
+        item.numel() for item in result.model.policy.parameters() if item.requires_grad
+    )
+
+
 @pytest.mark.leakage
 def test_poisoned_validation_rows_do_not_change_training(dataset):
     clean = training.run_training(config(dataset), run_id="clean", smoke=True)

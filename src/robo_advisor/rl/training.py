@@ -49,6 +49,7 @@ from robo_advisor.rl.rewards import RewardVariant
 from robo_advisor.schemas.risk import RiskTag
 
 PositiveInteger = Annotated[int, Field(gt=0, strict=True)]
+MIN_TRAINING_TIMESTEPS = 100000
 
 
 class StrictConfig(BaseModel):
@@ -131,6 +132,7 @@ class ValidationConfig(StrictConfig):
 
     start: datetime
     eval_freq: PositiveInteger = 50000
+    evaluate_initial: bool = Field(default=False, strict=True)
     metric: Literal[
         "cumulative_return",
         "cagr",
@@ -166,8 +168,19 @@ class TrainingConfig(StrictConfig):
 
     @model_validator(mode="after")
     def training_contract(self, info: ValidationInfo):
-        if self.total_timesteps < 100000 and not (info.context or {}).get("smoke", False):
-            raise ValueError("total_timesteps must be >= 100000 unless smoke is explicitly enabled")
+        context = info.context or {}
+        if self.total_timesteps < MIN_TRAINING_TIMESTEPS and not context.get("smoke"):
+            if not (
+                context.get("research_preflight")
+                and self.validation
+                and self.validation.evaluate_initial
+            ):
+                raise ValueError(
+                    "total_timesteps must be >= 100000 unless smoke or a short research "
+                    "preflight with initial validation is explicitly enabled"
+                )
+            if self.total_timesteps < self.ppo.n_steps * self.n_envs:
+                raise ValueError("short research budget must cover at least one full PPO rollout")
         if self.ppo.batch_size > self.ppo.n_steps * self.n_envs:
             raise ValueError("batch_size must be <= n_steps * n_envs")
         if self.seed + self.n_envs - 1 > 2**32 - 1:
@@ -188,6 +201,7 @@ def load_training_config(
     device: str | None = None,
     total_timesteps: int | None = None,
     smoke: bool = False,
+    research_preflight: bool = False,
 ) -> TrainingConfig:
     """CLI의 명시적 덮어쓰기를 적용한 뒤 전체 설정을 검증한다."""
     with Path(path).open(encoding="utf-8") as stream:
@@ -202,7 +216,9 @@ def load_training_config(
     for key, value in (("device", device), ("total_timesteps", total_timesteps)):
         if value is not None:
             payload[key] = value
-    return TrainingConfig.model_validate(payload, context={"smoke": smoke})
+    return TrainingConfig.model_validate(
+        payload, context={"smoke": smoke, "research_preflight": research_preflight}
+    )
 
 
 @dataclass(frozen=True)
@@ -351,18 +367,20 @@ def run_training(
     진행 상황은 robo_advisor.training 로거로 남기고 실행 디렉터리의 train.log에도 쓴다.
     log_interval초마다 진행률과 최근 에피소드 요약을 기록한다.
 
-    PPO는 rollout 단위로 학습하므로 실제 스텝은 요청값을 초과할 수 있다.
+    일반 실행은 rollout 단위로 요청값을 초과할 수 있다. 짧은 연구 실행은 요청값
+    이내의 마지막 완전한 rollout까지 학습한다.
     save_freq는 n_envs로 나눈 값을 올림해 벡터 호출 간격으로 사용한다.
     warn_only 결정론 설정은 장치·라이브러리 버전 간 완전 동일성을 보장하지 않는다.
     """
-    config = TrainingConfig.model_validate(config.model_dump(), context={"smoke": smoke})
+    context = {"smoke": smoke, "research_preflight": preflight_spec is not None}
+    config = TrainingConfig.model_validate(config.model_dump(), context=context)
     requested_config = config
     requested_device = config.device
     device = resolve_device(requested_device)
     resolved = config.model_dump(mode="json")
     resolved["device"] = device
     resolved["data"]["dataset_dir"] = str(config.data.dataset_dir.expanduser().resolve())
-    config = TrainingConfig.model_validate(resolved, context={"smoke": smoke})
+    config = TrainingConfig.model_validate(resolved, context=context)
     run_id = (
         run_id if run_id is not None else datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     )
@@ -386,6 +404,10 @@ def run_training(
     gate, checked = authorize_training_input(
         requested_config, smoke=smoke, preflight_spec=preflight_spec
     )
+    rollout_steps = config.ppo.n_steps * config.n_envs
+    training_steps = config.total_timesteps
+    if gate["kind"] == "research" and training_steps < MIN_TRAINING_TIMESTEPS:
+        training_steps = training_steps // rollout_steps * rollout_steps
     if (
         preflight_spec is not None
         and hashlib.sha256(Path(preflight_spec).read_bytes()).hexdigest() != spec_sha256
@@ -467,6 +489,8 @@ def run_training(
     }
     if dataset.execution is not None:
         manifest["environment_version"] = ENVIRONMENT_VERSION
+    if training_steps != config.total_timesteps:
+        manifest["effective_total_timesteps"] = training_steps
     validator = None
     if validation_data is not None:
         from robo_advisor.rl.validation import ValidationCallback
@@ -479,6 +503,7 @@ def run_training(
             metric=config.validation.metric,
             higher_is_better=config.validation.higher_is_better,
             best_path=model_dir / "best_model.zip",
+            initial_rollout_steps=rollout_steps if config.validation.evaluate_initial else None,
         )
         manifest["validation"] = {
             "start": resolved["validation"]["start"],
@@ -540,7 +565,7 @@ def run_training(
     model = None
     # 진행 상태 파일은 학습 모니터와 실험 대기열이 읽는다.
     progress = ProgressCallback(
-        config.total_timesteps,
+        training_steps,
         interval_seconds=log_interval,
         checkpoint_calls=save_calls,
         checkpoint_dir=checkpoints,
@@ -582,7 +607,13 @@ def run_training(
         ]
         if validator is not None:
             callbacks.append(validator)
-        model.learn(total_timesteps=config.total_timesteps, callback=callbacks)
+        if config.validation is not None and config.validation.evaluate_initial:
+            manifest["policy_parameter_count"] = sum(
+                parameter.numel()
+                for parameter in model.policy.parameters()
+                if parameter.requires_grad
+            )
+        model.learn(total_timesteps=training_steps, callback=callbacks)
         model.save(str(final_path))
         LOGGER.info("최종 모델 저장: %s", final_path)
         if validator is not None:

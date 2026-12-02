@@ -4,6 +4,7 @@
 ``preflight-<보상>-s<seed>[-<tag>].json``을 쓴다. 학습 설정에서 ``env.reward_variant``·``seed``와
 ``--set``으로 지정한 예산 값(``total_timesteps``, ``validation.eval_freq``, ``checkpoint.save_freq``) 외의
 값, preflight에서 ``training_config`` 외의 값은 기준과 같아야 하며 다르면 중단한다.
+``--short-arch-width``는 대칭인 두 은닉층과 0스텝 검증을 지정하는 탐색 옵션이며 등록은 별도로 검토한다.
 기준과 같은 조합은 새 파일을 만들지 않고 기준 preflight를 그대로 쓴다.
 각 preflight를 기술 검사한 뒤 허용 목록에 넣을 해시 목록(YAML)을 출력한다.
 
@@ -55,7 +56,7 @@ def _put(value, dotted, item):
     value[key] = item
 
 
-def variant_config(base, reward, seed, overrides=None):
+def variant_config(base, reward, seed, overrides=None, *, short_arch_width=None):
     overrides = dict(overrides or {})
     unknown = set(overrides) - set(OVERRIDABLE)
     if unknown:
@@ -65,12 +66,22 @@ def variant_config(base, reward, seed, overrides=None):
     config["seed"] = seed
     for key, item in overrides.items():
         _put(config, key, item)
+    changed = list(overrides)
+    if short_arch_width is not None:
+        if type(short_arch_width) is not int or short_arch_width <= 0:
+            raise ValueError("short architecture width must be a positive integer")
+        if not 0 < overrides.get("total_timesteps", 100000) < 100000:
+            raise ValueError("short architecture needs an explicit short timestep budget")
+        layers = [short_arch_width, short_arch_width]
+        _put(config, "ppo.net_arch", {"pi": layers.copy(), "vf": layers.copy()})
+        _put(config, "validation.evaluate_initial", True)
+        changed.extend(("ppo.net_arch", "validation.evaluate_initial"))
     # 보상·seed·지정한 예산 값 외에는 아무것도 바뀌지 않았는지 스스로 확인한다.
     left, right = copy.deepcopy(base), copy.deepcopy(config)
     for value in (left, right):
         value["env"].pop("reward_variant", None)
         value.pop("seed", None)
-        for key in overrides:
+        for key in changed:
             _pop(value, key)
     if left != right:
         raise ValueError(
@@ -79,9 +90,11 @@ def variant_config(base, reward, seed, overrides=None):
     return config
 
 
-def make_variants(base_path, rewards, seeds, overrides=None, tag=None):
+def make_variants(base_path, rewards, seeds, overrides=None, tag=None, *, short_arch_width=None):
     if tag is not None and not tag.replace("-", "").isalnum():
         raise ValueError("tag must be alphanumeric (dashes allowed)")
+    if short_arch_width is not None and not tag:
+        raise ValueError("short architecture requires a tag")
     suffix = f"-{tag}" if tag else ""
     base_path = Path(base_path).resolve()
     root = base_path.parent
@@ -101,10 +114,12 @@ def make_variants(base_path, rewards, seeds, overrides=None, tag=None):
     for reward in rewards:
         RewardVariant(reward)
         for seed in seeds:
-            if (reward, seed) == base_key and not overrides:
+            if (reward, seed) == base_key and not overrides and short_arch_width is None:
                 path, content = base_path, base_bytes
             else:
-                config = variant_config(base_config, reward, seed, overrides)
+                config = variant_config(
+                    base_config, reward, seed, overrides, short_arch_width=short_arch_width
+                )
                 config_path = root / f"training_config-{reward}-s{seed}{suffix}.json"
                 config_path.write_bytes(json_bytes(config))
                 spec = {
@@ -148,6 +163,9 @@ def main(argv=None):
         help=f"예산 값 변경. 허용 키: {', '.join(OVERRIDABLE)}",
     )
     parser.add_argument("--tag", help="파일 이름 접미사(예산을 바꾼 경우 필수)")
+    parser.add_argument(
+        "--short-arch-width", type=int, help="두 은닉층의 공통 폭을 적용하고 0스텝 검증을 추가"
+    )
     args = parser.parse_args(argv)
     overrides = {}
     for item in args.set:
@@ -155,7 +173,14 @@ def main(argv=None):
         overrides[key] = int(value)
     if overrides and not args.tag:
         parser.error("--set requires --tag so the variant files do not collide")
-    rows = make_variants(args.base, args.rewards, args.seeds, overrides, args.tag)
+    rows = make_variants(
+        args.base,
+        args.rewards,
+        args.seeds,
+        overrides,
+        args.tag,
+        short_arch_width=args.short_arch_width,
+    )
     print(json.dumps(rows, ensure_ascii=False, indent=2))
     if any(row["technical_status"] != "passed" for row in rows):
         raise SystemExit("technical check failed for at least one preflight")

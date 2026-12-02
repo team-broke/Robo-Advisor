@@ -67,3 +67,27 @@ def test_only_budget_keys_can_be_overridden():
     base = {"seed": 1, "env": {"reward_variant": "return", "lookback": 20}}
     with pytest.raises(ValueError, match="may be overridden"):
         variant_config(base, "return", 1, {"env.lookback": 30})
+
+
+def test_short_architecture_preserves_other_parameters(tmp_path, recipe):  # noqa: F811
+    root, spec = convert(tmp_path, recipe)
+    base = check_inputs(spec, root).config
+    (row,) = make_variants(
+        root / "preflight.json",
+        ["return"],
+        [base.seed],
+        {"total_timesteps": 25_000, "validation.eval_freq": 2_500},
+        "arch32-25k",
+        short_arch_width=32,
+    )
+    assert row["technical_status"] == "passed"
+    variant = json.loads((root / row["preflight"]).read_bytes())
+    assert {key: value for key, value in variant.items() if key != "training_config"} == {
+        key: value for key, value in spec.items() if key != "training_config"
+    }
+    cfg = check_inputs(variant, root).config
+    assert cfg.ppo.net_arch.pi == cfg.ppo.net_arch.vf == [32, 32]
+    assert cfg.ppo.model_dump(exclude={"net_arch"}) == base.ppo.model_dump(exclude={"net_arch"})
+    assert cfg.validation.evaluate_initial and cfg.validation.eval_freq == 2_500
+    assert cfg.total_timesteps == 25_000
+    assert cfg.env == base.env and cfg.checkpoint == base.checkpoint

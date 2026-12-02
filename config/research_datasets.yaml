@@ -28,6 +28,11 @@ research_datasets:
       - bab2c9a7221a4a701489b24119fdcc03990c6cd6992f01f3ed366c75de691042  # mdd_penalty, seed 2024
       # 학습 예산 시험(#169): return, seed 42, 100만 스텝, 검증 2.5만·체크포인트 25만 스텝마다. 보고서 미반영.
       - e1f165c82cebd1c33af1609204cd83e11c03605668d1e6eae4a6b98bdf79c85a  # return, seed 42, 1m
+      # 신경망 경량화 탐색: return, seed 42, CPU, 상한 25,000, 2,500 간격과 0스텝 검증.
+      - 9ffe06842db1d0c07dae3f3ccc8c7c33cd792934832932e6e2c419a09b6f252f  # pi/vf [256, 256]
+      - a187270d6434c5561126879ce5251b5dc4225c32fed63f1ada570abad4c450bf  # pi/vf [128, 128]
+      - 0a3f7a99c64cfd653c19ae97c955406ceaccfd33ec47a9995a74aecf6fce924b  # pi/vf [64, 64]
+      - 9953030d70a1b3429f5519cf83f5bd66c3fc2f5434030f87aeaae3e393fc287a  # pi/vf [32, 32]
     limitations:
       - Noncommercial academic research service only. ETF source-use permissions remain unverified.
       - No redistribution of source prices, execution tape, training inputs or model weights. Only derived outputs (target weights, aggregate metrics, return curves, SHAP attributions, risk tag summaries) may be served publicly. Explicit supplier restrictions still apply.
