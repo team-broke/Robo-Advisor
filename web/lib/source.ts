@@ -18,7 +18,12 @@ export type SectionResponse = {
   plots: Plot[];
 };
 
-export type OptimizeResponse = { model_id: string; as_of: string; weights: ApiWeights };
+export type OptimizeResponse = {
+  model_id: string;
+  as_of: string;
+  weights: ApiWeights;
+  decision_kind?: "historical_research";
+};
 
 export type Failure = { ok: false; code: string; status: number; correlationId: string | null };
 export type Result<T> = { ok: true; value: T } | Failure;

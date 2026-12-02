@@ -132,7 +132,7 @@ PPO 평균 연율 Alpha −4.05%, Beta 0.5185, Information Ratio −2.2010을 �
 월간 동일가중 대비 Sharpe **+1.233**, 시장 대비 누적수익률 **+17.28%p**로 두 과제 성능 기준을 넘었다.
 같은 기간 PPO는 월간 결정 11회 모두 MVO 배분을 선택했다. 동일 체결·가드 조건의 MVO와 일별 수익률이 일치했다.
 공식 W1·W2 rolling·5-seed 판정은 별도로 남아 있다.
-[홀드아웃과 2001–2026년 평가 범위](docs/report/final-requirements-evidence.md#8-고정-ppo의-2026년-홀드아웃)
+[홀드아웃과 2001–2026년 평가 범위](docs/report/final-requirements-evidence.md#8-고정-ppo의-2026년-홀드아웃) · [API·웹·Streamlit 연구 모드 서빙과 인수 결과](docs/web.md#고정-ppo-홀드아웃의-제품-서빙)
 
 2018년 확장 `sharpe` 연구의 PPO 평균 Alpha는 W1 +5.60%, W2 −3.79%였다.
 두 창의 12개 지표는 #191 공개 수치와 대조했고, 학습 PC에서 등록 테이프·벤치마크·일별 원장을 사용해 재산출했다.

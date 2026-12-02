@@ -56,6 +56,7 @@ class CacheKey:
     artifact_version: str
     question: str
     as_of: datetime
+    detailed: bool = False
 
     def __post_init__(self):
         _versions(self.model_id, self.artifact_version)
@@ -71,6 +72,7 @@ class CacheKey:
                     "artifact_version": self.artifact_version,
                     "question": self.question,
                     "as_of": self.as_of.isoformat(),
+                    **({"detailed": True} if self.detailed else {}),
                 }
             )
         ).hexdigest()
@@ -174,26 +176,37 @@ class ResearchCache:
 class ResearchJobs:
     """캐시 미적중 리서치만 실행한다. 활성 job은 보존 상한에서 제거하지 않는다."""
 
-    def __init__(self, runner, cache, *, model_id, artifact_version, max_workers=2, max_jobs=128):
+    def __init__(
+        self,
+        runner,
+        cache,
+        *,
+        model_id,
+        artifact_version,
+        max_workers=2,
+        max_jobs=128,
+        detailed_runner=None,
+    ):
         for value in (max_workers, max_jobs):
             if type(value) is not int or value < 1:
                 raise ValueError("job limits must be positive integers")
         _versions(model_id, artifact_version)
         self.runner, self.cache = runner, cache
+        self.detailed_runner = detailed_runner or runner
         self.model_id, self.artifact_version = model_id, artifact_version
         self.max_jobs = max_jobs
         self._jobs, self._by_key = OrderedDict(), {}
         self._lock, self._closed = RLock(), False
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="research")
 
-    def _key(self, question, as_of):
-        return CacheKey(self.model_id, self.artifact_version, question, as_of)
+    def _key(self, question, as_of, *, detailed=False):
+        return CacheKey(self.model_id, self.artifact_version, question, as_of, detailed)
 
-    def cached(self, question, as_of):
-        return self.cache.get(self._key(question, as_of))
+    def cached(self, question, as_of, *, detailed=False):
+        return self.cache.get(self._key(question, as_of, detailed=detailed))
 
-    def submit(self, question, as_of):
-        key = self._key(question, as_of)
+    def submit(self, question, as_of, *, detailed=False):
+        key = self._key(question, as_of, detailed=detailed)
         with self._lock:
             if self._closed:
                 raise ServiceUnavailableError("research queue is closed")
@@ -252,7 +265,8 @@ class ResearchJobs:
         try:
             result = self.cache.get(key)
             if result is None:
-                result = ResearchResult.model_validate(self.runner(key.question, key.as_of))
+                runner = self.detailed_runner if key.detailed else self.runner
+                result = ResearchResult.model_validate(runner(key.question, key.as_of))
             log_research_result(result, job_id=job_id, model_id=self.model_id)
             if result.status == "failed":
                 reason = sanitize_log(redact(";".join(result.reasons), secrets=self.cache.secrets))[

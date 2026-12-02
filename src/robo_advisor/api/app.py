@@ -29,7 +29,7 @@ from robo_advisor.api.schemas import (
     ResearchQuery,
     Strategy,
 )
-from robo_advisor.api.services import Services
+from robo_advisor.api.services import NotFoundError, Services
 from robo_advisor.api.observability import (
     install_observability,
     log_event,
@@ -78,12 +78,47 @@ def create_app(services: Services | None = None, *, preload_settings=None, loade
             status="ok", services=services.loaded(), reasons=request.app.state.service_reasons
         )
 
-    @app.post("/optimize", tags=["allocation"])
+    @app.get("/ready", include_in_schema=False)
+    def ready(request: Request, services: ServicesDep):
+        errors = []
+        if getattr(request.app.state, "require_research", False) and services.research is None:
+            errors.append("research_unavailable")
+        if getattr(request.app.state, "require_frozen_serving", False):
+            optimizer, explainer = services.optimizer, services.explainer
+            dashboard, backtests = services.dashboard, services.backtests
+            if any(item is None for item in (optimizer, explainer, dashboard, backtests)):
+                errors.append("frozen_bundle_unavailable")
+            elif getattr(optimizer, "decision_kind", None) != "historical_research":
+                errors.append("frozen_policy_required")
+            else:
+                model_id = optimizer.model_id
+                if (
+                    explainer.model_id != model_id
+                    or getattr(backtests, "model_id", None) != model_id
+                ):
+                    errors.append("frozen_model_mismatch")
+                try:
+                    for name in ("portfolio", "rl_performance", "shap", "risk_monitor"):
+                        if dashboard.get(name).get("model_id") != model_id:
+                            errors.append(f"frozen_{name}_mismatch")
+                except NotFoundError:
+                    errors.append("frozen_dashboard_incomplete")
+        return JSONResponse(
+            status_code=503 if errors else 200,
+            content={"status": "unavailable" if errors else "ready", "reasons": errors},
+        )
+
+    @app.post("/optimize", tags=["allocation"], response_model_exclude_none=True)
     def optimize(body: OptimizeRequest, services: ServicesDep) -> OptimizeResponse:
         optimizer = _require(services.optimizer, "optimizer")
         as_of = body.as_of or optimizer.latest_as_of(datetime.now(timezone.utc))
         weights = optimizer.optimize(as_of)
-        response = OptimizeResponse(model_id=optimizer.model_id, as_of=as_of, weights=weights)
+        response = OptimizeResponse(
+            model_id=optimizer.model_id,
+            as_of=as_of,
+            weights=weights,
+            decision_kind=getattr(optimizer, "decision_kind", None),
+        )
         log_policy_decision(optimizer, as_of)
         return response
 
@@ -98,6 +133,7 @@ def create_app(services: Services | None = None, *, preload_settings=None, loade
             model_id=explainer.model_id,
             output=result["output"],
             timestamp=result["timestamp"],
+            unit=result.get("unit", "raw_policy_mean_logit"),
             base_value=result["base_value"],
             prediction=result["prediction"],
             contributions=[
@@ -126,11 +162,14 @@ def create_app(services: Services | None = None, *, preload_settings=None, loade
     )
     def research(body: ResearchQuery, services: ServicesDep) -> Any:
         service = _require(services.research, "research")
-        cached = service.cached(body.question, body.as_of)
+        options = {"detailed": True} if body.detailed else {}
+        cached = service.cached(body.question, body.as_of, **options)
         if cached is not None:
             log_research_result(cached, model_id=getattr(service, "model_id", None))
             return cached
-        job = ResearchJob(job_id=service.submit(body.question, body.as_of), status="queued")
+        job = ResearchJob(
+            job_id=service.submit(body.question, body.as_of, **options), status="queued"
+        )
         return JSONResponse(job.model_dump(), status_code=status.HTTP_202_ACCEPTED)
 
     @app.get("/research/jobs/{job_id}", tags=["research"])

@@ -97,3 +97,47 @@ pytest tests/test_advisor_parity.py   # advisor.ts ↔ dashboard/advisor.py 공�
 ```
 
 `dashboard/advisor.py`를 바꾸면 `python -m tests.test_advisor_parity`로 픽스처를 다시 만들고 `web/lib/advisor.ts`도 맞춘다.
+
+## 고정 PPO 홀드아웃의 제품 서빙
+
+고정 정책을 표준 API와 Next.js·Streamlit에서 **과거 연구 모드**로 조회할 수 있다. 이 모드에서는 사용자 포트폴리오를 바꾸라는 안내 대신 평가 시각과 과거 목표 비중을 보여준다. 현재 서비스 설정은 운영자가 아래 변수로 전환할 때 적용된다.
+
+### 학습 전용 로컬 PC에서 서빙 번들 내보내기
+
+[홀드아웃 재현 단계](report/final-requirements-evidence.md#8-고정-ppo의-2026년-홀드아웃)의 변수와 비공개 원장을 사용한다. 익스포터는 체크포인트·평가 계획·원천 해시와 일별 수익률을 검증한다.
+
+```bash
+python -m scripts.export_frozen_holdout_serving \
+  "$FREEZE" "$CHECKPOINT" "$PREFLIGHT" "$RUN/2026-sources" "$INDEXES" \
+  "$RUN/holdout-2026" "$RUN/run-trend-01/2025-replay/summary.json" \
+  "$RUN/served-frozen-2026" --anova-report docs/report \
+  --risk-tags "$RUN/research-risk-tags.json"
+```
+
+정책·관측·일별 원장 파일은 연구 폴더에 둔다. 배포에는 생성된 파생 번들만 사용한다. SHAP는 2024년 검증 관측을 배경으로 하고, 해당 시각의 후보 포트폴리오와 체결 규칙을 고정한 상태에서 여섯 개 관측 그룹을 비교한다. 가드 현금 전환은 별도 기여도로 기록한다. ANOVA는 기존 W0·W1·W2 연구의 세 검정을 표시한다. 2026년 고정 정책의 입력에 실뉴스 태그를 추가하지 않았으며, 연결한 태그는 가용 시각과 함께 리스크 모니터에 표시한다.
+
+### 읽기 전용 번들로 API·웹·Streamlit 시작
+
+번들을 배포 호스트의 `artifacts/served-frozen-2026`에 배치한다. Compose VM의 공유 폴더에 번들을 두거나, 공유된 절대 경로를 `ROBO_ARTIFACTS_DIR`로 지정한다.
+
+```bash
+sed -E 's#^(API_(POLICY_DECISIONS|SHAP_DERIVED|BACKTEST_DIR|DASHBOARD_MANIFEST))=#\1=/app/artifacts/served-frozen-2026/#' \
+  artifacts/served-frozen-2026/serving.env > artifacts/frozen-compose.env
+printf '\nAPI_REQUIRE_FROZEN_SERVING=true\nAPI_REQUIRE_RESEARCH=true\nAPI_RESEARCH_ISSUER_ROUTING=true\n' >> artifacts/frozen-compose.env
+docker compose --env-file .env --env-file artifacts/frozen-compose.env up -d --build --wait
+```
+
+`.env`에는 기존 리서치 코퍼스 경로·해시와 제공자 설정을 넣는다. `/ready`는 필수 번들이 비었거나 정책·SHAP·백테스트·대시보드의 모델 ID가 다르면 503을 반환한다. 리서치가 필수인 환경에서는 리서치 색인 로드도 확인한다. 정확한 기업명이 있거나 등록 티커로 식별된 요청은 시점이 확인된 공시와 뉴스에서 바로 인용 후보를 찾는다. 정확한 기업과 두 출처 유형을 확인한 요청은 짧은 단일 합성을 시도한다. 합성이 지연되거나 인용 검증에 실패하면 `evidence_excerpt`로 표시한 원문 근거만 반환한다. 기업을 식별할 수 없거나 출처 유형이 부족하면 기존 에이전트 경로로 처리한다. 응답 시간 보고는 원문 근거와 완료된 투자 보고서를 구분한다. Streamlit의 상세 리포트 선택 또는 API의 `detailed: true`는 공시·뉴스 근거가 확인되면 전체 합성을 실행한다. 추가 검색이 필요한 경우 기본 에이전트 경로를 사용한다. 두 모드는 비동기로 실행하고 캐시를 분리한다.
+
+```bash
+python -m scripts.smoke_frozen_holdout_serving \
+  config/experiments/w2-relative-trend-2026-holdout.json
+```
+
+실제 리서치까지 확인할 때는 `--research-request`로 질의·시각 JSON을, `--research-documents`로 승인된 코퍼스의 로컬 JSONL 경로를 지정한다. 스모크는 응답 인용의 문서 ID를 로드한 코퍼스와 대조한다. 포트폴리오 목표 비중 조회, 설명, 백테스트 응답 시간은 각각 30회 측정한다.
+
+### 인수 검사 결과
+
+2026-12-03 격리 Compose에서 API·Next.js·Streamlit의 스모크 41개가 통과했다. 관련 Python 테스트 162개와 웹 테스트 88개가 통과했다. 같은 모델 ID로 조회한 현금 목표 비중과 SHAP 합계를 대조했고, 가드 이벤트·리서치 태그·기존 ANOVA 3종을 화면 API에서 확인했다.
+
+`/optimize`, `/explain`, `/backtest`는 각각 30회 측정에서 최대 5초 미만이었다. 삼성전자 빠른 모드의 미캐시 표본은 공시·뉴스 인용을 포함한 합성 응답을 3.66초에 완료했다. 상세 모드는 공시·뉴스 인용을 포함한 리포트를 10.33초에 완료했다. 상세 리포트에 5초 보장을 적용할 수 없다. [인수 검사 원본 집계](report/w2-frozen-serving-acceptance.json)

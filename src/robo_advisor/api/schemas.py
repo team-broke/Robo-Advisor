@@ -67,6 +67,7 @@ class OptimizeResponse(BaseModel):
     model_id: str
     as_of: UTCDateTime
     weights: PortfolioWeights
+    decision_kind: Literal["historical_research"] | None = None
 
 
 class ExplainRequest(BaseModel):
@@ -105,9 +106,9 @@ class ExplainResponse(BaseModel):
     model_id: str
     output: str
     timestamp: UTCDateTime
-    unit: Literal["raw_policy_mean_logit"] = Field(
+    unit: Literal["raw_policy_mean_logit", "target_weight"] = Field(
         default="raw_policy_mean_logit",
-        description="softmax 전 정책 평균 로짓 단위. 비중 변화량이 아니다.",
+        description="정책 평균 로짓 또는 목표 비중(0–1).",
     )
     base_value: float
     prediction: float
@@ -120,6 +121,9 @@ class ResearchQuery(BaseModel):
 
     question: NonEmptyString = Field(max_length=1000)
     as_of: UTCDateTime = Field(description="이 시각까지 사용 가능했던 문서만 근거로 쓴다.")
+    detailed: bool = Field(
+        default=False, description="출처 검증과 재검색을 포함하는 상세 리포트를 요청한다."
+    )
 
 
 class ResearchJob(BaseModel):

@@ -85,10 +85,11 @@ export type EngineSnapshot = {
 /** 랜딩 카드용 실제 엔진 결과. API가 꺼져 있으면 각 값이 null이고 카드는 '준비 중'으로 그린다. */
 export async function engineSnapshot(): Promise<EngineSnapshot> {
   const data = await loadDashboard(publicSource, null);
+  const proposal = data.proposalKind === "historical_research" ? null : data.proposal;
   return {
     current: data.current,
-    proposal: data.proposal,
-    rows: data.current && data.proposal ? compare(data.current, data.proposal) : null,
+    proposal,
+    rows: data.current && proposal ? compare(data.current, proposal) : null,
     asOf: data.proposalAsOf,
     points: data.cumulative,
     strategies: data.strategies,

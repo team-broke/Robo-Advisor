@@ -42,6 +42,9 @@ class PreloadSettings(BaseSettings):
         extra="ignore",
         hide_input_in_errors=True,
     )
+    require_frozen_serving: bool = False
+    require_research: bool = False
+    research_issuer_routing: bool = False
     checkpoint_path: Path | None = None
     checkpoint_sha256: str | None = Field(default=None, pattern=_DIGEST)
     policy_manifest: Path | None = None
@@ -178,7 +181,7 @@ class PolicyOptimizer:
 class DecisionTableOptimizer:
     """학습 PC에서 미리 계산한 평가 시각별 비중만 조회한다. 모델·관측을 갖지 않는다."""
 
-    def __init__(self, table, assets, model_id):
+    def __init__(self, table, assets, model_id, decision_kind=None):
         index = table.index
         if (
             not isinstance(index, pd.DatetimeIndex)
@@ -199,7 +202,10 @@ class DecisionTableOptimizer:
             )
             for stamp, row in table.iterrows()
         }
+        if decision_kind not in (None, "historical_research"):
+            raise ValueError("invalid decision table kind")
         self.index, self.model_id = index, model_id
+        self.decision_kind = decision_kind
 
     def latest_as_of(self, now):
         stamp = pd.Timestamp(now)
@@ -225,7 +231,9 @@ def _load_decision_table(settings):
     _, content = _payload(root, manifest["decisions"]["path"], manifest["decisions"])
     table = pd.read_csv(io.BytesIO(content))
     table.index = pd.DatetimeIndex(pd.to_datetime(table.pop("as_of"), utc=True))
-    return DecisionTableOptimizer(table, list(manifest["assets"]), manifest["model_id"])
+    return DecisionTableOptimizer(
+        table, list(manifest["assets"]), manifest["model_id"], manifest.get("decision_kind")
+    )
 
 
 def _load_optimizer(settings):
@@ -265,10 +273,11 @@ def _load_optimizer(settings):
 class DerivedShapExplainer:
     """사전 계산한 기여도만 조회한다. 관측값이 없으므로 응답의 feature value는 null이다."""
 
-    def __init__(self, values, base_values, predictions, feature_groups, model_id):
+    def __init__(self, values, base_values, predictions, feature_groups, model_id, unit):
         self._values, self._base = values, base_values
         self._predictions, self._groups = predictions, list(feature_groups)
         self.model_id = model_id
+        self._unit = unit
 
     def explain(self, asset, as_of):
         if asset not in self._values:
@@ -285,7 +294,8 @@ class DerivedShapExplainer:
         return {
             "output": asset,
             "timestamp": stamp.isoformat(),
-            "base_value": self._base[asset],
+            "unit": self._unit,
+            "base_value": float(self._base.loc[stamp, asset]),
             "prediction": float(self._predictions.loc[stamp, asset]),
             "contributions": contributions,
             "group_contributions": groups.groupby(level=0, sort=False).sum(),
@@ -311,18 +321,32 @@ def _load_derived_shap(settings):
         return table
 
     predictions = frame("predictions.csv")
+    outputs = manifest["outputs"]
+    unit = manifest.get("unit", "raw_policy_mean_logit")
+    if unit not in ("raw_policy_mean_logit", "target_weight"):
+        raise ValueError("invalid derived SHAP unit")
+    if list(predictions.columns) != outputs:
+        raise ValueError("derived SHAP predictions differ from declared outputs")
+    if "base_values.csv" in manifest["files"]:
+        base = frame("base_values.csv")
+        if list(base.columns) != outputs or not base.index.equals(predictions.index):
+            raise ValueError("derived SHAP base rows do not align with predictions")
+    else:
+        base = pd.DataFrame(
+            {output: float(manifest["base_values"][output]) for output in outputs},
+            index=predictions.index,
+        )
     values = {}
-    for output in manifest["outputs"]:
+    for output in outputs:
         values[output] = frame(f"contributions__{output}.csv")
         if list(values[output].columns) != features or not values[output].index.equals(
             predictions.index
         ):
             raise ValueError("derived SHAP table does not match its manifest")
-        total = values[output].sum(axis=1) + manifest["base_values"][output]
+        total = values[output].sum(axis=1, skipna=False) + base[output]
         if not np.allclose(total, predictions[output], atol=1e-4):
             raise ValueError("derived SHAP values are not additive")
-    base = {name: float(manifest["base_values"][name]) for name in manifest["outputs"]}
-    return DerivedShapExplainer(values, base, predictions, groups, manifest["model_id"])
+    return DerivedShapExplainer(values, base, predictions, groups, manifest["model_id"], unit)
 
 
 def _load_explainer(settings):
@@ -352,7 +376,8 @@ class BacktestLoader(Protocol):
 
 
 class DirectoryBacktests:
-    def __init__(self, records):
+    def __init__(self, records, model_id=None):
+        self.model_id = model_id
         self._records = {}
         for record in records:
             record = BacktestResponse.model_validate(record)
@@ -386,7 +411,7 @@ class DirectoryBacktestLoader:
         manifest = _manifest(root / "run_manifest.json", expected_manifest_sha256)
         if "files" in manifest:
             _, content = _payload(root, "metrics.json", manifest["files"]["metrics.json"])
-            return DirectoryBacktests(json.loads(content)["records"])
+            return DirectoryBacktests(json.loads(content)["records"], manifest.get("model_id"))
         if expected_summary_sha256 is None or manifest["status"] not in {
             "completed",
             "completed_with_failures",
@@ -453,6 +478,7 @@ def _load_research(settings):
     from chromadb.config import Settings as ChromaSettings
     from robo_advisor.research.graph import run_research
     from robo_advisor.research.ingestion import load_documents
+    from robo_advisor.research.issuer_evidence import IssuerEvidence, synthesize_issuer
     from robo_advisor.research.llm import HttpResearchLLM
     from robo_advisor.research.vector_store import ResearchVectorStore
 
@@ -468,17 +494,42 @@ def _load_research(settings):
         client=chromadb.EphemeralClient(settings=ChromaSettings(anonymized_telemetry=False)),
         collection_name=f"api-{uuid4().hex}",
     )
-    store.index(load_documents(path))
+    documents = load_documents(path)
+    store.index(documents)
+    issuer_index = IssuerEvidence(documents) if settings.research_issuer_routing else None
+
+    def run_agent(question, as_of):
+        return run_research(question, as_of, store=store, llm=llm)
+
+    def run(question, as_of, *, detailed=False):
+        if issuer_index is None:
+            return run_agent(question, as_of)
+        return synthesize_issuer(
+            question,
+            as_of,
+            index=issuer_index,
+            llm=llm,
+            fallback=run_agent,
+            detailed=detailed,
+            secrets=(llm_settings.llm_api_key.get_secret_value(),),
+        )
+
     cache = ResearchCache(
         settings.research_cache_dir,
         max_entries=settings.research_cache_entries,
         secrets=(llm_settings.llm_api_key.get_secret_value(),),
     )
+    artifact_version = settings.research_manifest_sha256
+    if issuer_index is not None:
+        artifact_version = hashlib.sha256(
+            f"{artifact_version}:issuer-preview-v1".encode()
+        ).hexdigest()
     return ResearchJobs(
-        lambda question, as_of: run_research(question, as_of, store=store, llm=llm),
+        run,
         cache,
         model_id=model_id,
-        artifact_version=settings.research_manifest_sha256,
+        artifact_version=artifact_version,
+        detailed_runner=lambda question, as_of: run(question, as_of, detailed=True),
         max_workers=settings.research_workers,
         max_jobs=settings.research_max_jobs,
     )
@@ -504,6 +555,8 @@ def _unconfigured(settings, name):
 class Preloaded:
     services: Services
     reasons: dict[str, str]
+    require_frozen_serving: bool = False
+    require_research: bool = False
 
 
 def preload_services(settings=None, *, loaders=None):
@@ -512,7 +565,9 @@ def preload_services(settings=None, *, loaders=None):
         settings = settings or PreloadSettings()
     except ValueError:
         return Preloaded(
-            Services(), {name: "invalid_preload_configuration" for name in Services().loaded()}
+            Services(),
+            {name: "invalid_preload_configuration" for name in Services().loaded()},
+            require_frozen_serving=True,
         )
     defaults = {
         "optimizer": _load_optimizer,
@@ -540,7 +595,9 @@ def preload_services(settings=None, *, loaders=None):
         except Exception as error:
             services[name] = None
             reasons[name] = f"load_failed:{type(error).__name__}"
-    return Preloaded(Services(**services), reasons)
+    return Preloaded(
+        Services(**services), reasons, settings.require_frozen_serving, settings.require_research
+    )
 
 
 def make_lifespan(injected=None, *, settings=None, loaders=None):
@@ -549,6 +606,8 @@ def make_lifespan(injected=None, *, settings=None, loaders=None):
         if injected is None:
             loaded = preload_services(settings, loaders=loaders)
             app.state.services, app.state.service_reasons = loaded.services, loaded.reasons
+            app.state.require_frozen_serving = loaded.require_frozen_serving
+            app.state.require_research = loaded.require_research
         try:
             yield
         finally:

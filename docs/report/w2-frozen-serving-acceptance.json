@@ -1,0 +1,237 @@
+{
+  "date": "2026-12-03",
+  "environment": "isolated local Docker Compose acceptance",
+  "bundle_serving_env_sha256": "2be24e8bcf76498ee8e956e3f8ecdc929ec8cf27d30b8a5dd470c88dfc58633f",
+  "model_sha256": "6fc637545faa1a1b791ca650b8d29c833bba475976159c0713f866a357cb79ce",
+  "python_related_tests": 162,
+  "web_tests": 88,
+  "quick_smoke": [
+    {
+      "name": "frozen serving readiness",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "name": "frozen API services loaded",
+      "passed": true,
+      "detail": "{}"
+    },
+    {
+      "name": "frozen allocation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "historical allocation mode",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "effective drawdown safeguard target",
+      "passed": true,
+      "detail": "2026-11-30T06:30:00Z"
+    },
+    {
+      "name": "same-model SHAP matches the effective cash target",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "name": "GET /backtest ppo",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /backtest equal_weight",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /backtest mvo",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /backtest benchmark",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "frozen holdout PPO and MVO metrics match",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /dashboard/portfolio",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /dashboard/rl_performance",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /dashboard/shap",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /dashboard/risk_monitor",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "guard and dated research tags are available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /dashboard/anova",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all three ANOVA tests are displayed as separate evidence",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "/optimize inference under 5 seconds",
+      "passed": true,
+      "detail": "n=30 p95=2.39ms max=2.53ms"
+    },
+    {
+      "name": "/explain inference under 5 seconds",
+      "passed": true,
+      "detail": "n=30 p95=2.10ms max=2.30ms"
+    },
+    {
+      "name": "/backtest?strategy=ppo&window=test inference under 5 seconds",
+      "passed": true,
+      "detail": "n=30 p95=1.43ms max=1.44ms"
+    },
+    {
+      "name": "웹 GET /",
+      "passed": true,
+      "detail": "18ms"
+    },
+    {
+      "name": "웹 GET /login",
+      "passed": true,
+      "detail": "2ms"
+    },
+    {
+      "name": "웹 GET /signup",
+      "passed": true,
+      "detail": "1ms"
+    },
+    {
+      "name": "웹 GET /healthz",
+      "passed": true,
+      "detail": "1ms"
+    },
+    {
+      "name": "웹 /app 비로그인은 로그인으로 이동",
+      "passed": true,
+      "detail": "307 → /login"
+    },
+    {
+      "name": "웹 BFF /api/health",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "name": "웹 BFF 허용 목록 밖 경로 거부",
+      "passed": true,
+      "detail": "404"
+    },
+    {
+      "name": "웹 BFF 가입(토큰은 쿠키로만)",
+      "passed": true,
+      "detail": "201"
+    },
+    {
+      "name": "웹 로그인 후 /app",
+      "passed": true,
+      "detail": "8ms"
+    },
+    {
+      "name": "웹 로그인 후 /app/portfolio",
+      "passed": true,
+      "detail": "8ms"
+    },
+    {
+      "name": "웹 로그인 후 /app/account",
+      "passed": true,
+      "detail": "6ms"
+    },
+    {
+      "name": "웹 BFF /api/me (쿠키 세션)",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "name": "웹 BFF /api/optimize",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "name": "웹 BFF 다른 출처 POST 거부",
+      "passed": true,
+      "detail": "403"
+    },
+    {
+      "name": "웹 테스트 계정 삭제",
+      "passed": true,
+      "detail": "204"
+    },
+    {
+      "name": "Streamlit health",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "name": "research request accepted",
+      "passed": true,
+      "detail": "HTTP 202, 10.31ms"
+    },
+    {
+      "name": "uncached cited evidence response within five seconds",
+      "passed": true,
+      "detail": "3.66s · agent_report"
+    },
+    {
+      "name": "uncached full research report within five seconds",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "pinned DART and financial-news citations",
+      "passed": true,
+      "detail": "['dart', 'naver_news']"
+    }
+  ],
+  "detailed_research_smoke": [
+    {
+      "name": "research request accepted",
+      "passed": true,
+      "detail": "HTTP 202, 11.20ms"
+    },
+    {
+      "name": "uncached cited evidence response within five seconds",
+      "passed": false,
+      "detail": "10.33s · agent_report"
+    },
+    {
+      "name": "uncached full research report within five seconds",
+      "passed": false,
+      "detail": ""
+    },
+    {
+      "name": "pinned DART and financial-news citations",
+      "passed": true,
+      "detail": "['dart', 'naver_news']"
+    }
+  ]
+}
