@@ -13,22 +13,29 @@ from robo_advisor.rl.safeguard import MDDSafeguard
 from robo_advisor.schemas.risk import RiskTag
 
 
-def target_weights_from_logits(logits, n_assets, action_mode="softmax", max_tilt=0.03):
+def target_weights_from_logits(logits, n_assets, action_mode="softmax", max_tilt=0.03, base=None):
     """행동 logits([-20, 20])를 현금 포함 목표 비중으로 바꾼다. 학습 환경과 결정 내보내기가 같이 쓴다.
 
     - softmax: logits의 softmax(기존).
     - tilt: 동일가중(위험자산 균등, 현금 0)에 ``max_tilt × (z − mean(z))``를 더한다. z는 logits/20이고
       편차는 ±2 × max_tilt 안에 있어 몰빵이 구조적으로 불가능하다(#175).
+    - mvo_tilt: ``base``(그달 MVO 비중, 현금 0)에 같은 기울기를 더하고, 음수는 0으로 잘라 합을 1로
+      다시 맞춘다(#199).
     """
     logits = np.asarray(logits, dtype=np.float64)
     if action_mode == "softmax":
         target = np.exp(logits - logits.max())
         return target / target.sum()
-    if action_mode != "tilt":
-        raise ValueError("action_mode must be softmax or tilt")
+    if action_mode not in ("tilt", "mvo_tilt"):
+        raise ValueError("action_mode must be softmax, tilt or mvo_tilt")
     scaled = np.clip(logits[:n_assets], -20.0, 20.0) / 20.0
     tilt = max_tilt * (scaled - scaled.mean())
-    return np.r_[np.full(n_assets, 1 / n_assets) + tilt, 0.0]
+    if action_mode == "tilt":
+        return np.r_[np.full(n_assets, 1 / n_assets) + tilt, 0.0]
+    if base is None:
+        raise ValueError("mvo_tilt requires base weights")
+    target = np.clip(np.asarray(base, dtype=np.float64) + tilt, 0.0, None)
+    return np.r_[target / target.sum(), 0.0]
 
 
 class PortfolioEnv(gym.Env):
@@ -88,16 +95,19 @@ class PortfolioEnv(gym.Env):
         trade_band: float = 0.0,
         mvo_observation: bool = False,
         mvo_weights=None,
+        mvo_base=None,
     ):
         super().__init__()
         for name, value in (("lookback", lookback), ("n_assets", n_assets)):
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
-        if action_mode not in ("softmax", "tilt"):
-            raise ValueError("action_mode must be softmax or tilt")
+        if action_mode not in ("softmax", "tilt", "mvo_tilt"):
+            raise ValueError("action_mode must be softmax, tilt or mvo_tilt")
         # 기울기 편차가 ±2 × max_tilt이므로 1/n_assets 이하로 두면 비중이 음수가 되지 않는다.
-        if not 0 < max_tilt <= 1 / (2 * n_assets):
-            raise ValueError("max_tilt must be in (0, 1 / (2 * n_assets)]")
+        # mvo_tilt는 음수를 0으로 잘라 다시 맞추므로 더 큰 기울기도 받는다.
+        tilt_cap = 0.5 if action_mode == "mvo_tilt" else 1 / (2 * n_assets)
+        if not 0 < max_tilt <= tilt_cap:
+            raise ValueError(f"max_tilt must be in (0, {tilt_cap:g}]")
         if not 0 <= trade_band < 1:
             raise ValueError("trade_band must be in [0, 1)")
         self._action_mode, self._max_tilt, self._trade_band = action_mode, max_tilt, trade_band
@@ -178,6 +188,24 @@ class PortfolioEnv(gym.Env):
             self._mvo = mvo_weights
         elif mvo_weights is not None:
             raise ValueError("mvo_weights requires mvo_observation")
+        # #199: mvo_tilt의 출발점(그달 MVO 비중).
+        self._mvo_base = None
+        if action_mode == "mvo_tilt":
+            if mvo_base is None:
+                from robo_advisor.baselines.mvo import monthly_markowitz_panel
+
+                mvo_base = monthly_markowitz_panel(returns, index)
+            mvo_base = np.asarray(mvo_base, dtype=np.float64)
+            if (
+                mvo_base.shape != (len(index), n_assets)
+                or not np.isfinite(mvo_base).all()
+                or (mvo_base < 0).any()
+                or not np.allclose(mvo_base.sum(axis=1), 1)
+            ):
+                raise ValueError("mvo_base must be fully invested weights per step and asset")
+            self._mvo_base = mvo_base
+        elif mvo_base is not None:
+            raise ValueError("mvo_base requires action_mode mvo_tilt")
         self.lookback = lookback
         self.n_assets = n_assets
         self._initial_nav = float(initial_nav)
@@ -264,7 +292,10 @@ class PortfolioEnv(gym.Env):
 
     def target_weights(self, logits):
         """행동 logits를 목표 비중으로 바꾼다. tilt는 동일가중(현금 0)에서 자산별로 기울인다."""
-        return target_weights_from_logits(logits, self.n_assets, self._action_mode, self._max_tilt)
+        base = None if self._mvo_base is None else self._mvo_base[self._cursor]
+        return target_weights_from_logits(
+            logits, self.n_assets, self._action_mode, self._max_tilt, base
+        )
 
     def _rebalance(self, target):
         # target이 None이면 거래 문턱 이하라 주문하지 않는다(현재 비중 유지).
