@@ -1,0 +1,354 @@
+{
+  "design": {
+    "window": "W2",
+    "rewards": [
+      "return",
+      "sharpe",
+      "mdd_penalty"
+    ],
+    "seeds": [
+      42,
+      123,
+      2024
+    ],
+    "protocol_deviation": "그룹당 n=3(seed 3 × 윈도우 1). 프로토콜 기준은 10(seed 5 × 윈도우 2)."
+  },
+  "runs": [
+    {
+      "run_id": "w2-derived-return-seed42-v1",
+      "reward": "return",
+      "seed": 42,
+      "validation_sharpe": 1.3037087803,
+      "validation_step": 50000,
+      "test_sharpe": 1.4248954145,
+      "test_cumulative_return": 0.1477546405,
+      "test_mdd": 0.0761509811,
+      "test_volatility": 0.1092393615,
+      "complete": true
+    },
+    {
+      "run_id": "w2-derived-return-seed123-v1",
+      "reward": "return",
+      "seed": 123,
+      "validation_sharpe": 1.2777344591,
+      "validation_step": 50000,
+      "test_sharpe": 1.5281662538,
+      "test_cumulative_return": 0.1626397473,
+      "test_mdd": 0.0786980288,
+      "test_volatility": 0.1111604569,
+      "complete": true
+    },
+    {
+      "run_id": "w2-derived-return-seed2024-v1",
+      "reward": "return",
+      "seed": 2024,
+      "validation_sharpe": 1.2935917318,
+      "validation_step": 50000,
+      "test_sharpe": 1.5562626616,
+      "test_cumulative_return": 0.1683732118,
+      "test_mdd": 0.0820803995,
+      "test_volatility": 0.1126998321,
+      "complete": true
+    },
+    {
+      "run_id": "w2-derived-sharpe-seed42-v1",
+      "reward": "sharpe",
+      "seed": 42,
+      "validation_sharpe": 1.2704636146,
+      "validation_step": 50000,
+      "test_sharpe": 1.5377543925,
+      "test_cumulative_return": 0.1602978973,
+      "test_mdd": 0.0780812019,
+      "test_volatility": 0.1088818372,
+      "complete": true
+    },
+    {
+      "run_id": "w2-derived-sharpe-seed123-v1",
+      "reward": "sharpe",
+      "seed": 123,
+      "validation_sharpe": 1.3206216093,
+      "validation_step": 50000,
+      "test_sharpe": 1.5473620577,
+      "test_cumulative_return": 0.1674161449,
+      "test_mdd": 0.0798821964,
+      "test_volatility": 0.1127792664,
+      "complete": true
+    },
+    {
+      "run_id": "w2-derived-sharpe-seed2024-v1",
+      "reward": "sharpe",
+      "seed": 2024,
+      "validation_sharpe": 1.2683282574,
+      "validation_step": 50000,
+      "test_sharpe": 1.4656695425,
+      "test_cumulative_return": 0.1560054165,
+      "test_mdd": 0.0803729791,
+      "test_volatility": 0.1116965405,
+      "complete": true
+    },
+    {
+      "run_id": "w2-derived-mdd_penalty-seed42-v1",
+      "reward": "mdd_penalty",
+      "seed": 42,
+      "validation_sharpe": 1.2422110273,
+      "validation_step": 50000,
+      "test_sharpe": 1.5279482158,
+      "test_cumulative_return": 0.1636947824,
+      "test_mdd": 0.0807685171,
+      "test_volatility": 0.1118760057,
+      "complete": true
+    },
+    {
+      "run_id": "w2-derived-mdd_penalty-seed123-v1",
+      "reward": "mdd_penalty",
+      "seed": 123,
+      "validation_sharpe": 1.2470797293,
+      "validation_step": 50000,
+      "test_sharpe": 1.5346262768,
+      "test_cumulative_return": 0.1602810379,
+      "test_mdd": 0.077532487,
+      "test_volatility": 0.1091096909,
+      "complete": true
+    },
+    {
+      "run_id": "w2-derived-mdd_penalty-seed2024-v1",
+      "reward": "mdd_penalty",
+      "seed": 2024,
+      "validation_sharpe": 1.307260155,
+      "validation_step": 50000,
+      "test_sharpe": 1.5855625935,
+      "test_cumulative_return": 0.1696150125,
+      "test_mdd": 0.0773198151,
+      "test_volatility": 0.1112438607,
+      "complete": true
+    }
+  ],
+  "reward_means": {
+    "mdd_penalty": {
+      "validation_sharpe_mean": 1.2655,
+      "validation_sharpe_std": 0.0362,
+      "test_sharpe_mean": 1.5494,
+      "test_sharpe_std": 0.0315,
+      "test_cumulative_return_mean": 0.1645,
+      "test_cumulative_return_std": 0.0047,
+      "test_mdd_mean": 0.0785,
+      "test_mdd_std": 0.0019
+    },
+    "return": {
+      "validation_sharpe_mean": 1.2917,
+      "validation_sharpe_std": 0.0131,
+      "test_sharpe_mean": 1.5031,
+      "test_sharpe_std": 0.0692,
+      "test_cumulative_return_mean": 0.1596,
+      "test_cumulative_return_std": 0.0106,
+      "test_mdd_mean": 0.079,
+      "test_mdd_std": 0.003
+    },
+    "sharpe": {
+      "validation_sharpe_mean": 1.2865,
+      "validation_sharpe_std": 0.0296,
+      "test_sharpe_mean": 1.5169,
+      "test_sharpe_std": 0.0447,
+      "test_cumulative_return_mean": 0.1612,
+      "test_cumulative_return_std": 0.0058,
+      "test_mdd_mean": 0.0794,
+      "test_mdd_std": 0.0012
+    }
+  },
+  "selection": {
+    "rule": "보상별 seed 평균 Validation Sharpe 최대",
+    "validation_mean": {
+      "mdd_penalty": 1.2655,
+      "return": 1.2917,
+      "sharpe": 1.2865
+    },
+    "selected_reward": "return"
+  },
+  "test1_reward": {
+    "samples": [
+      {
+        "reward": "mdd_penalty",
+        "seed": 42,
+        "window": "W2",
+        "sharpe": 1.5279482158
+      },
+      {
+        "reward": "mdd_penalty",
+        "seed": 123,
+        "window": "W2",
+        "sharpe": 1.5346262768
+      },
+      {
+        "reward": "mdd_penalty",
+        "seed": 2024,
+        "window": "W2",
+        "sharpe": 1.5855625935
+      },
+      {
+        "reward": "return",
+        "seed": 42,
+        "window": "W2",
+        "sharpe": 1.4248954145
+      },
+      {
+        "reward": "return",
+        "seed": 123,
+        "window": "W2",
+        "sharpe": 1.5281662538
+      },
+      {
+        "reward": "return",
+        "seed": 2024,
+        "window": "W2",
+        "sharpe": 1.5562626616
+      },
+      {
+        "reward": "sharpe",
+        "seed": 42,
+        "window": "W2",
+        "sharpe": 1.5377543925
+      },
+      {
+        "reward": "sharpe",
+        "seed": 123,
+        "window": "W2",
+        "sharpe": 1.5473620577
+      },
+      {
+        "reward": "sharpe",
+        "seed": 2024,
+        "window": "W2",
+        "sharpe": 1.4656695425
+      }
+    ],
+    "effects": [
+      {
+        "effect_id": "factor_0",
+        "effect": "reward",
+        "df": 2.0,
+        "sum_sq": 0.0033850318,
+        "F": 0.653307986,
+        "p": 0.5537387366,
+        "eta_squared": 0.1788264194,
+        "eta_squared_label": "large",
+        "partial_eta_squared": null,
+        "partial_eta_squared_label": null,
+        "tukey_performed": false,
+        "tukey_reason": "effect_not_significant"
+      },
+      {
+        "effect_id": "residual",
+        "effect": "Residual",
+        "df": 6.0,
+        "sum_sq": 0.0155441164,
+        "F": null,
+        "p": null,
+        "eta_squared": null,
+        "eta_squared_label": null,
+        "partial_eta_squared": null,
+        "partial_eta_squared_label": null,
+        "tukey_performed": false,
+        "tukey_reason": "residual_not_tested"
+      }
+    ],
+    "diagnostics": [
+      {
+        "test": "shapiro",
+        "statistic": 0.9225628797,
+        "p": 0.4138802183,
+        "alpha": 0.05,
+        "violated": false,
+        "valid": true,
+        "note": "",
+        "n": 9,
+        "grouping": "model_residuals"
+      },
+      {
+        "test": "levene",
+        "statistic": 0.2746962076,
+        "p": 0.7688661012,
+        "alpha": 0.05,
+        "violated": false,
+        "valid": true,
+        "note": "",
+        "n": 9,
+        "grouping": "groups_or_cells"
+      }
+    ],
+    "tukey_rows": 0
+  },
+  "test2_strategy": {
+    "blocks": 11,
+    "block_means": {
+      "mean": {
+        "equal_weight": 2.7227,
+        "mvo": 3.4113,
+        "ppo": 2.7705
+      },
+      "std": {
+        "equal_weight": 3.2622,
+        "mvo": 4.5795,
+        "ppo": 3.2961
+      }
+    },
+    "effects": [
+      {
+        "effect_id": "factor_0",
+        "effect": "strategy",
+        "df": 2.0,
+        "sum_sq": 3.2527275056,
+        "F": 0.1148635642,
+        "p": 0.8918779273,
+        "eta_squared": 0.0075993782,
+        "eta_squared_label": "negligible",
+        "partial_eta_squared": null,
+        "partial_eta_squared_label": null,
+        "tukey_performed": false,
+        "tukey_reason": "effect_not_significant"
+      },
+      {
+        "effect_id": "residual",
+        "effect": "Residual",
+        "df": 30.0,
+        "sum_sq": 424.7727545661,
+        "F": null,
+        "p": null,
+        "eta_squared": null,
+        "eta_squared_label": null,
+        "partial_eta_squared": null,
+        "partial_eta_squared_label": null,
+        "tukey_performed": false,
+        "tukey_reason": "residual_not_tested"
+      }
+    ],
+    "diagnostics": [
+      {
+        "test": "shapiro",
+        "statistic": 0.9350486892,
+        "p": 0.0488317701,
+        "alpha": 0.05,
+        "violated": true,
+        "valid": true,
+        "note": "",
+        "n": 33,
+        "grouping": "model_residuals"
+      },
+      {
+        "test": "levene",
+        "statistic": 0.7566756967,
+        "p": 0.4779692295,
+        "alpha": 0.05,
+        "violated": false,
+        "valid": true,
+        "note": "",
+        "n": 33,
+        "grouping": "groups_or_cells"
+      }
+    ],
+    "tukey": []
+  },
+  "test3_strategy_regime": {
+    "feasible": false,
+    "reason": "국면은 벤치마크 60거래일 복리수익률로 정한다(8절). 대응 벤치마크가 없어(benchmark.status=not_evaluated) 수행하지 않았다."
+  }
+}

@@ -131,3 +131,19 @@ mkdir -p artifacts/served
 ssh train-pc 'wsl -e bash -s' <<<"tar -C ~/ra-runs/served/$RUN -czf - ." | tar -xzf - -C artifacts/served
 ./scripts/dev.sh api    # serving.env를 읽어 optimizer·explainer·backtests·dashboard를 켠다
 ```
+
+## 7. 보상 3종 × seed 3개 실험과 ANOVA (#165)
+
+허용 목록에 실험별 preflight 해시 9개가 등록돼 있다. 변형 preflight는 기준 preflight 옆에 만든다.
+학습 PC에서 한 번만 만들면 되고, 이미 있으면 건너뛴다.
+
+```bash
+cd ~/ra-w2 && git fetch origin && git checkout --detach origin/develop
+PYTHONPATH=$PWD/src:$PWD $PY scripts/make_experiment_preflights.py ~/w2-inputs/approved-W2-derived/preflight.json \
+  --rewards return sharpe mdd_penalty --seeds 42 123 2024
+cp scripts/run_w2_sweep.sh ~/ra-tools/ && setsid nohup ~/ra-tools/run_w2_sweep.sh </dev/null >~/ra-runs/sweep.nohup 2>&1 &
+tail -F ~/ra-runs/sweep.log      # 실행마다 학습(약 80초)·Test 비교(약 12초) 결과가 한 줄씩 남는다
+```
+
+작업자 PC로는 실행별 포트폴리오 일별 수익률·전략 지표와 학습 요약만 가져온다(`artifacts/sweep`, Git 제외).
+ANOVA와 그림은 `PYTHONPATH=. python scripts/report_w2_anova.py --runs artifacts/sweep --output docs/report`로 만든다.
