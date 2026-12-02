@@ -343,7 +343,10 @@ def test_json_response_accepts_a_single_fenced_object_only():
     from robo_advisor.research.contracts import QueryPlan
     from robo_advisor.research.graph import _json_response
 
-    assert _json_response('```json\n{"query": "삼성전자 위험"}\n```', QueryPlan).query == "삼성전자 위험"
+    assert (
+        _json_response('```json\n{"query": "삼성전자 위험"}\n```', QueryPlan).query
+        == "삼성전자 위험"
+    )
     assert _json_response('{"query": "q"}', QueryPlan).query == "q"
     with pytest.raises(ValueError):
         _json_response('설명입니다\n```json\n{"query": "q"}\n```', QueryPlan)

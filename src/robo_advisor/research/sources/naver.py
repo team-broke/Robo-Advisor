@@ -50,7 +50,11 @@ class NaverNewsAdapter:
             raise SourceError("invalid NAVER news response", self.client.request_logs) from None
         documents, skipped = [], []
         for item in items:
-            link = str(item.get("originallink") or item.get("link") or "") if isinstance(item, dict) else ""
+            link = (
+                str(item.get("originallink") or item.get("link") or "")
+                if isinstance(item, dict)
+                else ""
+            )
             if not link:
                 skipped.append(SkippedItem(None, "missing_link"))
                 continue

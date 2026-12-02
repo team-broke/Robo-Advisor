@@ -108,7 +108,9 @@ def main(argv=None):
         try:
             state = research(args.api, question, as_of)
         except (urllib.error.URLError, TimeoutError, ValueError) as error:
-            runs.append({"asset": asset, "status": "request_failed", "reason": type(error).__name__})
+            runs.append(
+                {"asset": asset, "status": "request_failed", "reason": type(error).__name__}
+            )
             continue
         row = {"asset": asset, "question": question, "status": state.get("status")}
         if state.get("status") != "completed" or not state.get("result"):
