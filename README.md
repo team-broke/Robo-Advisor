@@ -140,12 +140,12 @@ PPO 평균 연율 Alpha −4.05%, Beta 0.5185, Information Ratio −2.2010을 �
 ## ANOVA 검증 결과 요약
 
 W2 연구에서 보상별 One-way는 p=0.554, 전략별 One-way는 p=0.892였다.
-전략×시장 국면은 하락 블록이 1개여서 공식 Two-way ANOVA를 수행하지 않았다.
-[기존 결과](docs/report/w2-results.md#7-anova)와 별도로 2018년 확장 연구의
-[상승·횡보 탐색 결과](docs/report/final-requirements-evidence.md#4-anova-검정-3)를 기록했다.
+W2 단독으로는 하락 블록이 1개여서 전략×시장 국면 Two-way ANOVA를 수행할 수 없었다([기존 결과](docs/report/w2-results.md#7-anova)).
 
-2018년 확장 W1·W2의 검정 1·2는 파생 결과 묶음에 추가해 Streamlit에서 조회할 수 있다.
-검정 3은 하락 국면 1블록으로 셀당 최소 2블록에 미달했으며 화면에도 이 사유를 표시한다.
+2018년 확장 연구는 하락장 2022년을 Test로 하는 W0 창을 추가해(#215) 세 창(W0·W1·W2)으로 검정 1·2·3을 모두 수행했다.
+보상별 p=0.998, 전략별 p=0.481로 유의하지 않았다. 전략×국면 Two-way에서는 **국면 효과만 유의**했고
+(F=5.72, p=0.005, η²=0.110, Tukey 상승–횡보 p=0.005), 전략(p=0.457)과 상호작용(p=0.847)은 유의하지 않았다.
+세 검정의 표·그림은 Streamlit ANOVA 화면에서 조회할 수 있다. [상세](docs/report/2018-extension.md#4-anova)
 묶음 준비와 Compose 실행 절차는 [실제 파생 산출물 서빙](docs/web.md#실제-파생-산출물을-compose로-검증)에서 확인할 수 있다.
 
 ## 에러 분석 및 개선 방향

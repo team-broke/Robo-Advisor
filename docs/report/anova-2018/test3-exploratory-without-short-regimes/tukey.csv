@@ -1,2 +1,0 @@
-effect_id,effect,group1,group2,meandiff,ci_lower,ci_upper,p_adj,reject,eta_squared,eta_squared_label,partial_eta_squared,partial_eta_squared_label
-factor_1,regime,sideways,up,2.2599851554944865,0.7182141442611873,3.8017561667277855,0.004748083050227225,True,0.1234559021577146,medium,0.1278402884942223,medium

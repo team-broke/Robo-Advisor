@@ -172,30 +172,45 @@ def _shap_section(result, targets):
 
 
 def _anova_section(report, dashboard_dir):
-    """Read published aggregates only. The exploratory two-regime test is kept out."""
+    """Read published aggregates only. The exploratory two-regime test is kept out.
+
+    검정 3은 공개 보고서에서 수행 가능(feasible)으로 판정된 경우에만 싣는다(#215).
+    """
     summary = json.loads((report / "2018-sweep-summary.json").read_text(encoding="utf-8"))
     test3 = summary["test3_strategy_regime"]
     blocks = test3["regime_blocks_by_window"]
-    down = sum(window["down"] for window in blocks.values())
+    down = sum(window.get("down", 0) for window in blocks.values())
     minimum = test3["rules"]["min_blocks_per_cell"]
-    if test3["feasible"] or down >= minimum:
-        raise ValueError("expected the published W1/W2 report with incomplete regime cells")
+    feasible = bool(test3["feasible"]) and not test3.get("insufficient_cells")
+    windows = "·".join(blocks)
+    if feasible:
+        note = (
+            f"2018년 확장 {windows} 연구 결과입니다. 검정 3은 하락 국면 {down}블록을 포함해 "
+            f"셀당 최소 {minimum}블록 조건을 충족해 수행했습니다."
+        )
+    elif down >= minimum:
+        raise ValueError("regime cells look sufficient but the published test 3 is missing")
+    else:
+        note = (
+            f"2018년 확장 {windows} 연구 결과입니다. 검정 3은 하락 국면이 {down}블록으로 "
+            f"셀당 최소 {minimum}블록에 미달해 수행하지 않았습니다."
+        )
     data = {
         "results": [],
         "diagnostics": [],
         "tukey": [],
         "metric": "sharpe",
         "alpha": 0.05,
-        "note": (
-            f"2018년 확장 W1·W2 연구 결과입니다. 검정 3은 하락 국면이 {down}블록으로 "
-            f"셀당 최소 {minimum}블록에 미달해 수행하지 않았습니다."
-        ),
+        "note": note,
     }
     plots = {}
-    for test, folder, title in (
-        (1, "test1-reward", "보상별 Sharpe"),
-        (2, "test2-strategy", "전략별 블록 Sharpe"),
-    ):
+    tests = [
+        (1, "test1-reward", "보상별 Sharpe", "box_factor_0.png"),
+        (2, "test2-strategy", "전략별 블록 Sharpe", "box_factor_0.png"),
+    ]
+    if feasible:
+        tests.append((3, "test3-strategy-regime", "전략 × 국면 블록 Sharpe", "box_interaction.png"))
+    for test, folder, title, plot in tests:
         source = report / "anova-2018" / folder
         manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
         if (manifest["metric"], manifest["alpha"]) != (data["metric"], data["alpha"]):
@@ -208,7 +223,7 @@ def _anova_section(report, dashboard_dir):
                 frame = frame.loc[frame["effect_id"] != "residual"]
             frame.insert(0, "test_id", str(test))
             data[key].extend(frame.astype(object).where(frame.notna(), None).to_dict("records"))
-        raw = _verified_anova_file(source, manifest, "plots/box_factor_0.png")
+        raw = _verified_anova_file(source, manifest, f"plots/{plot}")
         name = f"anova-test-{test}.png"
         (dashboard_dir / name).write_bytes(raw)
         plots[f"anova-test-{test}"] = {

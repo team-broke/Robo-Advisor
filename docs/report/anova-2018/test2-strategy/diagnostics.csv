@@ -1,3 +1,3 @@
 test,statistic,p,alpha,violated,valid,note,n,grouping
-shapiro,0.9414513994190381,0.0037340226123598677,0.05,True,True,,66,model_residuals
-levene,1.3859429843188789,0.2576072076243038,0.05,False,True,,66,groups_or_cells
+shapiro,0.946590290149751,0.0005353779405779523,0.05,True,True,,99,model_residuals
+levene,0.37019421566548677,0.6915817081313275,0.05,False,True,,99,groups_or_cells

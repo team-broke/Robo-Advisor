@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "input_sha256": "0e27cb670932bf8be494c08cc49270ab47511efb0a5a002430b4429539a44e3b",
+  "input_sha256": "0d856136dc7a868accafa15aeb38eb9fc213613ac2484ffa2fef81d6238b7928",
   "input_hash_format": "anova-input-v1; full ordered DataFrame via snapshot fingerprint",
   "metric": "sharpe",
   "factors": [
@@ -16,7 +16,7 @@
     "levene_center": "median",
     "levene_grouping": "cells"
   },
-  "total_sum_sq": 614.6595234573042,
+  "total_sum_sq": 969.1580953151728,
   "eta_squared_formula": "effect SS / corrected total SS",
   "partial_eta_squared_formula": "effect SS / (effect SS + residual SS)",
   "effect_size_thresholds": {
@@ -29,37 +29,49 @@
   "group_counts": [
     {
       "group": "[\"ppo\", \"up\"]",
-      "n": 13
+      "n": 15
     },
     {
       "group": "[\"ppo\", \"sideways\"]",
-      "n": 8
+      "n": 12
+    },
+    {
+      "group": "[\"ppo\", \"down\"]",
+      "n": 6
     },
     {
       "group": "[\"mvo\", \"up\"]",
-      "n": 13
+      "n": 15
     },
     {
       "group": "[\"mvo\", \"sideways\"]",
-      "n": 8
+      "n": 12
+    },
+    {
+      "group": "[\"mvo\", \"down\"]",
+      "n": 6
     },
     {
       "group": "[\"equal_weight\", \"up\"]",
-      "n": 13
+      "n": 15
     },
     {
       "group": "[\"equal_weight\", \"sideways\"]",
-      "n": 8
+      "n": 12
+    },
+    {
+      "group": "[\"equal_weight\", \"down\"]",
+      "n": 6
     }
   ],
   "files": {
-    "diagnostics.csv": "9890c0f0afacd73e62bcedcbf9e2652cc100ecdd0abb1e545b93fad44d8ad223",
-    "group_counts.csv": "f45b659addd920e197c8ce305198956375a654a2cf7746deb511f05d5f1cf6f4",
-    "plots/box_factor_0.png": "f625154b073d3f049e4e4c3bed50be149d2d14f73bf2532e4ef6181db90ef87e",
-    "plots/box_factor_1.png": "e96e491fdcf8ba1d126c7bf03f4d8b5cab2acd8a0d23a2b7a32ec838a44edb9f",
-    "plots/box_interaction.png": "e6a639fdc1d074d63226ea455a1c035b6183c86e32e9aa2e783518c8361608b9",
-    "plots/tukey_factor_1.png": "9a7660dcdfed3a87264d934ef85fe6c7ed16337facff3e38c928ff67fcbb41b6",
-    "results.csv": "cbbef53ecf7d32cd1dc67f96f37ddca877a836996c69c20b5bc04a24682a45bc",
-    "tukey.csv": "7da824471792c36ddfe2661e21ff1c67946592c9a0990d09a6a351b950b70b8f"
+    "diagnostics.csv": "e888988c0bb15eda2de758a3a31b6be4b64e85c014dcda045086f9e0f9c6bc8f",
+    "group_counts.csv": "1ff8bfcf037f4724709eef03534932c6b98cd6a175b0c7610cf2709858904804",
+    "plots/box_factor_0.png": "f8c169dc03bd92acce5dd945778e0b115d7ceb527449003f58fef1eb08418cf9",
+    "plots/box_factor_1.png": "5e2c9d92eace43e54fdd6e5bb24b709a8eee3ab3bc4a7d61db72b012247ab10d",
+    "plots/box_interaction.png": "d93a4975adc65cd0b78d00573e39be7c7c86fba679af4d35909e2369887c6095",
+    "plots/tukey_factor_1.png": "cbcc85296e55359dc696895577efef695827cdca0b10a1d3095e54e149d4d70a",
+    "results.csv": "4c862c6833d7c7800c130b5501c35a272aabfc1f2a25054553d3287ac7fa652c",
+    "tukey.csv": "879b3c947cfbc70a5d6287f8d98122d63c028e10a3ba280abbe92c2417e3a5bb"
   }
 }

@@ -122,7 +122,7 @@ def main():
     parser.add_argument(
         "--tape", type=Path, required=True, help="Pinned native market_execution.json"
     )
-    parser.add_argument("--window", choices=("W1", "W2"), required=True)
+    parser.add_argument("--window", choices=("W0", "W1", "W2"), required=True)
     parser.add_argument("--reward", choices=("return", "sharpe", "mdd_penalty"), default="sharpe")
     parser.add_argument("--legacy-w2", action="store_true", help="Select the original #168 W2")
     parser.add_argument("--output", type=Path, required=True)
@@ -140,7 +140,8 @@ def main():
     tape = args.tape.read_bytes()
     if sha256(tape) != entry["file_sha256"]["market_execution.json"]:
         raise ValueError("execution tape differs from the registered native SHA-256")
-    decisions = decision_index(json.loads(tape), {"W1": 2024, "W2": 2025}[args.window])
+    test_years = {"W0": 2022, "W1": 2024, "W2": 2025}  # W0: 하락장 Test 창(#215)
+    decisions = decision_index(json.loads(tape), test_years[args.window])
     benchmark_bytes = args.benchmark.read_bytes()
     benchmark = benchmark_for_test(pd.read_csv(io.BytesIO(benchmark_bytes)), decisions)
     runs, checkpoints = {}, {}

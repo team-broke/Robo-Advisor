@@ -1,4 +1,4 @@
-"""2018년부터 확장한 W1·W2 보상 3종 × seed 3개 실험의 ANOVA 검정 1·2·3과 보고서용 표·그림(#187).
+"""2018년부터 확장한 W0·W1·W2 보상 3종 × seed 3개 실험의 ANOVA 검정 1·2·3과 보고서용 표·그림(#187, #215).
 
 입력은 학습 PC에서 가져온 파생 결과(실행별 일별 수익률·전략 지표·검증 점수)와, 로컬에만 두는
 시장 벤치마크 수익률(``scripts/benchmark_returns.py``)이다. 벤치마크 일별 수익률은 출력하지 않고
@@ -7,9 +7,10 @@
     <runs>/<run_id>/daily_returns.csv, strategy_metrics.csv
     <runs>/training.json   # {run_id: {window, reward, seed, validation_best, ...}}
 
-- 검정 1: 보상 3종 One-way. 표본은 보상·seed·윈도우별 Test Sharpe(그룹당 6개).
+- 검정 1: 보상 3종 One-way. 표본은 보상·seed·윈도우별 Test Sharpe(그룹당 9개).
 - 보상 선택: 보상별 seed·윈도우 평균 Validation Sharpe 최대(Test로 고르지 않음).
-- 검정 2: 전략 One-way. 두 윈도우의 21거래일 블록 Sharpe, PPO는 선택 보상의 seed 평균 수익률.
+- 검정 2: 전략 One-way. 세 윈도우의 21거래일 블록 Sharpe, PPO는 선택 보상의 seed 평균 수익률.
+- W0(Test 2022)은 하락 국면 표본을 확보하려고 추가한 창이다(#215). 학습은 약 3년이다.
 - 검정 3: 전략 × 국면 Two-way. 국면은 블록 직전 60거래일 벤치마크 복리수익률 ±5%(8절).
 
     python scripts/report_2018_anova.py --runs artifacts/sweep-2018 \\
@@ -50,7 +51,7 @@ from scripts.report_w2 import INK, INK_2, SERIES, STRATEGIES, savefig, style  # 
 from scripts.report_w2_anova import effects, load_runs, power  # noqa: E402
 
 REWARDS = ("return", "sharpe", "mdd_penalty")
-WINDOWS = {"W1": "Test 2024", "W2": "Test 2025"}
+WINDOWS = {"W0": "Test 2022", "W1": "Test 2024", "W2": "Test 2025"}
 METRICS = ("cumulative_return", "sharpe", "mdd", "volatility")
 
 
@@ -160,7 +161,7 @@ def figures(out, table, blocks, regimes, selected):
     style()
     out.mkdir(parents=True, exist_ok=True)
     # 12) 윈도우·보상별 seed Test Sharpe
-    fig, axes = plt.subplots(1, 2, figsize=(9, 4.2), sharey=True)
+    fig, axes = plt.subplots(1, len(WINDOWS), figsize=(4.5 * len(WINDOWS), 4.2), sharey=True)
     for ax, window in zip(axes, WINDOWS):
         for i, (reward, color) in enumerate(zip(REWARDS, SERIES)):
             values = table[table.window.eq(window) & table.reward.eq(reward)].test_sharpe
@@ -193,7 +194,9 @@ def figures(out, table, blocks, regimes, selected):
     ax.set_xticks(range(len(STRATEGIES)), list(STRATEGIES.values()))
     ax.set_xlim(-0.5, len(STRATEGIES) - 0.1)
     ax.set_ylabel("블록 Sharpe(연환산)")
-    ax.set_title(f"그림 13. W1·W2 21거래일 블록 Sharpe · PPO = {selected} seed 평균 (검정 2 표본)")
+    ax.set_title(
+        f"그림 13. {'·'.join(WINDOWS)} 21거래일 블록 Sharpe · PPO = {selected} seed 평균 (검정 2 표본)"
+    )
     savefig(fig, out / "fig13-2018-block-sharpe.png")
 
     # 14) 국면 × 전략 셀 평균(검정 3)
@@ -295,12 +298,16 @@ def main(argv=None):
     summary = {
         "design": {
             "windows": {
+                "W0": "Train 2018-02–2020-12 · Validation 2021 · Test 2022",
                 "W1": "Train 2018-02–2022-12 · Validation 2023 · Test 2024",
                 "W2": "Train 2018-02–2023-12 · Validation 2024 · Test 2025",
             },
             "rewards": list(REWARDS),
             "seeds": sorted({int(s) for s in table.seed}),
-            "protocol_deviation": "그룹당 n=6(seed 3 × 윈도우 2). 프로토콜 기준은 10(seed 5 × 윈도우 2).",
+            "protocol_deviation": (
+                "그룹당 n=9(seed 3 × 윈도우 3). 프로토콜 기준은 10(seed 5 × 윈도우 2). "
+                "W0 학습은 약 3년으로 과제 예시(4년)보다 짧다."
+            ),
         },
         "runs": json.loads(table.to_json(orient="records")),
         "reward_means": {
