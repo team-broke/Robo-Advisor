@@ -542,3 +542,77 @@ def test_closed_client_and_unapproved_host_make_no_request(clients):
     client.close()
     with pytest.raises(SourceError, match="closed"):
         client.get(RSS_URL)
+
+
+@pytest.mark.parametrize(
+    ("location", "allowed"),
+    [("https://opendart.fss.or.kr/error.html", True), ("/elsewhere/robots.txt", False)],
+)
+def test_robots_redirect_to_a_page_means_no_rules(clients, location, allowed):
+    """OpenDART는 robots.txt를 error.html로 보낸다(#209). 다른 robots.txt로 보내면 계속 금지한다."""
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(302, headers={"location": location})
+        return httpx.Response(200)
+
+    client, _ = clients(handler)
+    if allowed:
+        assert client.get(DART_LIST_URL).status_code == 200
+    else:
+        with pytest.raises(RobotsDenied):
+            client.get(DART_LIST_URL)
+
+
+def test_hankyung_rss_feed_is_allowed_but_other_hosts_are_not():
+    assert FeedConfig(name="hk", url="https://www.hankyung.com/feed/finance")
+    with pytest.raises(ValueError):
+        FeedConfig(name="other", url="https://www.example.com/feed")
+
+
+def test_naver_news_keeps_summary_and_original_link_without_leaking_keys(clients, monkeypatch):
+    """NAVER API HUB 뉴스 검색(#209): 요약·원문 링크·게시 시각을 저장하고 키는 기록에서 가린다."""
+    from robo_advisor.research.sources import naver
+    from robo_advisor.research.sources.http import NaverNewsQuery
+
+    monkeypatch.setattr(
+        naver,
+        "get_settings",
+        lambda: Settings(
+            _env_file=None,
+            naver_api_hub_client_id=SecretStr("hub-id-123"),
+            naver_api_hub_client_secret=SecretStr("hub-secret-456"),
+        ),
+    )
+    seen = {}
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        seen.update(request.headers)
+        items = [
+            {
+                "title": "<b>미국 국채금리</b> 상승",
+                "originallink": "https://news.example.com/a/1",
+                "link": "https://n.news.naver.com/a/1",
+                "description": "<b>10년물</b> " + "금리 " * 200,
+                "pubDate": "Thu, 03 Dec 2026 00:50:00 +0900",
+            },
+            {"title": "링크 없음", "description": "", "pubDate": "Thu, 03 Dec 2026 00:50:00 +0900"},
+        ]
+        return httpx.Response(200, json={"items": items})
+
+    client, _ = clients(handler)
+    result = naver.NaverNewsAdapter(client).fetch(
+        NaverNewsQuery(query="미국 국채금리", related_assets=("IEF",))
+    )
+    [document] = result.documents
+    assert document.source is SourceKind.NAVER_NEWS
+    assert document.title == "미국 국채금리 상승"
+    assert str(document.url) == "https://news.example.com/a/1"
+    assert len(document.summary) <= 300 and "<b>" not in document.summary
+    assert document.related_assets == ("IEF",)
+    assert [item.reason for item in result.skipped] == ["missing_link"]
+    assert seen["x-ncp-apigw-api-key-id"] == "hub-id-123"
+    logs = " ".join(str(log) for log in client.request_logs)
+    assert "hub-secret-456" not in logs and "hub-id-123" not in logs

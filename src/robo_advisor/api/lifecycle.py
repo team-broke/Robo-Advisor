@@ -434,6 +434,18 @@ def _load_backtests(settings):
     )
 
 
+def _serving_model_id(settings):
+    """리서치 결과에 붙일 서빙 모델 ID. 가중치가 없는 파생 서빙(#156)은 결정 표의 model_id를 쓴다(#209)."""
+    if settings.checkpoint_path is not None:
+        return _checkpoint_id(settings)
+    if settings.policy_decisions is not None:
+        manifest = _manifest(settings.policy_decisions, settings.policy_decisions_sha256)
+        if manifest.get("kind") != "derived_policy_decisions":
+            raise ValueError("policy decisions manifest has an unexpected kind")
+        return manifest["model_id"]
+    raise ValueError("research requires a serving checkpoint or derived policy decisions")
+
+
 def _load_research(settings):
     if settings.research_manifest is None or settings.research_manifest_sha256 is None:
         raise ValueError("research manifest and SHA256 are required")
@@ -444,7 +456,7 @@ def _load_research(settings):
     from robo_advisor.research.llm import HttpResearchLLM
     from robo_advisor.research.vector_store import ResearchVectorStore
 
-    model_id = _checkpoint_id(settings)
+    model_id = _serving_model_id(settings)
     manifest = _manifest(settings.research_manifest, settings.research_manifest_sha256)
     descriptor = manifest["documents"]
     path, _ = _payload(

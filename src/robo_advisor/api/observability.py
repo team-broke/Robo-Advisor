@@ -290,7 +290,12 @@ def install_observability(app):
     _FILTER.register(
         [
             value.get_secret_value()
-            for value in (settings.llm_api_key, settings.dart_api_key)
+            for value in (
+                settings.llm_api_key,
+                settings.dart_api_key,
+                settings.naver_api_hub_client_id,
+                settings.naver_api_hub_client_secret,
+            )
             if value
         ]
     )

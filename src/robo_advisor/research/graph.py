@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import time
 from typing import TypedDict
 from uuid import uuid4
@@ -50,10 +51,18 @@ def _unique_object(pairs):
     return result
 
 
+_FENCED = re.compile(r"\A\s*```(?:json)?\s*\n(?P<body>.*?)\n?```\s*\Z", re.DOTALL)
+
+
 def _json_response(text, schema):
     def nonfinite(_):
         raise ValueError("nonfinite JSON")
 
+    # Anthropic 모델은 JSON 하나를 ```json 코드 블록으로 감싸 답하기도 한다(#209).
+    # 응답 전체가 코드 블록 하나일 때만 벗기고, 앞뒤 설명이 붙은 응답은 그대로 거부한다.
+    fenced = _FENCED.match(text)
+    if fenced:
+        text = fenced.group("body")
     data = json.loads(text, object_pairs_hook=_unique_object, parse_constant=nonfinite)
     return schema.model_validate(data)
 
