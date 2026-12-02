@@ -132,7 +132,7 @@ export function DetailBody({ id, data, rows, answers, onClose }: { id: DetailId 
               sub={data.risk.cvarLimit !== null ? `한도 ${percent(data.risk.cvarLimit)}` : undefined}
             />
             <Stat
-              label="Safe-Guard 발동"
+              label="낙폭 경보"
               value={`${data.risk.events}회`}
               sub={data.risk.mddLimit !== null ? `낙폭 한도 ${percent(data.risk.mddLimit, 0)}` : undefined}
             />

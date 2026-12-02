@@ -69,7 +69,22 @@ curl --fail --silent --show-error http://127.0.0.1:8000/dashboard/anova
 사용하도록 그 파일의 `API_DATABASE_URL`을 `sqlite:////app/state/accounts.db`로 설정한다.
 리서치 서비스의 인수 테스트에는 출처가 검증된 코퍼스 manifest와 LLM 설정이 필요하다.
 `--research-request`에 실제 질문과 `as_of`를 담은 JSON을 넘기면 접수와 결과 완료 시간을
-따로 측정하고, 같은 응답에서 DART 공시와 네이버 금융 뉴스 인용을 확인한다.
+따로 측정하고, 같은 응답에서 DART 공시와 금융 뉴스 인용을 확인한다.
+
+검증된 리스크 태그 파일을 받으면 기존 묶음에서 새 파생 묶음을 만든다.
+
+```bash
+python -m robo_advisor.experiments.derived_serving \
+  --bundle artifacts/served-with-anova --risk-tags artifacts/research/risk-tags.json \
+  --output artifacts/served-with-risk
+```
+
+태그 파일은 `RiskTag` 객체의 JSON 배열이다. 새 묶음의 대시보드 해시를 `serving.env`에 다시 고정하며,
+태그 가용 시각과 기존 성과·낙폭 지표의 평가 시각을 구분해 표시한다.
+VaR·CVaR 게이지 기준은 같은 Test 구간의 월간 동일가중 전략 95% 손실 지표이고,
+`--var-limit` 및 `--cvar-limit`으로 양수 손실 비율을 직접 지정할 수 있다.
+낙폭 경보는 한도의 90%에 처음 근접하거나 한도에 도달·초과한 시점에 표시한다.
+기본 15% 한도에서 근접 기준은 13.5%이며, 이 경보는 백테스트 경로에서 확인한 시점이다.
 
 ### 코드 검사
 

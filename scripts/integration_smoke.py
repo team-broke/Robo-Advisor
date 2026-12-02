@@ -226,11 +226,15 @@ def live_research_check(api, report, request):
         for citation in claim.get("citations", [])
     } - {None}
     dart = {"dart.fss.or.kr", "opendart.fss.or.kr"}
+    news_domains = {"naver.com", "hankyung.com"}
+    has_news = any(
+        host == domain or host.endswith(f".{domain}") for host in hosts for domain in news_domains
+    )
     report.check("실데이터 리서치 완료", completed, f"{seconds:.2f}초")
     report.check("실데이터 리서치 결과 5초 이내", completed and seconds <= 5)
     report.check(
         "한 응답에 공시와 금융 뉴스 인용",
-        bool(hosts & dart) and any(host.endswith(".naver.com") for host in hosts),
+        bool(hosts & dart) and has_news,
         ", ".join(sorted(hosts)),
     )
 

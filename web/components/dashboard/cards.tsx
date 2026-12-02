@@ -494,7 +494,7 @@ export function RiskCard({ risk, tag }: { risk: Risk | null; tag?: ReactNode }) 
         ))}
       </div>
       <p className="mt-4 text-[12px] text-ink-2">
-        낙폭 한도 {risk.mddLimit !== null ? percent(risk.mddLimit, 0) : "–"} · Safe-Guard 발동 {risk.events}회
+        낙폭 한도 {risk.mddLimit !== null ? percent(risk.mddLimit, 0) : "–"} · 낙폭 경보 {risk.events}회
       </p>
       {risk.tags.length > 0 && (
         <ul className="mt-3 space-y-1 text-[12px] text-ink-3">

@@ -923,12 +923,12 @@ def _gauge(title, value, limit):
 
 @page(
     "리스크 모니터링",
-    "꼬리 위험(VaR·CVaR)과 낙폭, Safe-Guard 발동과 리스크 태그를 모니터링해요.",
+    "꼬리 위험(VaR·CVaR), 낙폭 경보와 리스크 태그를 모니터링해요.",
     ":material/shield:",
     preview=(
         "VaR·CVaR 95%와 한도 대비 게이지",
         "낙폭 추이와 MDD 15% 한도선",
-        "Safe-Guard 발동 기록과 출처가 있는 리스크 태그",
+        "낙폭 경보 기록과 출처가 있는 리스크 태그",
     ),
 )
 def render_risk(client):
@@ -938,10 +938,15 @@ def render_risk(client):
 def risk_body(client):
     risk_notice(st.session_state.get("auth_user"))
     data = section(client, "risk_monitor")["data"]
+    if data.get("metrics_as_of"):
+        st.caption(f"성과·낙폭 지표 기준 {fmt_time(data['metrics_as_of'])}")
+    basis_labels = {"equal_weight_test": "같은 Test 구간 월간 동일가중", "configured": "설정값"}
     columns = st.columns(2)
     for column, key, title in zip(columns, ("var", "cvar"), ("VaR 95%", "CVaR 95%")):
         with column:
             _gauge(title, data.get(f"{key}_95"), data.get(f"{key}_limit"))
+            if basis := basis_labels.get(data.get(f"{key}_limit_basis")):
+                st.caption(f"한도 기준 · {basis}")
 
     _drawdown(data)
 
@@ -949,12 +954,18 @@ def risk_body(client):
     with left:
         st.subheader("Safe-Guard 알림", anchor=False)
         events = data.get("safeguard_events", [])
+        reason_labels = {
+            "mdd_limit_near": "낙폭 한도 근접",
+            "mdd_limit_reached": "낙폭 한도 도달",
+            "mdd_limit_exceeded": "낙폭 한도 초과",
+        }
         for event in events:
             with st.container(border=True):
-                st.markdown(f"**▲ 발동** · {event['reason']}")
+                reason = reason_labels.get(event["reason"], event["reason"])
+                st.markdown(f"**▲ {reason}**")
                 st.caption(f"{fmt_time(event['timestamp'])} · Trace `{event['trace_id']}`")
         if not events:
-            empty_state("Safe-Guard가 발동한 기록이 없습니다.", icon=":material/verified_user:")
+            empty_state("기록된 낙폭 경보가 없습니다.", icon=":material/verified_user:")
     with right:
         st.subheader("리스크 태그", anchor=False)
         tags = data.get("tags", [])

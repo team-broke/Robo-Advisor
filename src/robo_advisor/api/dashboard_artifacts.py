@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+from typing import Literal
 
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
@@ -82,10 +83,13 @@ class SafeguardEvent(ArtifactModel):
 
 
 class RiskData(ArtifactModel):
+    metrics_as_of: UTCDateTime | None = None
     var_95: float | None = None
     cvar_95: float | None = None
     var_limit: float | None = Field(default=None, gt=0)
     cvar_limit: float | None = Field(default=None, gt=0)
+    var_limit_basis: Literal["configured", "equal_weight_test"] | None = None
+    cvar_limit_basis: Literal["configured", "equal_weight_test"] | None = None
     mdd_limit: float | None = Field(default=None, gt=0)
     drawdown: list[SeriesPoint] = Field(default_factory=list)
     safeguard_events: list[SafeguardEvent] = Field(default_factory=list)
@@ -149,6 +153,9 @@ class DashboardArtifacts:
 
     @staticmethod
     def _validate_times(data, as_of):
+        metrics_as_of = getattr(data, "metrics_as_of", None)
+        if metrics_as_of is not None and metrics_as_of > as_of:
+            raise ValueError("dashboard contains future risk metrics")
         for name in ("cumulative_returns", "comparison", "drawdown", "safeguard_events"):
             values = getattr(data, name, ())
             if any(point.timestamp > as_of for point in values):

@@ -153,3 +153,7 @@ Colima의 새 Linux 환경에서 API·Next.js·Streamlit 이미지를 빌드하�
 | `GET /dashboard/anova` | 1.20 ms | 1.31 ms |
 
 `/research`는 코퍼스 미설정으로 503을 반환했다. 이 실행의 성능 결과에는 실뉴스·공시 리서치 완료 시간이나 실데이터 RiskTag 반영이 포함되지 않는다. 최신 원격 `develop@ec643b2`의 [CI](https://github.com/team-broke/Robo-Advisor/actions/runs/46913868295)와 [Docker workflow](https://github.com/team-broke/Robo-Advisor/actions/runs/46913868177)는 성공했다. [Compose 재현 절차](../web.md#실제-파생-산출물을-compose로-검증)
+
+### 리스크 모니터
+
+현재 확장 W2 seed 2024 묶음에서 일간 VaR·CVaR 95%는 각각 1.00%와 1.61%다. 같은 Test 구간 월간 동일가중의 1.11%와 1.73%를 게이지 비교 한도로 사용했다. 이 경로에서는 낙폭 경보가 0건이었다. 15% 한도 근접(13.5%), 도달, 초과 및 회복 뒤 재발동은 별도 테스트로 확인한다. 태그 가용 시각은 백테스트 위험 지표 기준일과 따로 표시한다.
