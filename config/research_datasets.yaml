@@ -67,3 +67,60 @@ research_datasets:
       - Historical price and FX release times are assumed. H.10 maximum observation age is 14 calendar days.
       - Price-only returns omit cash distributions. Historical vintages and the reference calendar remain unverified.
       - PPO updates end before Validation begins in 2024. The execution cutoff includes Validation for checkpoint selection only.
+  # #187 2018년부터 확장한 W1·W2. scripts/build_next_open_tape.py로 공개 원천에서 만들고 x86_64 학습 PC에서
+  # 변환했다. W2 테이프와 겹치는 기간(2020-11–2025-12)은 결정·세션·FX·12개 자산 값이 모두 일치한다.
+  # 보상 3종 × seed 3개, 그 외 설정은 기존 W2와 같다(10만 스텝).
+  - dataset_id: team12-w1-2018-h10-next-open-price-only-v1
+    source_use_policy: academic_derived_serving_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/issues/187
+    allowed_train_start: "2018-02-01T00:00:00+09:00"
+    allowed_train_end: "2023-12-28T15:30:00+09:00"
+    file_sha256:
+      returns.parquet: 745a52ca5fe5f8dc23fa692a642d5be1969a030d66f3015a47d08afb4dc8b250
+      rsi.parquet: 234e0db21ff690c07ee77325222baf20d123c86f3ff21b2ae9ea535b64bd7e25
+      macd.parquet: 86f93c154e0fb8252f5262f5ddf8473b9ccce5e0af44c8c28cca9734c93ac44f
+      market_execution.json: 44e4b0bee8f261138c7385706110aa0ab928dbca38e07e8ca31eb5ebfa9f340e
+    preflight_spec_sha256:
+      - 4a3a05dd28ae2683bcb38fb48c1c4ef81d2ba5c93f7e3c0dc52b2436fde48324  # return, seed 42
+      - 4fd0823481f5d0c547c77756d7d9cfa081f65bbbc9b2ee0ac2e0d5549491a481  # return, seed 123
+      - 1b847cc06869f841a8ba2b232593934cf1f108aec64b1b669de74be533da351b  # return, seed 2024
+      - 9f5fb4466fd418cc58a26067f0f8df5d6fa94c5adc5f374a758e3709a984a594  # sharpe, seed 42
+      - d7232f76a11407e6abe691c55fb82ccefe42816ac85e82da4523360cce3780f2  # sharpe, seed 123
+      - 1ebd0d0377bd974d3e7ff73c137f1966aef58be94f6fc1700801cd9ac5c7547a  # sharpe, seed 2024
+      - 59e18c57f8ca0409449819884391823287b604f54451703d9275d3a778a13799  # mdd_penalty, seed 42
+      - 935da07db2a17f4a3a112902cd63c0f05cd1ff8be2a06cd365bade4fbfc6f811  # mdd_penalty, seed 123
+      - ed0057ce235760f0950960ac19cc6846960305e165e64a23adbe34c0073fc512  # mdd_penalty, seed 2024
+    limitations:
+      - Noncommercial academic research service only. ETF source-use permissions remain unverified.
+      - No redistribution of source prices, execution tape, training inputs or model weights. Only derived outputs (target weights, aggregate metrics, return curves, SHAP attributions, risk tag summaries) may be served publicly. Explicit supplier restrictions still apply.
+      - Historical price and FX release times are assumed. H.10 maximum observation age is 14 calendar days.
+      - Price-only returns omit cash distributions. Historical vintages and the reference calendar remain unverified.
+      - KTB10Y rows missing or OHLC-invalid in Yahoo are reconstructed from Naver within the same distribution segment.
+      - PPO updates end before Validation begins in 2023. The execution cutoff includes Validation for checkpoint selection only.
+  - dataset_id: team12-w2-2018-h10-next-open-price-only-v1
+    source_use_policy: academic_derived_serving_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/issues/187
+    allowed_train_start: "2018-02-01T00:00:00+09:00"
+    allowed_train_end: "2024-12-30T15:30:00+09:00"
+    file_sha256:
+      returns.parquet: 588c0da39faa48f9bff338453d9389da4fe23d285a5c5564c85796e58a112b4e
+      rsi.parquet: e616e9af959851267dbe7e7caee0d8b2d4fc1c884507436d635fa18297c6a3aa
+      macd.parquet: 9db187042c88a23d7437d14ce162740edb6cb3bf78206e5a13fef9710b46aea8
+      market_execution.json: 44e4b0bee8f261138c7385706110aa0ab928dbca38e07e8ca31eb5ebfa9f340e
+    preflight_spec_sha256:
+      - 9608f5cbf260a79f39550902863bdc9f4f80077f2499bfe7a7e0501f29ad045a  # return, seed 42
+      - 4ee4becc6ee5b9d3357dec19af3d0b927abee0173155d7f61f8d5602cdc9b831  # return, seed 123
+      - 4a02a58728c31d7b69dca024e22fd317bcb3ddec98e00e1624b529228ea9b89f  # return, seed 2024
+      - a7abbe96c1a1d8be911f769f282d1e887ea3f3bcdd807f4f24db7b03b3ea69cb  # sharpe, seed 42
+      - 418c0635788d1e56dbb5e903c79c690ef34d974c250d9c66b5f8667edb673b68  # sharpe, seed 123
+      - c3cccd719c7f9c8631a1948ac37d58efeeb029cf2bfb15930e547ebfb17f3a99  # sharpe, seed 2024
+      - 528d756843c96ece1b5d60db2288318611fe630feb73c08245c8e235ab281372  # mdd_penalty, seed 42
+      - 37a2ba86da3dcc1bf43cf5725e8ae994eaa9d51dfa0606c425e60288249f332c  # mdd_penalty, seed 123
+      - 482445d6f536f863330b5dfa4f2be93219b108f23cab0be826548e0b1419a36c  # mdd_penalty, seed 2024
+    limitations:
+      - Noncommercial academic research service only. ETF source-use permissions remain unverified.
+      - No redistribution of source prices, execution tape, training inputs or model weights. Only derived outputs (target weights, aggregate metrics, return curves, SHAP attributions, risk tag summaries) may be served publicly. Explicit supplier restrictions still apply.
+      - Historical price and FX release times are assumed. H.10 maximum observation age is 14 calendar days.
+      - Price-only returns omit cash distributions. Historical vintages and the reference calendar remain unverified.
+      - KTB10Y rows missing or OHLC-invalid in Yahoo are reconstructed from Naver within the same distribution segment.
+      - PPO updates end before Validation begins in 2024. The execution cutoff includes Validation for checkpoint selection only.
