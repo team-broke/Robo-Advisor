@@ -44,6 +44,23 @@ research_datasets:
       - 33bab01578635294e1136c32b100122a8a809d816f2fcbe47f97adbf8b7d1081  # return, seed 42, t3
       - eecd91cb9ebbaaa0d711096aea417014891e9eb2f845c2d0ebb8317315ff3037  # return, seed 123, t3
       - e65cae5bca92ef515bfa99974c5562ca36ea04c4fff8efaf5a3676cb259b2e1d  # return, seed 2024, t3
+      # 관측 기간 실험(#182): return, lookback 40·60, 그 외 기존 W2와 같음(10만 스텝)
+      - 79a777d80b05a1da944647ae494ace08916f070273260a90ec7bbf015ad4aaaf  # return, seed 42, lb40
+      - a4ac5728e9bd2f084e42dcbc0f6b74584f2c3f695398c5dee3357bdb014586a5  # return, seed 123, lb40
+      - 6d830b8d984bffd10594aa8eb77c8760c985235953225432bc7c2e3949a38b4c  # return, seed 2024, lb40
+      - 7a5415d1b714414561c19ddf49a0a73920cae0452f4368a9a10df526537a3e7b  # return, seed 42, lb60
+      - d3aeda2877c92d6a33ac14a5a556cd9b1acced7f257ccd01460e71a7237acb5a  # return, seed 123, lb60
+      - c138d1a2fc9d3c2520b3ee7c614e9dbeb55fb4f8c9e63bd43d7e6eb28e229e25  # return, seed 2024, lb60
+      # MDD 페널티 λ 실험(#182): mdd_penalty, λ 0.5·2.0·5.0, 그 외 기존 W2와 같음(10만 스텝)
+      - 375929c92ad2a131301433d55294ae759f03fb923fc3e1df933c64afb8f1a09f  # mdd_penalty, seed 42, lam05
+      - cd61bc6efa7bccfa30912394a419f92bde2e3653de2e5ff50f8d2ae5d2ed403c  # mdd_penalty, seed 123, lam05
+      - 06b7a1194d6064afe657a5fae60c19d5ef2937870494e87e8fe9ad8a1527d7c9  # mdd_penalty, seed 2024, lam05
+      - 70a55f69ac13d66557f9d3f16c08b350a20adec19447fe3f226fbdd7c93fae55  # mdd_penalty, seed 42, lam20
+      - e5d36d8b0e0ddb802e0e40391550ced0cdf18e9e5f36d37607e4c66d5a59e79c  # mdd_penalty, seed 123, lam20
+      - af8ff5d9132e27155c4800a4bf4e52bf3a559e0a67559b7349569b8dce545aa7  # mdd_penalty, seed 2024, lam20
+      - f63e11a6debe8015ccfda64404f505912763d929f3afa665d10db3f89fe4cc0e  # mdd_penalty, seed 42, lam50
+      - ef573e8b75085cef24e0cc543c6d0971b59ef07ee7a3e5e2b282916ec0c953a9  # mdd_penalty, seed 123, lam50
+      - e22d81a233561a791b55bc5963cf3ce3a1c08575e82b1820b574d72270316c3f  # mdd_penalty, seed 2024, lam50
     limitations:
       - Noncommercial academic research service only. ETF source-use permissions remain unverified.
       - No redistribution of source prices, execution tape, training inputs or model weights. Only derived outputs (target weights, aggregate metrics, return curves, SHAP attributions, risk tag summaries) may be served publicly. Explicit supplier restrictions still apply.

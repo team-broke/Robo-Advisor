@@ -42,6 +42,9 @@ OVERRIDABLE = (
     "env.action_mode",
     "env.max_tilt",
     "env.trade_band",
+    # #182 관측 기간(N)과 MDD 페널티 강도(λ)
+    "env.lookback",
+    "env.penalty_lambda",
 )
 
 
