@@ -11,7 +11,7 @@
 | FR-05·06 백테스트·MVO | 확장 W1·W2 18회와 두 창의 비교 원장 및 12개 지표 재산출 | 공식 4년 rolling·5 seed 판정, 연구 결과의 성과 기준 미달 |
 | FR-07·08 RAG·RiskTag | [#213](https://github.com/team-broke/Robo-Advisor/pull/213)의 실데이터 1,600건·출처 인용 질의 12건, 모니터 태그 6개 | 신규 결과 완료 8–16초로 5초 기준 미달 |
 | FR-09 SHAP | 기존 W2 Summary·Force, 현재 서빙 W2의 체크포인트·기여도·정책 출력 일치 | 확장 W1의 개별 시점 그림 |
-| FR-10 ANOVA | 공식 검정 1·2 집계·진단·그림을 Streamlit으로 제공 | 검정 3은 하락 블록 1개로 최소 2개 미달 |
+| FR-10 ANOVA | 검정 1·2·3 집계·진단·Tukey·그림을 Streamlit으로 제공(W0·W1·W2) | W0 학습 약 3년(과제 예시 4년) |
 | FR-11·12 API·Streamlit·Docker | 새 Compose에서 API·Next.js·Streamlit 빌드, HTTP 스모크 48/48, 브라우저 Streamlit 6/6, 원격 CI·Docker 성공 확인, 별도 실데이터 리서치 접수·완료 측정 | #213 병합 후 전체 서비스 동시 인수 |
 | 리포트 | 34페이지 검토본, 8개 섹션, 확장 지표·실데이터 SHAP·리서치 지연 | 공식 평가·ANOVA 검정 3의 상태와 한계 유지 |
 

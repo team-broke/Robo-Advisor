@@ -125,10 +125,15 @@ def test_attach_published_anova_keeps_model_and_preserves_source_bundle(run):
         assert response.status_code == 200
         section = response.json()
         assert section["model_id"] == CHECKPOINT
-        assert [row["test_id"] for row in section["data"]["results"]] == ["1", "2"]
-        assert section["data"]["results"][0]["p"] == pytest.approx(0.9089236065608344)
-        assert "하락 국면이 1블록" in section["data"]["note"]
-        assert client.get("/dashboard/anova/plots/anova-test-1").status_code == 200
+        results = section["data"]["results"]
+        # 검정 3은 W0(Test 2022)을 더해 수행했다(#215). 검정 3은 주효과 2개와 상호작용을 싣는다.
+        assert [row["test_id"] for row in results] == ["1", "2", "3", "3", "3"]
+        regime = next(row for row in results if row["effect"] == "regime")
+        assert regime["p"] == pytest.approx(0.0046, abs=1e-4)
+        assert "하락 국면 6블록" in section["data"]["note"]
+        assert any(row["test_id"] == "3" for row in section["data"]["tukey"])
+        for test in (1, 2, 3):
+            assert client.get(f"/dashboard/anova/plots/anova-test-{test}").status_code == 200
     assert not (output / "dashboard" / "anova.json").exists()
 
 
