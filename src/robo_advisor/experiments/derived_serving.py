@@ -23,7 +23,6 @@ import json
 import math
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from robo_advisor.data.research_source_use import DERIVED_OUTPUTS_ONLY
@@ -85,11 +84,22 @@ def _authorize(comparison, training):
     return gate
 
 
-def _target_weights(means):
-    """결정론적 실행과 같은 방식: 경계로 자른 정책 평균의 softmax."""
+def _target_weights(means, env=None):
+    """결정론적 실행과 같은 변환: 경계로 자른 정책 평균을 학습 환경의 action_mode대로 비중으로 바꾼다."""
+    from robo_advisor.rl.environment import target_weights_from_logits
+
+    env = env or {}
     logits = means.clip(-_ACTION_BOUND, _ACTION_BOUND)
-    weights = np.exp(logits.sub(logits.max(axis=1), axis=0))
-    return weights.div(weights.sum(axis=1), axis=0)
+    values = [
+        target_weights_from_logits(
+            row,
+            means.shape[1] - 1,
+            env.get("action_mode", "softmax"),
+            env.get("max_tilt", 0.03),
+        )
+        for row in logits.to_numpy()
+    ]
+    return pd.DataFrame(values, index=means.index, columns=means.columns)
 
 
 def _load_shap(shap_dir, model_id, outputs):
@@ -191,9 +201,14 @@ def export_derived(comparison_dir, training_dir, output, shap_dir=None):
 
     # 1) 결정 표. SHAP이 있으면 같은 관측에서 계산한 목표 비중, 없으면 평가 시각의 보유 비중.
     if shap_result is not None:
-        targets = _target_weights(shap_result.predictions[[*assets, "CASH"]])
+        targets = _target_weights(
+            shap_result.predictions[[*assets, "CASH"]], (training.get("config") or {}).get("env")
+        )
         decisions = targets.assign(as_of=[_iso(at) for at in targets.index])
-        semantics = "PPO deterministic target weights (softmax of clipped policy means)"
+        semantics = (
+            "PPO deterministic target weights "
+            "(clipped policy means mapped by the training action_mode)"
+        )
     else:
         decisions = weights.assign(as_of=ppo.return_end.map(_iso))
         semantics = "PPO holding weights at each test valuation time after next-open fills"

@@ -13,6 +13,24 @@ from robo_advisor.rl.safeguard import MDDSafeguard
 from robo_advisor.schemas.risk import RiskTag
 
 
+def target_weights_from_logits(logits, n_assets, action_mode="softmax", max_tilt=0.03):
+    """행동 logits([-20, 20])를 현금 포함 목표 비중으로 바꾼다. 학습 환경과 결정 내보내기가 같이 쓴다.
+
+    - softmax: logits의 softmax(기존).
+    - tilt: 동일가중(위험자산 균등, 현금 0)에 ``max_tilt × (z − mean(z))``를 더한다. z는 logits/20이고
+      편차는 ±2 × max_tilt 안에 있어 몰빵이 구조적으로 불가능하다(#175).
+    """
+    logits = np.asarray(logits, dtype=np.float64)
+    if action_mode == "softmax":
+        target = np.exp(logits - logits.max())
+        return target / target.sum()
+    if action_mode != "tilt":
+        raise ValueError("action_mode must be softmax or tilt")
+    scaled = np.clip(logits[:n_assets], -20.0, 20.0) / 20.0
+    tilt = max_tilt * (scaled - scaled.mean())
+    return np.r_[np.full(n_assets, 1 / n_assets) + tilt, 0.0]
+
+
 class PortfolioEnv(gym.Env):
     """Allocate long-only weights to assets and zero-return cash.
 
@@ -65,11 +83,22 @@ class PortfolioEnv(gym.Env):
         random_start: bool = False,
         min_episode_steps: int = 1,
         max_episode_steps: int | None = None,
+        action_mode: str = "softmax",
+        max_tilt: float = 0.03,
+        trade_band: float = 0.0,
     ):
         super().__init__()
         for name, value in (("lookback", lookback), ("n_assets", n_assets)):
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
+        if action_mode not in ("softmax", "tilt"):
+            raise ValueError("action_mode must be softmax or tilt")
+        # 기울기 편차가 ±2 × max_tilt이므로 1/n_assets 이하로 두면 비중이 음수가 되지 않는다.
+        if not 0 < max_tilt <= 1 / (2 * n_assets):
+            raise ValueError("max_tilt must be in (0, 1 / (2 * n_assets)]")
+        if not 0 <= trade_band < 1:
+            raise ValueError("trade_band must be in [0, 1)")
+        self._action_mode, self._max_tilt, self._trade_band = action_mode, max_tilt, trade_band
         if not isinstance(returns, pd.DataFrame):
             raise ValueError("returns must be a DataFrame")
         index = returns.index
@@ -209,7 +238,13 @@ class PortfolioEnv(gym.Env):
             "start_index": self._cursor,
         }
 
+    def target_weights(self, logits):
+        """행동 logits를 목표 비중으로 바꾼다. tilt는 동일가중(현금 0)에서 자산별로 기울인다."""
+        return target_weights_from_logits(logits, self.n_assets, self._action_mode, self._max_tilt)
+
     def _rebalance(self, target):
+        # target이 None이면 거래 문턱 이하라 주문하지 않는다(현재 비중 유지).
+        target = self._weights if target is None else target
         return rebalance_step(
             self._nav,
             self._weights,
@@ -226,9 +261,11 @@ class PortfolioEnv(gym.Env):
         logits = np.asarray(action, dtype=np.float64)
         if not self.action_space.contains(logits):
             raise ValueError("action must be a finite vector of A+1 logits in [-20, 20]")
-        target = np.exp(logits - logits.max())
-        target /= target.sum()
-        result = self._rebalance(target)
+        target = self.target_weights(logits)
+        held = self._trade_band > 0 and np.abs(target - self._weights).max() <= self._trade_band
+        # 같은 전이의 동일가중(위험자산 균등, 현금 0) 로그수익률. excess_return 보상의 기준이다.
+        benchmark = float(np.log1p(self._returns[self._cursor + 1].mean()))
+        result = self._rebalance(None if held else target)
         log_return = float(np.log(result.nav) - np.log(self._nav))
         safeguard = self._guard.update(result.nav)
         reward = calculate_reward(
@@ -237,6 +274,7 @@ class PortfolioEnv(gym.Env):
             return_history=self._history,
             drawdown=safeguard.drawdown,
             penalty_lambda=self._penalty,
+            benchmark_log_return=benchmark,
         )
         self._history.append(log_return)
         self._nav, self._weights = result.nav, result.weights
@@ -266,6 +304,7 @@ class PortfolioEnv(gym.Env):
                 "nav": self._nav,
                 "weights": self._weights.copy(),
                 "target_weights": target.copy(),
+                "order_submitted": not held,
                 "turnover": result.turnover,
                 "cost": result.cost,
                 "portfolio_log_return": log_return,

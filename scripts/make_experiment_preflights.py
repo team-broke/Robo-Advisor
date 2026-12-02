@@ -33,7 +33,25 @@ def sha256(content: bytes) -> str:
 
 
 # 보상·seed 외에 바꿀 수 있는 값(학습 예산과 그 간격). 다른 키는 받지 않는다.
-OVERRIDABLE = ("total_timesteps", "validation.eval_freq", "checkpoint.save_freq")
+OVERRIDABLE = (
+    "total_timesteps",
+    "validation.eval_freq",
+    "checkpoint.save_freq",
+    # #175 기울기 행동·학습 중 거래 문턱
+    "env.action_mode",
+    "env.max_tilt",
+    "env.trade_band",
+)
+
+
+def _value(text):
+    """--set 값: 정수 → 실수 → 문자열 순으로 해석한다."""
+    for cast in (int, float):
+        try:
+            return cast(text)
+        except ValueError:
+            continue
+    return text
 
 
 def _pop(value, dotted):
@@ -144,15 +162,15 @@ def main(argv=None):
         "--set",
         action="append",
         default=[],
-        metavar="KEY=INT",
-        help=f"예산 값 변경. 허용 키: {', '.join(OVERRIDABLE)}",
+        metavar="KEY=VALUE",
+        help=f"학습 예산·환경 옵션 변경. 허용 키: {', '.join(OVERRIDABLE)}",
     )
     parser.add_argument("--tag", help="파일 이름 접미사(예산을 바꾼 경우 필수)")
     args = parser.parse_args(argv)
     overrides = {}
     for item in args.set:
         key, _, value = item.partition("=")
-        overrides[key] = int(value)
+        overrides[key] = _value(value)
     if overrides and not args.tag:
         parser.error("--set requires --tag so the variant files do not collide")
     rows = make_variants(args.base, args.rewards, args.seeds, overrides, args.tag)

@@ -432,12 +432,9 @@ class NextOpenPortfolioEnv(PortfolioEnv):
     def _rebalance(self, target):
         decision = self._index[self._cursor]
         valuation = self._index[self._cursor + 1]
-        if self._submit_order:
-            self.book.submit(
-                target if self._target_override is None else self._target_override,
-                decision,
-                self._nav,
-            )
+        order = target if self._target_override is None else self._target_override
+        if self._submit_order and order is not None:
+            self.book.submit(order, decision, self._nav)
         gross, cost = self.book.settle_due(valuation)
         mark, stale = self.tape.valuation_prices(self._sources_by_decision[valuation])
         self._record_stale_valuation(stale, valuation)

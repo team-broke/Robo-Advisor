@@ -67,3 +67,18 @@ def test_only_budget_keys_can_be_overridden():
     base = {"seed": 1, "env": {"reward_variant": "return", "lookback": 20}}
     with pytest.raises(ValueError, match="may be overridden"):
         variant_config(base, "return", 1, {"env.lookback": 30})
+
+
+def test_env_options_can_be_overridden(tmp_path, recipe):  # noqa: F811
+    root, spec = convert(tmp_path, recipe)
+    base = check_inputs(spec, root).config
+    overrides = {"env.action_mode": "tilt", "env.max_tilt": 0.02, "env.trade_band": 0.02}
+    (row,) = make_variants(
+        root / "preflight.json", ["excess_return"], [base.seed], overrides, "tilt"
+    )
+    assert row["technical_status"] == "passed"
+    effective = check_inputs(json.loads((root / row["preflight"]).read_text()), root).config
+    assert effective.env.action_mode == "tilt"
+    assert effective.env.max_tilt == 0.02 and effective.env.trade_band == 0.02
+    assert effective.env.reward_variant.value == "excess_return"
+    assert effective.ppo == base.ppo and effective.total_timesteps == base.total_timesteps
