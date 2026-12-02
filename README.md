@@ -12,6 +12,8 @@
 기존 W2 실데이터 연구 및 2018년 확장 W1·W2 연구의 제출 증빙을 정리했다.
 [확장 W1·W2 결과](docs/report/2018-extension.md)
 
+[실험 분석 PDF 검토본](docs/report/final-report-review-20261203.pdf) · [제출 요구사항 추적표](docs/requirements-traceability.md)
+
 데이터 수집·스냅샷, 누수 방지 전처리, Gymnasium 환경, PPO 학습기, Walk-Forward 재학습,
 MVO·동일가중·합성 벤치마크 비교, SHAP, ANOVA, LangGraph 리서치, FastAPI 5개 엔드포인트,
 Streamlit 6개 화면, Docker Compose가 `develop`에 병합되어 있다. W2의 실제 학습은 등록된
@@ -106,7 +108,7 @@ WSL Ubuntu의 NVIDIA GPU 학습 PC에서는 Python 3.10 venv를 활성화한 뒤
 **λ 선택 절차** ([평가 프로토콜](docs/evaluation-protocol.md) 6절). `mdd_penalty`의 λ ∈ {0.5, 1.0, 2.0}을
 seed 42 하나로 학습하고, 학습 구간 마지막 1년인 **검증 구간**의 샤프비율로 하나를 고른다.
 테스트 구간 결과로 λ를 고르지 않는다. 본실험은 `return`·`sharpe`·선택된 λ의 `mdd_penalty`
-3종 × seed 42~46 × 2개 윈도우(30회)이며, 세 보상의 학습 스텝은 같게 둔다.
+3종 × seed 42–46 × 2개 윈도우(30회)이며, 세 보상의 학습 스텝은 같게 둔다.
 
 기존 W2 연구에서는 세 보상 중 `mdd_penalty`의 Test 평균 Sharpe가 가장 높았다.
 별도 λ 탐색에서는 공식 후보 0.5·1.0·2.0 중 λ=1.0의 Validation Sharpe가 가장 높았다.
@@ -122,12 +124,13 @@ PPO 평균 연율 Alpha −4.05%, Beta 0.5185, Information Ratio −2.2010을 �
 [12개 성과지표와 2018년 확장 연구 비교](docs/report/final-requirements-evidence.md)
 
 2018년 확장 `sharpe` 연구의 PPO 평균 Alpha는 W1 +5.60%, W2 −3.79%였다.
-두 창의 12개 지표는 전달받은 집계 JSON을 #191 공개 수치와 대조했으며, 일별 원장 기반 독립 재현은 남아 있다.
+두 창의 12개 지표는 #191 공개 수치와 대조했고, 학습 PC에서 등록 테이프·벤치마크·일별 원장을 사용해 재산출했다.
 [윈도우별 12개 지표와 성과·위험 비교 그래프](docs/report/2018-extension.md#3-시장-벤치마크-비교)
 
 기존 W2 SHAP의 [Summary](docs/report/figures/fig6-shap-top-features.png)는 13개 정책 출력의
 평균 절대 기여를 보여준다. [SPY Force Plot](docs/report/figures/w2-spy-shap-force.png)은
 첫 Test 결정에서 정책 logit의 기준값과 기여를 보여준다.
+[확장 W2 SPY 기여도](docs/report/figures/w2-2018-spy-shap-force.png)는 서빙 모델과 같은 seed 2024 체크포인트를 설명한다.
 
 ## ANOVA 검증 결과 요약
 
@@ -136,6 +139,10 @@ W2 연구에서 보상별 One-way는 p=0.554, 전략별 One-way는 p=0.892였다
 [기존 결과](docs/report/w2-results.md#7-anova)와 별도로 2018년 확장 연구의
 [상승·횡보 탐색 결과](docs/report/final-requirements-evidence.md#4-anova-검정-3)를 기록했다.
 
+2018년 확장 W1·W2의 검정 1·2는 파생 결과 묶음에 추가해 Streamlit에서 조회할 수 있다.
+검정 3은 하락 국면 1블록으로 셀당 최소 2블록에 미달했으며 화면에도 이 사유를 표시한다.
+묶음 준비와 Compose 실행 절차는 [실제 파생 산출물 서빙](docs/web.md#실제-파생-산출물을-compose로-검증)에서 확인할 수 있다.
+
 ## 에러 분석 및 개선 방향
 
 실험 성과의 한계는 [제출 증빙](docs/report/final-requirements-evidence.md)에 정리했다.
@@ -143,7 +150,7 @@ W2 연구에서 보상별 One-way는 p=0.554, 전략별 One-way는 p=0.892였다
 
 | 문제 | 영향 | 현재 처리 |
 |---|---|---|
-| Yahoo USD/KRW(`KRW=X`)의 OHLC 모순 156일, 가격 전체 결측 4일 (2019-09~2025) | USD 자산의 원화 환산 가격과 수익률, 그 위의 RSI·MACD까지 오류가 전파될 수 있다 | 스냅샷 `failed`, 학습 차단. 벤치마크 FX는 ALFRED DEXKOUS를 본 결과로, SMBS 매매기준율을 민감도로 쓴다 ([원천 품질 보고서](docs/source-quality-report.md)) |
+| Yahoo USD/KRW(`KRW=X`)의 OHLC 모순 156일, 가격 전체 결측 4일 (2019-09–2025) | USD 자산의 원화 환산 가격과 수익률, 그 위의 RSI·MACD까지 오류가 전파될 수 있다 | 스냅샷 `failed`, 학습 차단. 벤치마크 FX는 ALFRED DEXKOUS를 본 결과로, SMBS 매매기준율을 민감도로 쓴다 ([원천 품질 보고서](docs/source-quality-report.md)) |
 | KOSPI 2022-01-03, 2022-05-09 결측 | 해당 날짜와 다음 평가일의 벤치마크 수익률을 계산할 수 없다 | 가격 보간 없이 해당 평가일을 전 전략에서 제외하고 사유를 기록한다 ([벤치마크 감사](docs/benchmark-data-validation.md)) |
 | yfinance는 비공식 API라 같은 요청이 다른 값을 줄 수 있다 | 실험 간 숫자 차이의 원인을 추적할 수 없다 | 원천을 SHA-256 manifest가 있는 불변 스냅샷으로 저장하고, 새 스냅샷은 이전 manifest와 비교한다 ([스냅샷](docs/data-snapshot.md)) |
 | 원천 데이터의 당시 공개 시각 증빙 부족 | 평가 시각에 실제로 알 수 있던 값인지 보장할 수 없다 | `unverified`로 표기하고, 해외 종가 1일 래그와 15:30 KST 평가 시각으로 보수적으로 맞춘다 |
@@ -160,4 +167,5 @@ Python 3.10 · Gymnasium · Stable-Baselines3 · SHAP · scipy · LangChain · L
 이 저장소는 **교육 및 연구 목적**으로 작성되었다.
 포함된 모든 분석, 포트폴리오 비중, 리서치 리포트는 투자 자문이나 투자 권유가 아니며,
 실제 투자 판단과 그 결과에 대한 책임은 전적으로 이용자 본인에게 있다.
+과거 백테스트 성과는 미래 수익을 보장하지 않는다.
 수집된 시장 데이터와 뉴스 데이터는 각 제공처의 이용약관에 따라 비상업적 목적으로만 사용하며 재배포하지 않는다.

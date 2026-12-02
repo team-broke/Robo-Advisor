@@ -1,6 +1,7 @@
 """학습 결과를 파생 결과만으로 내보내고 API가 체크포인트 없이 그대로 서빙하는지 확인한다."""
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -9,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from robo_advisor.api.app import create_app
 from robo_advisor.api.lifecycle import PreloadSettings
-from robo_advisor.experiments.derived_serving import export_derived
+from robo_advisor.experiments.derived_serving import attach_anova, export_derived
 
 ASSETS = ["SPY", "IEF", "GLD"]
 CHECKPOINT = "a" * 64
@@ -93,6 +94,37 @@ def run(tmp_path):
         training / "curves.csv", index=False
     )
     return comparison, training, tmp_path / "served"
+
+
+def test_attach_published_anova_keeps_model_and_preserves_source_bundle(run):
+    comparison, training, output = run
+    training_manifest = training / "manifest.json"
+    manifest = json.loads(training_manifest.read_bytes())
+    manifest["input_gate"]["dataset_id"] = "team12-w2-2018-h10-next-open-price-only-v1"
+    training_manifest.write_text(json.dumps(manifest))
+    export_derived(comparison, training, output)
+    report = Path(__file__).resolve().parents[1] / "docs" / "report"
+    served = attach_anova(output, output.parent / "with-anova", report)
+    pin = dict(
+        line.split("=", 1)
+        for line in (served / "serving.env").read_text().splitlines()
+        if line.startswith("API_")
+    )
+    settings = PreloadSettings(
+        dashboard_manifest=served / pin["API_DASHBOARD_MANIFEST"],
+        dashboard_manifest_sha256=pin["API_DASHBOARD_MANIFEST_SHA256"],
+        _env_file=None,
+    )
+    with TestClient(create_app(preload_settings=settings)) as client:
+        response = client.get("/dashboard/anova")
+        assert response.status_code == 200
+        section = response.json()
+        assert section["model_id"] == CHECKPOINT
+        assert [row["test_id"] for row in section["data"]["results"]] == ["1", "2"]
+        assert section["data"]["results"][0]["p"] == pytest.approx(0.9089236065608344)
+        assert "하락 국면이 1블록" in section["data"]["note"]
+        assert client.get("/dashboard/anova/plots/anova-test-1").status_code == 200
+    assert not (output / "dashboard" / "anova.json").exists()
 
 
 def _settings(output):

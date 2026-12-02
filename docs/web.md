@@ -50,6 +50,29 @@ Streamlit `dashboard/`는 분석 화면용으로 남는다. 계획과 결정 근
 
 ## 검사
 
+### 실제 파생 산출물을 Compose로 검증
+
+2018 W2 파생 서빙 묶음이 `artifacts/served`에 있으면 검정 1·2를 포함한 새 묶음을 만든다.
+원래 묶음은 그대로 사용할 수 있다. 검정 3의 표본 부족 사유는 ANOVA 화면에 표시된다.
+
+```bash
+python -m robo_advisor.experiments.derived_serving \
+  --bundle artifacts/served --anova-report docs/report --output artifacts/served-with-anova
+sed -E 's#^(API_(POLICY_DECISIONS|SHAP_DERIVED|BACKTEST_DIR|DASHBOARD_MANIFEST))=#\1=/app/artifacts/served-with-anova/#' \
+  artifacts/served-with-anova/serving.env > artifacts/served-with-anova/compose.env
+docker compose --env-file .env --env-file artifacts/served-with-anova/compose.env up --build -d --wait
+python scripts/integration_smoke.py --dashboard http://127.0.0.1:8501 --anova
+curl --fail --silent --show-error http://127.0.0.1:8000/dashboard/anova
+```
+
+새 체크아웃에서는 `.env.example`을 `.env`로 복사한다. Compose 계정 저장소는 컨테이너 경로를
+사용하도록 그 파일의 `API_DATABASE_URL`을 `sqlite:////app/state/accounts.db`로 설정한다.
+리서치 서비스의 인수 테스트에는 출처가 검증된 코퍼스 manifest와 LLM 설정이 필요하다.
+`--research-request`에 실제 질문과 `as_of`를 담은 JSON을 넘기면 접수와 결과 완료 시간을
+따로 측정하고, 같은 응답에서 DART 공시와 네이버 금융 뉴스 인용을 확인한다.
+
+### 코드 검사
+
 ```bash
 cd web && npm run lint && npm run typecheck && npm test && npm run build
 pytest tests/test_advisor_parity.py   # advisor.ts ↔ dashboard/advisor.py 공유 픽스처

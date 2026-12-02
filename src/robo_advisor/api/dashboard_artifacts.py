@@ -71,6 +71,7 @@ class AnovaData(ArtifactModel):
     tukey: list[dict[str, str | float | bool | None]] = Field(default_factory=list)
     diagnostics: list[dict[str, str | float | bool | None]] = Field(default_factory=list)
     metric: str | None = None
+    note: str | None = None
     alpha: float = Field(default=0.05, gt=0, lt=1)
 
 

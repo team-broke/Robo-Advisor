@@ -21,6 +21,8 @@ import argparse
 import hashlib
 import json
 import math
+import shutil
+from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
@@ -162,6 +164,104 @@ def _shap_section(result, targets):
         "prediction": float(result.predictions.loc[latest, output]),
         "output": output,
     }
+
+
+def _anova_section(report, dashboard_dir):
+    """Read published aggregates only. The exploratory two-regime test is kept out."""
+    summary = json.loads((report / "2018-sweep-summary.json").read_text(encoding="utf-8"))
+    test3 = summary["test3_strategy_regime"]
+    blocks = test3["regime_blocks_by_window"]
+    down = sum(window["down"] for window in blocks.values())
+    minimum = test3["rules"]["min_blocks_per_cell"]
+    if test3["feasible"] or down >= minimum:
+        raise ValueError("expected the published W1/W2 report with incomplete regime cells")
+    data = {
+        "results": [],
+        "diagnostics": [],
+        "tukey": [],
+        "metric": "sharpe",
+        "alpha": 0.05,
+        "note": (
+            f"2018년 확장 W1·W2 연구 결과입니다. 검정 3은 하락 국면이 {down}블록으로 "
+            f"셀당 최소 {minimum}블록에 미달해 수행하지 않았습니다."
+        ),
+    }
+    plots = {}
+    for test, folder, title in (
+        (1, "test1-reward", "보상별 Sharpe"),
+        (2, "test2-strategy", "전략별 블록 Sharpe"),
+    ):
+        source = report / "anova-2018" / folder
+        manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
+        if (manifest["metric"], manifest["alpha"]) != (data["metric"], data["alpha"]):
+            raise ValueError(f"unexpected ANOVA metric or significance level: {folder}")
+        for key in ("results", "diagnostics", "tukey"):
+            name = f"{key}.csv"
+            raw = _verified_anova_file(source, manifest, name)
+            frame = pd.read_csv(BytesIO(raw))
+            if key == "results":
+                frame = frame.loc[frame["effect_id"] != "residual"]
+            frame.insert(0, "test_id", str(test))
+            data[key].extend(frame.astype(object).where(frame.notna(), None).to_dict("records"))
+        raw = _verified_anova_file(source, manifest, "plots/box_factor_0.png")
+        name = f"anova-test-{test}.png"
+        (dashboard_dir / name).write_bytes(raw)
+        plots[f"anova-test-{test}"] = {
+            "path": name,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "title": title,
+            "role": "summary",
+        }
+    return data, plots
+
+
+def _verified_anova_file(source, manifest, name):
+    raw = (source / name).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != manifest["files"][name]:
+        raise ValueError(f"ANOVA evidence hash mismatch: {source / name}")
+    return raw
+
+
+def attach_anova(bundle, output, report):
+    """Copy a derived-output bundle and pin a new dashboard manifest with ANOVA."""
+    if output.resolve().is_relative_to(bundle.resolve()):
+        raise ValueError("output must be outside the source bundle")
+    dashboard = bundle / "dashboard" / "manifest.json"
+    original = dashboard.read_bytes()
+    manifest = json.loads(original)
+    provenance = manifest["provenance"]
+    if (
+        provenance.get("public_serving_allowed") != DERIVED_OUTPUTS_ONLY
+        or provenance.get("redistribution_allowed") is not False
+        or provenance.get("dataset_id") != "team12-w2-2018-h10-next-open-price-only-v1"
+    ):
+        raise ValueError("ANOVA evidence requires the matching 2018 W2 derived serving bundle")
+    env = (bundle / "serving.env").read_text(encoding="utf-8")
+    old_pin = f"API_DASHBOARD_MANIFEST_SHA256={hashlib.sha256(original).hexdigest()}"
+    if old_pin not in env.splitlines():
+        raise ValueError("dashboard manifest does not match serving.env")
+    portfolio = manifest["sections"]["portfolio"]
+    raw = (dashboard.parent / portfolio["path"]).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != portfolio["sha256"]:
+        raise ValueError("portfolio section hash mismatch")
+    context = json.loads(raw)
+    output.mkdir(parents=True, exist_ok=False)
+    try:
+        for name in ("decisions", "backtests", "dashboard", "explanations"):
+            if (bundle / name).is_dir():
+                shutil.copytree(bundle / name, output / name)
+        data, plots = _anova_section(report, output / "dashboard")
+        sha = _write(
+            output / "dashboard" / "anova.json",
+            {"as_of": context["as_of"], "model_id": context["model_id"], "data": data},
+        )
+        manifest["sections"]["anova"] = {"path": "anova.json", "sha256": sha, "plots": plots}
+        sha = _write(output / "dashboard" / "manifest.json", manifest)
+        _write(output / "serving.env", env.replace(old_pin, f"API_DASHBOARD_MANIFEST_SHA256={sha}"))
+    except BaseException:
+        shutil.rmtree(output)
+        raise
+    return output
 
 
 def export_derived(comparison_dir, training_dir, output, shap_dir=None):
@@ -376,12 +476,21 @@ def export_derived(comparison_dir, training_dir, output, shap_dir=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--comparison", type=Path, required=True)
-    parser.add_argument("--training", type=Path, required=True)
+    parser.add_argument("--comparison", type=Path)
+    parser.add_argument("--training", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--shap", type=Path, help="next_open_shap 결과(학습 PC에만 있는 원본)")
+    parser.add_argument("--bundle", type=Path, help="기존 2018 W2 파생 서빙 묶음")
+    parser.add_argument("--anova-report", type=Path, help="2018년 실험 집계가 있는 보고서 디렉터리")
     args = parser.parse_args(argv)
-    print(export_derived(args.comparison, args.training, args.output, args.shap))
+    if args.bundle:
+        if not args.anova_report or args.comparison or args.training or args.shap:
+            parser.error("--bundle requires --anova-report and excludes training export inputs")
+        print(attach_anova(args.bundle, args.output, args.anova_report))
+    else:
+        if not args.comparison or not args.training or args.anova_report:
+            parser.error("training export requires --comparison and --training")
+        print(export_derived(args.comparison, args.training, args.output, args.shap))
 
 
 if __name__ == "__main__":

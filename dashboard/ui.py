@@ -858,6 +858,8 @@ def render_anova(client):
 def anova_body(client):
     response = section(client, "anova")
     data = response["data"]
+    if data.get("note"):
+        st.caption(data["note"])
     alpha = data.get("alpha", 0.05)
     results = pd.DataFrame(data.get("results", []))
     p_name = _p_column(results) if not results.empty else None
