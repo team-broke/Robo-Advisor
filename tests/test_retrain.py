@@ -177,8 +177,13 @@ def test_retrain_forwards_reviewed_spec_to_training(setup, monkeypatch):
     config = retrain.load_retrain_config(path)
     job = retrain.build_jobs(config)[0]
     monkeypatch.setattr(retrain, "build_jobs", lambda _: [job])
-    base = training.load_training_config(config.base_training_config, smoke=True)
-    requested = retrain.job_training_config(base, config, job, smoke=True)
+    # This legacy research spec has no execution tape. Training is stubbed below.
+    base_path = config.base_training_config
+    base_payload = yaml.safe_load(base_path.read_text())
+    base_payload["total_timesteps"] = training.MIN_TRAINING_TIMESTEPS
+    base_path.write_text(yaml.safe_dump(base_payload))
+    base = training.load_training_config(base_path)
+    requested = retrain.job_training_config(base, config, job, smoke=False)
     dataset = training.load_training_dataset(requested.data)
     checked_config = requested.model_copy(
         update={"data": requested.data.model_copy(update={"dataset_dir": Path("data")})}
@@ -224,7 +229,7 @@ def test_retrain_forwards_reviewed_spec_to_training(setup, monkeypatch):
         raise RuntimeError("training reached")
 
     monkeypatch.setattr(retrain, "run_training", stop_training)
-    manifest = json.loads(retrain.run_experiment(config, smoke=True).read_text())
+    manifest = json.loads(retrain.run_experiment(config).read_text())
     assert forwarded == [spec]
     assert manifest["jobs"][0]["status"] == "failed"
     assert not (settings.models_dir / job.run_id).exists()
