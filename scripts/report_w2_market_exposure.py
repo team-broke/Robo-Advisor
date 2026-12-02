@@ -1,4 +1,4 @@
-"""Replay fixed and volatility-managed allocation controls on the reviewed W2 tape."""
+"""Replay fixed and risk-managed allocation controls on the reviewed W2 tape."""
 
 import argparse
 import hashlib
@@ -18,10 +18,14 @@ from robo_advisor.backtest.next_open_comparison import (
 )
 from robo_advisor.ops.ppo_preflight import execution_period
 
+if __package__:
+    from .w2_credit_signal import BASE_EQUITY, credit_month_at, load_credit_signal
+else:
+    from w2_credit_signal import BASE_EQUITY, credit_month_at, load_credit_signal
+
 EQUITY = ("SPY", "IWM", "EFA", "EEM", "VNQ", "KODEX_200")
 DEFENSIVE = ("IEF", "TIP", "LQD", "GLD", "DBC")
 SEEDS = (42, 123, 2024)
-FIXED_EQUITY = 0.60
 HISTORICAL_YEARS = (2021, 2022, 2023)
 
 
@@ -30,7 +34,7 @@ def volatility_target(returns):
     volatility = returns[list(EQUITY)].mean(axis=1, skipna=False).rolling(20).std()
     normal = volatility.shift(1).rolling(252).median()
     ratio = normal / volatility.where(volatility > 0)
-    return (FIXED_EQUITY * ratio).clip(0.35, 0.85).fillna(FIXED_EQUITY)
+    return (BASE_EQUITY * ratio).clip(0.35, 0.85).fillna(BASE_EQUITY)
 
 
 def load_benchmark(path):
@@ -69,7 +73,7 @@ def record(rows, ledgers, period, strategy, path, dates, reference, complete=Tru
     ledgers.append(path.assign(period=period, strategy=strategy))
 
 
-def controls(assets, equity_targets, *, historical):
+def controls(assets, equity_targets, *, historical, credit_targets=None, dates=None):
     def target(allocation):
         return np.array([allocation.get(asset, 0.0) for asset in assets] + [0.0])
 
@@ -79,8 +83,16 @@ def controls(assets, equity_targets, *, historical):
             | dict.fromkeys(DEFENSIVE, (1 - equity) / len(DEFENSIVE))
         )
 
-    yield "group_60_40_monthly", _monthly(lambda at: group(FIXED_EQUITY))
+    yield "group_60_40_monthly", _monthly(lambda at: group(BASE_EQUITY))
     yield "group_volatility_monthly", _monthly(lambda at: group(equity_targets.loc[at]))
+    if credit_targets is not None:
+        valuations = dict(zip(dates[:-1], dates[1:]))
+
+        def credit(at):
+            month = credit_month_at(credit_targets, at, valuations[at])
+            return group(credit_targets[month])
+
+        yield "group_credit_monthly", _monthly(credit)
     if historical:
         return
     market = target({"SPY": 0.5, "KODEX_200": 0.5})
@@ -109,8 +121,11 @@ def verify_original(path, run_dir, assets, dates):
         np.testing.assert_allclose(path[column], original[column], rtol=1e-7, atol=1e-10)
 
 
-def run_report(root, benchmark, output):
+def run_report(root, benchmark, output, *, credit_vintages=None):
     bench = load_benchmark(benchmark)
+    credit_targets, credit_evidence = (
+        load_credit_signal(credit_vintages) if credit_vintages is not None else (None, [])
+    )
     rows, ledgers, checkpoints = [], [], []
     for seed in SEEDS:
         run_dir = root / "comparisons" / f"w2-11asset-2008-sharpe-seed{seed}-v1"
@@ -151,7 +166,13 @@ def run_report(root, benchmark, output):
                     dates,
                     reference,
                 )
-                for name, actor in controls(assets, equity_targets, historical=historical):
+                for name, actor in controls(
+                    assets,
+                    equity_targets,
+                    historical=historical,
+                    credit_targets=credit_targets,
+                    dates=dates,
+                ):
                     path, _, complete, reason = _rollout(dataset, config, dates, actor)
                     record(rows, ledgers, period, name, path, dates, reference, complete, reason)
                 if not historical:
@@ -191,6 +212,7 @@ def run_report(root, benchmark, output):
         "equity_assets": EQUITY,
         "defensive_assets": DEFENSIVE,
         "checkpoints": checkpoints,
+        **({"credit_vintages": credit_evidence} if credit_evidence else {}),
     }
     (output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
@@ -200,8 +222,9 @@ def main():
     parser.add_argument("--root", required=True, type=Path, help="Reviewed W2 experiment root")
     parser.add_argument("--benchmark", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--credit-vintages", type=Path, help="Validated ALFRED snapshot directory")
     args = parser.parse_args()
-    run_report(args.root, args.benchmark, args.output)
+    run_report(args.root, args.benchmark, args.output, credit_vintages=args.credit_vintages)
 
 
 if __name__ == "__main__":
