@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "input_sha256": "79969c7cd382a362593bed343d0ded358d366174a439d3b94253884d7501c765",
+  "input_hash_format": "anova-input-v1; full ordered DataFrame via snapshot fingerprint",
+  "metric": "sharpe",
+  "factors": [
+    "strategy"
+  ],
+  "alpha": 0.05,
+  "statsmodels_version": "0.15.0",
+  "ss_type": 2,
+  "interaction_included": false,
+  "diagnostic_specification": {
+    "shapiro": "OLS residuals",
+    "levene_center": "median",
+    "levene_grouping": "groups"
+  },
+  "total_sum_sq": 626.998168613505,
+  "eta_squared_formula": "effect SS / corrected total SS",
+  "partial_eta_squared_formula": "effect SS / (effect SS + residual SS)",
+  "effect_size_thresholds": {
+    "small": 0.01,
+    "medium": 0.06,
+    "large": 0.14
+  },
+  "cell_label_encoding": "JSON array of factor labels in factor order",
+  "sample_unit": "one independent sample per row; independence and exclusions supplied by caller",
+  "group_counts": [
+    {
+      "group": "ppo",
+      "n": 22
+    },
+    {
+      "group": "mvo",
+      "n": 22
+    },
+    {
+      "group": "equal_weight",
+      "n": 22
+    }
+  ],
+  "files": {
+    "diagnostics.csv": "0740ca6b20de9a4e02d2ee604a24219cba7c0223ede75f447c9165ccf24a9812",
+    "group_counts.csv": "403bfaed8824ad7c01c526adf9936418e692f0ab7c0ecf299bcc2e045122b974",
+    "plots/box_factor_0.png": "6053b109820553bf6b5d7a25b1618e2d4bbec3f0342d3002c5f7b84a7d6e1be4",
+    "results.csv": "13b86458452858c49dbdcf23046786d9a12980634ab534a47dca2f3d9b23f2a1",
+    "tukey.csv": "2a2c9ecca4cf5e42bbaed8cf022fd560ffe369ee7af43b8ab91136c13e06e746"
+  }
+}
