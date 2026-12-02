@@ -88,6 +88,31 @@ ETF 가격의 변동성 외에 회사채 시장에서 얻을 수 있는 신호�
 
 두 seed는 각 100,352스텝을 학습했고 235개 검증 구간을 완주했다. seed 42는 235번 모두 코어 85%, seed 123은 235번 모두 코어 65%를 선택했다. 각 PPO의 일별 수익률·회전율·비용·행동 기록은 해당 고정 대조군의 CSV와 일치했다. 따라서 이 검증에서 상황에 따른 PPO 조절 효과는 확인되지 않았고 공식 재학습 후보로 올리는 기준을 충족하지 못했다. 2025년 Test는 이 후보의 선택·평가에 사용하지 않았다. 학습 곡선, 체크포인트와 일별 원장은 학습 PC의 `~/ra-runs/w2-risk-rule.iKEsJd/core-tilt/`에 보관했다.
 
+## 미국 업종 상대강도 검증
+
+새 투자 대상은 SPY, KODEX 200, XLB·XLE·XLF·XLI·XLK·XLP·XLU·XLV·XLY로 고정했다. 2007년부터 가격 이력이 있는 업종 ETF를 사용해, 2008년부터 신호를 계산할 수 있는지 확인했다. 업종을 미래 수익률 순으로 고르는 대신 동일한 시작일과 관측 가능 데이터를 기준으로 고정했다. [업종 모멘텀 연구](https://www.aqr.com/insights/research/journal-article/do-industries-explain-momentum) · [State Street 업종 ETF](https://www.ssga.com/us/en/institutional/capabilities/equities/sector-investing/sector-and-industry-etfs)
+
+거래 가능한 50:50은 한국 KODEX 200·미국 SPY에 배분한다. 두 업종 전략은 한국 50%를 유지하고 미국 50%를 업종 9개 균등 또는 상위 3개 균등으로 배분한다. 상위 3개는 미국 ETF별 252거래일 전부터 21거래일 전까지의 수정종가 수익률로 고른다. 순위 계산에는 주문 전에 알려진 미국 가격만 사용한다. 추가로 11종 전체 동일가중을 계산한다.
+
+매월 첫 평가 구간을 기준으로 주문하고, 기존 연구의 다음 시가·수수료 0.015%·슬리피지 0.05%·MDD 15% 초과 종료를 그대로 사용했다. 매년 초기 NAV를 다시 1로 설정한다. 상대강도 입력은 미국 수정종가, 체결 평가는 같은 가격 기준을 적용하기 위한 배당 제외 OHLC와 기존 H.10 원화 환산을 사용한다. 연중 조기 종료된 전략은 연간 지표를 산출하지 않고 동일 기간의 완주 비교에서 제외한다.
+
+PPO 학습으로 넘어가는 탐색 기준은 2018~2023년 여섯 구간 중 네 구간 이상, 그리고 2024 Validation에서 상위 3개가 거래 가능한 50:50과 업종 동일가중을 순 Sharpe와 누적수익률 모두에서 앞서는 것이다. 2025년은 사후 격차를 보여주는 구간으로만 사용한다.
+
+| 연도 | 거래 가능 50:50 Sharpe / 수익률 | 업종 동일가중 Sharpe / 수익률 | 상위 3종 Sharpe / 수익률 |
+| --- | ---: | ---: | ---: |
+| 2018 | 미완주 | 미완주 | 미완주 |
+| 2019 | 2.115 / 25.14% | 2.023 / 23.03% | 2.216 / 23.22% |
+| 2020 | 미완주 | 미완주 | 미완주 |
+| 2021 | 1.192 / 16.86% | 1.207 / 16.52% | 0.905 / 13.64% |
+| 2022 | 미완주 | 미완주 | −0.353 / −7.32% |
+| 2023 | 1.769 / 23.91% | 1.389 / 17.58% | 1.363 / 17.72% |
+| 2024 Validation | 0.906 / 12.17% | 0.605 / 7.05% | 0.523 / 6.60% |
+| 2025 사후 비교 | 2.389 / 47.74% | 2.526 / 44.75% | 2.389 / 44.51% |
+
+2018년과 2020년에는 세 전략이 모두 MDD 15% 초과로 종료됐고, 2022년에는 상위 3종만 완주했다. 나머지 세 구간에서 상위 3종이 두 지표로 두 대조군을 모두 앞선 경우는 없었다. 2024 Validation도 두 조건 모두 미달해 후속 PPO 학습 기준을 충족하지 못했다. 원천 해시와 일별 원장은 학습 PC의 `~/ra-runs/w2-risk-rule.iKEsJd/sector-report/`에 보관했다.
+
+2025년 새 11종 전체 동일가중 Sharpe는 0.993, 시장 지수는 Sharpe 2.312와 누적수익률 42.54%였다. 업종 동일가중 대조군은 시장 대비 Sharpe +0.214로 팀 기준을 넘겼고, 누적수익률은 목표 52.54%까지 7.79%p 부족했다. 상위 3종은 수익률 목표까지 8.03%p가 남았고, 거래 가능한 50:50보다 3.23%p 낮았다. 이 비교는 가격 수익률과 H.10의 연구 입력을 사용한 대조군 결과다. 공식 평가에는 데이터 기준과 팀 프로토콜에 따른 재학습이 필요하다.
+
 ## 재현
 
 학습 PC에서 등록된 `w2-11asset-196` 체크포인트·비교 스펙·원장과 `w2-factor-196` 벤치마크 CSV를 사용한다.
@@ -116,6 +141,16 @@ for seed in 42 123; do
     --root "$HOME/w2-11asset-196" --output "$core_output" --seed "$seed"
 done
 PYTHONPATH=src python -m scripts.run_w2_core_tilt --output "$core_output" --summarize
+```
+
+업종 검증은 학습 PC에서 Yahoo 원천과 기존 연구의 달력·환율·KODEX 200 원천을 사용한다.
+
+```bash
+sector_root="$HOME/ra-runs/sector-rotation"
+python -m scripts.collect_sector_rotation --output "$sector_root/raw"
+PYTHONPATH=src python -m scripts.report_sector_rotation \
+  --raw "$sector_root/raw" --reference "$HOME/w2-11asset-196/sources" \
+  --benchmark "$HOME/w2-factor-196/market-benchmark.csv" --output "$sector_root/report"
 ```
 
 ## 해석 범위
