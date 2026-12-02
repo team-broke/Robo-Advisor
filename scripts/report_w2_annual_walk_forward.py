@@ -12,6 +12,7 @@ import yfinance as yf
 from robo_advisor.backtest.metrics import calculate_metrics
 from scripts.benchmark_returns import _index, benchmark_returns
 from scripts.report_w2_market_exposure import load_benchmark
+from scripts.run_w2_annual_walk_forward import SEEDS
 
 START = "2007-01-01"
 END = "2026-01-01"
@@ -124,7 +125,7 @@ def summarize(output, benchmark):
             "validation_complete": int(group.validation_complete.sum()),
             "mdd_stops": int(group.reason.eq("mdd_limit_exceeded").sum()),
         }
-        if len(complete) == len(group):
+        if len(complete) == len(group) == len(SEEDS):
             result.update(
                 {
                     key: float(complete[key].mean())
@@ -144,6 +145,19 @@ def summarize(output, benchmark):
         summaries.append(result)
     summary = pd.DataFrame(summaries)
     summary.to_csv(output / "annual-summary.csv", index=False)
+    threshold_fields = {
+        "assignment_sharpe": ("delta_equal_weight_sharpe", 0.2),
+        "assignment_return": ("delta_market_return", 0.10),
+        "team_sharpe": ("delta_market_sharpe", 0.2),
+    }
+    scorecard = summary[["year", "arm", "reward", "test_complete"]].copy()
+    for label, (column, threshold) in threshold_fields.items():
+        observed = summary.reindex(columns=[column])[column]
+        scorecard[label] = observed.ge(threshold).astype("boolean").where(observed.notna())
+    scorecard["assignment_both"] = (
+        scorecard.assignment_sharpe & scorecard.assignment_return
+    ).where(scorecard.assignment_sharpe.notna() & scorecard.assignment_return.notna())
+    scorecard.to_csv(output / "annual-scorecard.csv", index=False)
     starts = ("expanding_2008", "expanding_2018")
     fields = ("complete", "sharpe", "cumulative_return")
     expand = ppo[ppo.arm.isin(starts)].reindex(columns=["year", "seed", "arm", *fields])
