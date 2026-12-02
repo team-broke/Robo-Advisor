@@ -29,6 +29,7 @@ import pandas as pd  # noqa: E402
 from scipy import stats  # noqa: E402
 from statsmodels.formula.api import ols  # noqa: E402
 from statsmodels.stats.anova import anova_lm  # noqa: E402
+from statsmodels.stats.power import FTestAnovaPower  # noqa: E402
 
 from robo_advisor.experiments.anova import reward_anova, save_anova, strategy_anova  # noqa: E402
 from robo_advisor.experiments.anova_samples import (  # noqa: E402
@@ -160,6 +161,22 @@ def block_sensitivity(blocks):
     }
 
 
+def power(result, n_total, groups=3, alpha=0.05):
+    """관측 효과 크기(η² → Cohen's f)에서의 검정력과 80% 검정력에 필요한 표본 수."""
+    eta = float(result.effects.loc[result.effects.effect_id.eq("factor_0"), "eta_squared"].iloc[0])
+    f = (eta / (1 - eta)) ** 0.5
+    analysis = FTestAnovaPower()
+    need = analysis.solve_power(effect_size=f, alpha=alpha, power=0.8, k_groups=groups)
+    return {
+        "cohens_f": f,
+        "observed_power": float(
+            analysis.power(effect_size=f, nobs=n_total, alpha=alpha, k_groups=groups)
+        ),
+        "n_total_for_80pct": float(need),
+        "n_per_group_for_80pct": float(need / groups),
+    }
+
+
 def effects(result):
     frame = result.effects.copy()
     return json.loads(frame.to_json(orient="records"))
@@ -234,6 +251,7 @@ def main(argv=None):
             "effects": effects(test1),
             "diagnostics": json.loads(test1.diagnostics.to_json(orient="records")),
             "tukey_rows": len(test1.tukey),
+            "power": power(test1, len(samples1)),
         },
         "test2_strategy": {
             "blocks": int(blocks.block_id.nunique()),
@@ -245,6 +263,7 @@ def main(argv=None):
             "diagnostics": json.loads(test2.diagnostics.to_json(orient="records")),
             "tukey": json.loads(test2.tukey.to_json(orient="records")),
             "sensitivity": block_sensitivity(blocks),
+            "power": power(test2, len(blocks)),
         },
         "selected_vs_baselines": {
             "ppo_seed_mean_sharpe": float(table[table.reward.eq(selected)].test_sharpe.mean()),
