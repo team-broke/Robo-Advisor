@@ -63,7 +63,48 @@ export type Risk = {
   events: number;
   tags: { asset: string; kind: string; severity: number | null }[];
 };
-export type Anova = { metric: string | null; alpha: number; rows: { effect: string; F: number | null; p: number | null; eta: number | null }[] };
+export type AnovaRow = {
+  /** 검정 번호(1 보상, 2 전략, 3 전략 × 국면). 같은 효과 이름이 여러 검정에 나와 key는 id를 쓴다. */
+  id: string;
+  test: string;
+  effect: string;
+  label: string;
+  F: number | null;
+  p: number | null;
+  eta: number | null;
+};
+export type Anova = { metric: string | null; alpha: number; note: string | null; rows: AnovaRow[] };
+
+const ANOVA_TESTS: Record<string, string> = { "1": "보상 함수", "2": "전략", "3": "전략 × 시장 국면" };
+const ANOVA_EFFECTS: Record<string, string> = {
+  reward: "보상 함수에 따른 차이",
+  strategy: "전략(PPO·MVO·동일가중)에 따른 차이",
+  regime: "시장 국면(상승·횡보·하락)에 따른 차이",
+  "strategy:regime": "국면에 따라 전략 순위가 바뀌는지",
+};
+
+/** API ANOVA 결과를 화면 행으로 바꾼다. 검정 번호가 없던 예전 묶음은 순서대로 번호를 붙인다. */
+export function anovaRows(results: Record<string, unknown>[]): AnovaRow[] {
+  return results
+    .filter((r) => String(r.effect ?? "").toLowerCase() !== "residual")
+    .map((r, index) => {
+      const test = r.test_id != null ? String(r.test_id) : String(index + 1);
+      const effect = String(r.effect ?? "");
+      return {
+        id: `${test}:${effect}`,
+        test,
+        effect,
+        label: ANOVA_EFFECTS[effect] ?? effect,
+        F: num(r.F),
+        p: num(r.p),
+        eta: num(r.eta_squared),
+      };
+    });
+}
+
+export function anovaTestLabel(test: string): string {
+  return `검정 ${test}${ANOVA_TESTS[test] ? ` · ${ANOVA_TESTS[test]}` : ""}`;
+}
 
 export type DashboardData = {
   current: Weights | null;
@@ -190,14 +231,14 @@ export async function loadDashboard(source: Source, holdings: Holdings | null): 
   }
 
   if (anova.ok) {
-    const d = anova.value.data as { metric?: string | null; alpha?: number; results?: Record<string, unknown>[] };
-    const rows = (d.results ?? []).map((r) => ({
-      effect: String(r.effect ?? ""),
-      F: num(r.F),
-      p: num(r.p),
-      eta: num(r.eta_squared),
-    }));
-    if (rows.length) data.anova = { metric: d.metric ?? null, alpha: d.alpha ?? 0.05, rows };
+    const d = anova.value.data as {
+      metric?: string | null;
+      alpha?: number;
+      note?: string | null;
+      results?: Record<string, unknown>[];
+    };
+    const rows = anovaRows(d.results ?? []);
+    if (rows.length) data.anova = { metric: d.metric ?? null, alpha: d.alpha ?? 0.05, note: d.note ?? null, rows };
   }
   return data;
 }

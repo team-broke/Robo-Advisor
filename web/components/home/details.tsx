@@ -166,9 +166,10 @@ export function DetailBody({ id, data, rows, answers, onClose }: { id: DetailId 
       return data.anova ? (
         <div>
           <AnovaExplorer anova={data.anova} />
+          {data.anova.note && <Note>{data.anova.note}</Note>}
           <Note>
             주 지표 {data.anova.metric ?? "–"}에 대해 보상 함수·전략·시장 국면이 성과 차이를 만드는지 분산분석으로 검정했어요.
-            η²는 차이의 크기예요. 항목에 마우스를 올리면 F·p 값이 보여요.
+            η²는 차이의 크기예요. 항목에 마우스를 올리거나 키보드로 이동하면 F·p 값이 보여요.
           </Note>
         </div>
       ) : (
