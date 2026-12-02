@@ -87,6 +87,8 @@ LIMITATIONS = [
 ]
 # 윈도우: 시작을 2018-02-01에 고정한 확장형(#187). 끝은 배타적이다.
 WINDOWS = {
+    # 하락장(2022)을 Test로 두어 ANOVA 검정 3의 하락 국면 표본을 확보한다(#215). 학습은 약 3년이다.
+    "W0": ("2018-02-01", "2021-01-01", "2022-01-01", "2023-01-01"),
     "W1": ("2018-02-01", "2023-01-01", "2024-01-01", "2025-01-01"),
     "W2": ("2018-02-01", "2024-01-01", "2025-01-01", "2026-01-01"),
 }
@@ -470,6 +472,9 @@ def main(argv=None):
     parser.add_argument("--verify", type=Path, help="겹치는 기간을 대조할 기존 W2 체결 테이프")
     parser.add_argument("--start", default="2017-11-21")
     parser.add_argument("--end", default="2026-01-01")
+    parser.add_argument(
+        "--windows", nargs="+", choices=list(WINDOWS), default=list(WINDOWS), help="만들 창"
+    )
     args = parser.parse_args(argv)
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -529,7 +534,7 @@ def main(argv=None):
                 w2_config,
             )
         )
-        for window in WINDOWS
+        for window in args.windows
     }
     print(
         json.dumps(

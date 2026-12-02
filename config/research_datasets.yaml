@@ -252,3 +252,33 @@ research_datasets:
       - Noncommercial academic research. Only aggregate derived metrics are published.
       - Historical split-adjusted price-only source data and release times remain unverified.
       - The pinned monthly protocol limits each learner to its chronological Train partition.
+  # #215 하락장(2022) Test 창 W0. #188 빌더로 같은 체결 테이프에서 만들고 x86_64 학습 PC에서 변환했다.
+  # Train 2018-02–2020-12(약 3년), Validation 2021, Test 2022. 보상 3종 × seed 3개, 그 외 설정은 W1·W2와 같다.
+  - dataset_id: team12-w0-2018-h10-next-open-price-only-v1
+    source_use_policy: academic_derived_serving_unverified_v1
+    review_ref: https://github.com/team-broke/Robo-Advisor/issues/215
+    allowed_train_start: "2018-02-01T00:00:00+09:00"
+    allowed_train_end: "2021-12-30T15:30:00+09:00"
+    file_sha256:
+      returns.parquet: 7e039350fa6322cc6532e222855183d52daa36f9bad13214c795b9e44472bed0
+      rsi.parquet: 7a06e19d99acfd2d3100f606f65bfb8c468caaad540546a39a6cc146a23b2f5c
+      macd.parquet: 4b10c8414b26e086a9dcc1328507d0a3043e4dbf15adcaf87ef9bf592c32d8ce
+      market_execution.json: 44e4b0bee8f261138c7385706110aa0ab928dbca38e07e8ca31eb5ebfa9f340e
+    preflight_spec_sha256:
+      - efddfdfdcc6d2d91633cc9a0ed02851d519627a128586bc8f1331d1c03084d32  # return, seed 42
+      - 2431630b0ac0abd3e327836249a738923891c68d8bfe8630b09c581fcfb7987d  # return, seed 123
+      - 47c3b6540bb79800b3d1e473e2568c685a37991b318b6f3ca706b73e364f1e7d  # return, seed 2024
+      - 648a9fe3620bda23c6a00b668d998dffb98ae9578b29c6ffa1080a79a994781d  # sharpe, seed 42
+      - 563ed63a0515a9175940c7d0a13e16e48b292ed12a829b4a2181277063d9a75f  # sharpe, seed 123
+      - 0591afb0be2f6829cdc00cfeada13d2a560736671d54c48f9cd6666d288aaeed  # sharpe, seed 2024
+      - e2d47989f4d9fd44a4d7234b597bd1ce89339b5039cc27b0da45f6bbd7b2118a  # mdd_penalty, seed 42
+      - 0d3c134b7fc0ca023b851c15c4bcdc04cd1b49b646f68fc00990b440d0f60ac1  # mdd_penalty, seed 123
+      - ada8a0452dd9f27c288e097a1f186ac4e91ab2bc898ee8581a0caa498279a61c  # mdd_penalty, seed 2024
+    limitations:
+      - Noncommercial academic research service only. ETF source-use permissions remain unverified.
+      - No redistribution of source prices, execution tape, training inputs or model weights. Only derived outputs (target weights, aggregate metrics, return curves, SHAP attributions, risk tag summaries) may be served publicly. Explicit supplier restrictions still apply.
+      - Historical price and FX release times are assumed. H.10 maximum observation age is 14 calendar days.
+      - Price-only returns omit cash distributions. Historical vintages and the reference calendar remain unverified.
+      - KTB10Y rows missing or OHLC-invalid in Yahoo are reconstructed from Naver within the same distribution segment.
+      - Training spans about three years (2018-02 to 2020-12), shorter than the four-year example in the assignment.
+      - PPO updates end before Validation begins in 2021. The execution cutoff includes Validation for checkpoint selection only.
