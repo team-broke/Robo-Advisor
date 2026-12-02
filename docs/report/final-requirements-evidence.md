@@ -1,6 +1,6 @@
 # 필수 평가·해석 항목의 제출 증빙
 
-검증 기준은 `origin/develop@ff2475e`다. #168·#171·#174·#181·#186·#188·#189는 병합본이다. 검토 시점에 #131·#190·#191은 열린 PR이었다. 확장 결과 수치는 #191의 보고서와 집계에 연결한다. 요구사항 전체 추적표는 #131의 담당 범위로 두고, 이 문서는 수치와 재현 절차의 근거를 제공한다. [과제 원문](https://nimble-ceder-40b.notion.site/38_-RAG-1bd17efd202c831fb96381f11fb17539) · [평가 프로토콜](../evaluation-protocol.md) · [요구사항 검증 #131](https://github.com/team-broke/Robo-Advisor/pull/131)
+기존 W2 검증은 #192에 기록했다. 이번 확장 집계 검증 기준은 #190~#193이 병합된 `origin/develop@7d494fb`이다. 요구사항 전체 추적표는 #131에서 관리한다. [과제 원문](https://nimble-ceder-40b.notion.site/38_-RAG-1bd17efd202c831fb96381f11fb17539) · [평가 프로토콜](../evaluation-protocol.md) · [요구사항 검증 #131](https://github.com/team-broke/Robo-Advisor/pull/131)
 
 ## 1. 기존 W2의 12개 성과지표
 
@@ -52,7 +52,7 @@
 
 공식 rolling 설계는 시작·종료일을 함께 앞당기며 같은 창 길이를 유지한다. 확장 연구는 시작일을 2018-02-01에 고정하고 종료일을 1년 전진시키는 expanding 설계다. 두 창의 seed는 42·123·2024 세 개로, 공식 42~46 다섯 개와 다르다. 이 차이와 연구용 next-open·가격 기준 때문에 공식 W1·W2 합산 판정은 보류한다.
 
-#191의 **열린 PR**에서 확장 18개 실행과 연구용 시장 비교를 확인했다. 같은 W2 Test의 보상별 Sharpe 변화는 return 1.503→1.554, sharpe 1.517→1.542, mdd_penalty 1.549→1.513이었다. 평균 차이 +0.013은 seed 간 변동보다 작았다. 두 창 Validation으로 선택한 보상은 sharpe(평균 1.120)다. [확장 실험 #191](https://github.com/team-broke/Robo-Advisor/pull/191)
+#191에서 확장 18개 실행과 연구용 시장 비교를 확인했다. 같은 W2 Test의 보상별 Sharpe 변화는 return 1.503→1.554, sharpe 1.517→1.542, mdd_penalty 1.549→1.513이었다. 평균 차이 +0.013은 seed 간 변동보다 작았다. 두 창 Validation으로 선택한 보상은 sharpe(평균 1.120)다. [확장 실험 #191](https://github.com/team-broke/Robo-Advisor/pull/191)
 
 | 창 | 선택 PPO 누적 / Sharpe | MVO 누적 / Sharpe | 동일가중 누적 / Sharpe | 시장 누적 / Sharpe |
 |---|---|---|---|---|
@@ -61,9 +61,22 @@
 
 확장 W1은 시장 대비 Sharpe 약 +0.36, 누적수익률 +0.09%p로 시장 Sharpe 목표만 넘었다. 확장 W2의 동일가중 대비 Sharpe 약 +0.023은 과제 기준 +0.2에 미달했다.
 
-### 확장 실행 12개 지표를 채우는 자료
+### 확장 집계 파일 검증
 
-#191 공개 집계의 실행별 Test 값은 누적수익률·Sharpe·MDD·변동성이다. 정렬된 일별 원장이 없어 확장 모델의 Alpha·Beta·IR과 일별 꼬리 지표는 직접 확인하지 못했다. 기존 ZIP은 2021년 시작 W2의 return 모델에만 적용한다. 데이터를 외부로 보내지 않고 다음 파일을 **학습 PC**에서 사용한다.
+수신한 집계 JSON 두 개를 그대로 보존했다. 데이터셋 ID는 #189의 등록과 일치한다. Test 결정 범위는 서울 15:30 기준이다. #191 공개 집계의 `start`에는 첫 전이의 종료 시각(각 Test 연도 1월 3일)이 기록되어 있다.
+
+| 집계 파일 | Test 첫 결정~마지막 결정 | 전이 수 | 수신 파일 SHA-256 |
+|---|---|---:|---|
+| [W1](2018-w1-aggregate.json) | 2024-01-02~2024-12-30 | 235 | `7435515a13d56c96a9d0ae7eec9d01c67d9e40e1c80867d7beff0d8b9cc98bc4` |
+| [W2](2018-w2-aggregate.json) | 2025-01-02~2025-12-30 | 232 | `0d45d9364df59ffcbb14e2dc2f147d6106ac3bf6d3c3b49fa11ae08a95db8e37` |
+
+두 집계에서 `sharpe`, 동일 seed 3개(42·123·2024), `training_approved=false`를 확인했다. 기록된 체크포인트 SHA-256은 형식이 올바르며 6개가 서로 다르다. 벤치마크 CSV SHA-256의 기록은 두 집계에서 일치한다. 체크포인트, 벤치마크 CSV 및 일별 원장 원본은 전달받지 않아 그 바이트와 전이별 입력은 독립 검산하지 못했다.
+
+6개 실행과 8개 전략·윈도우 집계의 공통 지표(누적수익률·변동성·MDD·Sharpe) 총 56개를 #191 값과 대조했다. 각 창에서 12개 지표의 형식과 seed 산술평균을 검증했고, Alpha·IR 등은 집계로 재구성할 수 있는 산식의 정합성을 검사했다. PPO 평균 Alpha는 W1 **+5.60%**, W2 **−3.79%**다. [윈도우별 12개 지표·seed별 상대지표·성과 그래프](2018-extension.md#3-시장-벤치마크-비교)
+
+### 원장 기반 독립 재현
+
+기존 ZIP은 2021년 시작 W2의 `return` 모델에만 해당한다. 확장 모델을 원장에서 재현하려면 다음 파일을 **학습 PC**에서 사용한다.
 
 - `~/ra-runs/comparisons/w{1,2}-2018-sharpe-seed{42,123,2024}-v1/`의 비교 `manifest.json`과 `daily_returns.csv` 6쌍
 - #189 등록 native `market_execution.json` 및 #191의 `scripts/benchmark_returns.py`로 계산해 둔 비공개 `benchmark-returns.csv`의 `return_end,return` 열. `return_start`가 있으면 함께 검증한다.
@@ -100,8 +113,8 @@ SPY 기여도 233×289와 예측 233×13의 결정 시각 및 파일 해시가 �
 
 #140의 국내 ETF 복구는 24일·48개 관측으로 ALFRED **1,060→1,424행**, SMBS **955→1,319행**을 확보했다. 피처 72개와 Train-only 정규화, 분할·단절 경계의 보상 차단을 유지했다. #153·#155에서 관측·체결·보상 시점을 분리하고 기존 W2의 12자산 native 계보·파일을 고정했다. #188·#189의 확장 복원은 그 뒤의 별도 연구 입력이다. [데이터 복구 및 기존 W2 감사](w2-benchmark-comparison.md) · [원천 감사](../real-data-inventory.md)
 
-남은 증빙은 공식 rolling 판정, 확장 12개 지표의 원장 기반 검산, 확장 SHAP 및 공식 ANOVA 검정 3이다. 위 집계와 그래프의 범위는 비상업 학술 연구용 파생 출력이다.
+남은 증빙은 공식 rolling·5-seed 판정, 확장 12개 지표의 원장 기반 검산, 확장 SHAP 및 공식 ANOVA 검정 3이다. 위 집계와 그래프의 범위는 비상업 학술 연구용 파생 출력이다.
 
 ## 7. 검증
 
-Linux Python 3.10에서 관련 회귀 170개와 누수 테스트 129개를 통과했다. 신규 집계 테스트 3개는 관련 회귀에 포함되며, 포맷 적용 후 별도로 재실행했다. Black, flake8, `git diff --check`를 통과했다. 경고는 기존 SHAP 및 Starlette 의존성의 사용 중단 안내였다.
+기존 #192는 Linux Python 3.10에서 관련 회귀 170개와 누수 테스트 129개를 통과했다. 확장 집계 후속 검증에서는 새 증빙 테스트 7개를 포함한 관련 회귀 166개와 누수 테스트 129개가 통과했다. Black, flake8, `git diff --check`가 통과했고, 기존 Starlette 의존성의 사용 중단 경고가 있었다.
