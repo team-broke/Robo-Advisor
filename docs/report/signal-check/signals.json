@@ -1,0 +1,272 @@
+{
+  "ret_1d": {
+    "train": {
+      "months": 36,
+      "mean_ic": -0.1495726495726496,
+      "ic_t": -2.2660807339535176,
+      "hit_rate": 0.3888888888888889,
+      "tilt_excess_annual": -0.023339571781397256,
+      "tilt_excess_ir": -1.5094282770780951
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": -0.19289044289044288,
+      "ic_t": -2.1665983781418525,
+      "hit_rate": 0.25,
+      "tilt_excess_annual": -0.017383602116734065,
+      "tilt_excess_ir": -1.5697315756505563
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": 0.19289044289044288,
+      "ic_t": 2.1665983781418525,
+      "hit_rate": 0.75,
+      "tilt_excess_annual": 0.017383602116734065,
+      "tilt_excess_ir": 1.5697315756505563
+    }
+  },
+  "ret_5d": {
+    "train": {
+      "months": 35,
+      "mean_ic": -0.15284715284715286,
+      "ic_t": -2.804160527003329,
+      "hit_rate": 0.34285714285714286,
+      "tilt_excess_annual": -0.017017087537287316,
+      "tilt_excess_ir": -1.5050079061763242
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": -0.31410256410256415,
+      "ic_t": -3.4166782081819242,
+      "hit_rate": 0.16666666666666666,
+      "tilt_excess_annual": -0.03039903013529053,
+      "tilt_excess_ir": -3.0594399343419343
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": 0.31410256410256415,
+      "ic_t": 3.4166782081819242,
+      "hit_rate": 0.8333333333333334,
+      "tilt_excess_annual": 0.03039903013529053,
+      "tilt_excess_ir": 3.0594399343419343
+    }
+  },
+  "ret_20d": {
+    "train": {
+      "months": 35,
+      "mean_ic": -0.07912087912087912,
+      "ic_t": -1.110608298569639,
+      "hit_rate": 0.37142857142857144,
+      "tilt_excess_annual": -0.0063968584930011296,
+      "tilt_excess_ir": -0.3856454248960942
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": -0.05769230769230769,
+      "ic_t": -0.5888278619599026,
+      "hit_rate": 0.5833333333333334,
+      "tilt_excess_annual": 0.0003545494890348378,
+      "tilt_excess_ir": 0.030429721015236395
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": 0.05769230769230769,
+      "ic_t": 0.5888278619599026,
+      "hit_rate": 0.4166666666666667,
+      "tilt_excess_annual": -0.0003545494890348378,
+      "tilt_excess_ir": -0.030429721015236395
+    }
+  },
+  "rsi14": {
+    "train": {
+      "months": 36,
+      "mean_ic": -0.12820512820512822,
+      "ic_t": -2.2275370927791727,
+      "hit_rate": 0.2777777777777778,
+      "tilt_excess_annual": -0.010749386019395256,
+      "tilt_excess_ir": -0.7925771710213317
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": -0.07109557109557112,
+      "ic_t": -0.643467856699802,
+      "hit_rate": 0.3333333333333333,
+      "tilt_excess_annual": -0.007158346510452896,
+      "tilt_excess_ir": -0.6343191540192895
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": 0.07109557109557112,
+      "ic_t": 0.643467856699802,
+      "hit_rate": 0.6666666666666666,
+      "tilt_excess_annual": 0.007158346510452896,
+      "tilt_excess_ir": 0.6343191540192895
+    }
+  },
+  "macd": {
+    "train": {
+      "months": 36,
+      "mean_ic": 0.021173271173271172,
+      "ic_t": 0.2755608898326847,
+      "hit_rate": 0.5277777777777778,
+      "tilt_excess_annual": 0.00848012313231482,
+      "tilt_excess_ir": 0.43831168412701565
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": 0.02389277389277389,
+      "ic_t": 0.2862098634930723,
+      "hit_rate": 0.4166666666666667,
+      "tilt_excess_annual": 0.004905981208280442,
+      "tilt_excess_ir": 0.5067442131057545
+    },
+    "train_sign": 1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": 0.02389277389277389,
+      "ic_t": 0.2862098634930723,
+      "hit_rate": 0.4166666666666667,
+      "tilt_excess_annual": 0.004905981208280442,
+      "tilt_excess_ir": 0.5067442131057545
+    }
+  },
+  "mom_60d": {
+    "train": {
+      "months": 32,
+      "mean_ic": -0.056381118881118894,
+      "ic_t": -0.7118525674902239,
+      "hit_rate": 0.53125,
+      "tilt_excess_annual": -0.001351652453366894,
+      "tilt_excess_ir": -0.06503638324404049
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": -0.055361305361305374,
+      "ic_t": -0.6032295967208845,
+      "hit_rate": 0.4166666666666667,
+      "tilt_excess_annual": -0.00849679101928488,
+      "tilt_excess_ir": -0.8383887665144002
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": 0.055361305361305374,
+      "ic_t": 0.6032295967208845,
+      "hit_rate": 0.5833333333333334,
+      "tilt_excess_annual": 0.00849679101928488,
+      "tilt_excess_ir": 0.8383887665144002
+    }
+  },
+  "mom_120d": {
+    "train": {
+      "months": 30,
+      "mean_ic": -0.006759906759906762,
+      "ic_t": -0.10251084460560472,
+      "hit_rate": 0.5333333333333333,
+      "tilt_excess_annual": 0.005142602953479711,
+      "tilt_excess_ir": 0.29701220953855145
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": 0.016899766899766914,
+      "ic_t": 0.17546019431411158,
+      "hit_rate": 0.5,
+      "tilt_excess_annual": 0.005258268495504239,
+      "tilt_excess_ir": 0.47515368951015197
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": -0.016899766899766914,
+      "ic_t": -0.17546019431411158,
+      "hit_rate": 0.5,
+      "tilt_excess_annual": -0.005258268495504239,
+      "tilt_excess_ir": -0.47515368951015197
+    }
+  },
+  "mom_250d": {
+    "train": {
+      "months": 23,
+      "mean_ic": 0.017026451809060494,
+      "ic_t": 0.21840700879336988,
+      "hit_rate": 0.6521739130434783,
+      "tilt_excess_annual": 0.006250166586647983,
+      "tilt_excess_ir": 0.33831784894490463
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": 0.10547785547785549,
+      "ic_t": 1.2276824218150484,
+      "hit_rate": 0.6666666666666666,
+      "tilt_excess_annual": 0.016489153164501322,
+      "tilt_excess_ir": 1.7623801405724222
+    },
+    "train_sign": 1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": 0.10547785547785549,
+      "ic_t": 1.2276824218150484,
+      "hit_rate": 0.6666666666666666,
+      "tilt_excess_annual": 0.016489153164501322,
+      "tilt_excess_ir": 1.7623801405724222
+    }
+  },
+  "mom_12_1": {
+    "train": {
+      "months": 23,
+      "mean_ic": -0.009121313469139554,
+      "ic_t": -0.11893614906388637,
+      "hit_rate": 0.5652173913043478,
+      "tilt_excess_annual": 0.002948871147199413,
+      "tilt_excess_ir": 0.17117314013385143
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": 0.13694638694638697,
+      "ic_t": 1.5714773537371614,
+      "hit_rate": 0.75,
+      "tilt_excess_annual": 0.018720810152250765,
+      "tilt_excess_ir": 2.0978395392862317
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": -0.13694638694638697,
+      "ic_t": -1.5714773537371614,
+      "hit_rate": 0.25,
+      "tilt_excess_annual": -0.018720810152250765,
+      "tilt_excess_ir": -2.0978395392862317
+    }
+  },
+  "vol_60d_low": {
+    "train": {
+      "months": 32,
+      "mean_ic": -0.1549388111888112,
+      "ic_t": -1.8191383699553088,
+      "hit_rate": 0.34375,
+      "tilt_excess_annual": -0.016949803594640628,
+      "tilt_excess_ir": -1.032106987940356
+    },
+    "validation": {
+      "months": 12,
+      "mean_ic": 0.03729603729603729,
+      "ic_t": 0.41894135346838485,
+      "hit_rate": 0.5833333333333334,
+      "tilt_excess_annual": -0.001579646391261576,
+      "tilt_excess_ir": -0.16390835958120747
+    },
+    "train_sign": -1.0,
+    "validation_with_train_sign": {
+      "months": 12,
+      "mean_ic": -0.03729603729603729,
+      "ic_t": -0.41894135346838485,
+      "hit_rate": 0.4166666666666667,
+      "tilt_excess_annual": 0.001579646391261576,
+      "tilt_excess_ir": 0.16390835958120747
+    }
+  }
+}
