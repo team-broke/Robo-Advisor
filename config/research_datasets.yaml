@@ -155,6 +155,13 @@ research_datasets:
       - 63d8368c943eededa14956f1461da010a90ae16957c8cc17b57866ff75698eb5  # sharpe, seed 42, 300k
       - 94d87d745b7617d2678f1bc95b358cad016a7d97e6e3709ab9c8ddd3435463ff  # sharpe, seed 123, 300k
       - 2d6d3679398e23ccfa8bec9bc4777ead053ed421511f7fb30258e4fdf9faa08c  # sharpe, seed 2024, 300k
+      # #208: same 2008 W2 input, observation and reward ablation.
+      - 3a1ea67527fe9993a95af0545f1483155f7da5292f0baf264317b7d5265ab1c7  # sharpe, seed 42, beta-observe
+      - 61cef7aeefd9aae9e085c78a595d0d70fec84f23cad705ea286e253013dd88ea  # sharpe, seed 123, beta-observe
+      - c0fd6d6a2ddba4b96d7609de4b2edede1b89ef422469d6edc073d456bd31b700  # sharpe, seed 2024, beta-observe
+      - 00259bbe1c53dc1d8901098b39461f6003d23496af0befdd7bd4fc945ac1191a  # sharpe, seed 42, beta-reward
+      - 23f35ecf131f97ada1b7fdae4b17f5fe401c1c28685673b91653fd45c2ce71b4  # sharpe, seed 123, beta-reward
+      - ccace4ebe1d54afd3e99efeedef53fdb7ad21ee20577d1b7c75dbb741ab6ad3d  # sharpe, seed 2024, beta-reward
     limitations:
       - Local noncommercial academic research only. Source-use permissions remain unverified.
       - Source prices, tapes, inputs and model weights may not be redistributed or publicly served.
