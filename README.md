@@ -17,7 +17,7 @@
 `POST /research` 접수는 **2–23ms**, LLM 네 단계의 결과 완료는 **8–16초**로 명세의 5초 기준을 넘었다.
 태그는 가용 시각을 표시하며 백테스트 지표의 평가일과 구분한다. [실측 기록 #213](https://github.com/team-broke/Robo-Advisor/pull/213)
 
-[실험 분석 PDF 검토본](docs/report/final-report-review-20261203.pdf) · [제출 요구사항 추적표](docs/requirements-traceability.md)
+[제출용 실험 분석 PDF](docs/report/final-report-review-20261203.pdf) · [제출 요구사항 추적표](docs/requirements-traceability.md)
 
 데이터 수집·스냅샷, 누수 방지 전처리, Gymnasium 환경, PPO 학습기, Walk-Forward 재학습,
 MVO·동일가중·합성 벤치마크 비교, SHAP, ANOVA, LangGraph 리서치, FastAPI 5개 엔드포인트,
