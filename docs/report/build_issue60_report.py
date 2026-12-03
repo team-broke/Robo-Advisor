@@ -15,6 +15,7 @@ ROOT=Path(__file__).resolve().parent
 OUT=ROOT/'final-report-review-20261203.pdf'
 SWEEP=json.loads((ROOT/'2018-sweep-summary.json').read_text(encoding='utf-8'))
 WINDOWS=(('w0', 2022), ('w1', 2024), ('w2', 2025))
+TREND=json.loads((ROOT/'w2-relative-trend-100k.json').read_text(encoding='utf-8'))
 def resolve_korean_chart_font():
     """Find a Korean font without bundling/distributing font files."""
     candidates = [
@@ -22,6 +23,8 @@ def resolve_korean_chart_font():
         Path('/usr/share/fonts/truetype/nanum/NanumGothic.ttf'),
         Path('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'),
         Path('/System/Library/Fonts/AppleSDGothicNeo.ttc'),
+        Path.home()/'.fonts'/'NotoSansKR.ttf',
+        Path('/mnt/c/Windows/Fonts/malgun.ttf'),
         Path('C:/Windows/Fonts/malgun.ttf'),
         Path('C:/Windows/Fonts/malgunbd.ttf'),
     ]
@@ -108,7 +111,9 @@ def call(t,level='note'):
     return f'<aside class="call {level}">{t}</aside>'
 
 pages=[]
-def page(section,title,body,sub=None,source_ids=(),nolead=False):
+def page(section,title,sub,body=None,source_ids=(),nolead=False):
+    # 호출은 (섹션, 제목, 부제, 본문) 순서다. 부제를 제목 아래에, 본문을 page-body에 둔다.
+    if body is None: body, sub = sub, None
     head=f'<header class="page-head"><div class="numline">{esc(section)} / ROBO-ADVISOR RESEARCH REPORT</div><h1>{title}</h1>'
     if sub:head+=f'<p class="deck">{sub}</p>'
     head+='</header>'
@@ -121,23 +126,24 @@ pages.append('''<article class="page cover">
 <h1>강화학습 기반<br>로보어드바이저<br>실험 결과 및 검증</h1>
 <div class="cover-en">PPO · Walk-Forward · Benchmark · SHAP · ANOVA</div>
 <div class="cover-rule"></div>
-<p class="cover-sub">기존 W2와 확장 W0·W1·W2의 자산배분 실험<br>및 통계 검증 결과</p>
-<div class="cover-grid"><div><strong>기준일</strong><br>2026.12.03</div><div><strong>확인 범위</strong><br>확장 세 창 · ANOVA 3종 · SHAP</div><div><strong>문서 성격</strong><br>비상업 학술 연구 · 제출본</div></div>
+<p class="cover-sub">기존 W2와 확장 W0·W1·W2의 자산배분 실험,<br>상대 추세 PPO 서비스 모델과 통계 검증 결과</p>
+<div class="cover-grid"><div><strong>기준일</strong><br>2026.12.03</div><div><strong>확인 범위</strong><br>확장 세 창 · 2026 보류 구간 · ANOVA 3종 · SHAP</div><div><strong>문서 성격</strong><br>비상업 학술 연구 · 제출본</div></div>
 <div class="cover-foot">원천 데이터·학습 가중치는 포함하지 않음 · 공인 투자 자문 문서 아님</div>
 </article>''')
 
 # 01 EXEC SUMMARY
 page('SUMMARY','핵심 요약','검증한 것 · 확인된 성과 · 아직 완성되지 않은 공식 요건',
-    kpi([('기존 W2 PPO Test Sharpe','1.503'),('확장 W2 PPO Test Sharpe','1.542'),('확장 W1 PPO Test Sharpe','1.315')])+
-    h2('핵심 결과')+p('확장 세 창에서 보상 3종과 seed 3개로 27개 모델을 학습했다. 하락장 W0(2022)에서 PPO 누적수익률은 −9.66%, 시장은 −18.91%였다. 세 창의 검정 3에서는 국면 효과만 유의했다(p=0.005).')+
+    kpi([('서비스 모델 2026 Sharpe','1.399'),('동일가중 대비 Sharpe','+1.33'),('시장 대비 누적수익률','+19.3%p')])+
+    h2('핵심 결과')+p('2026-12-03부터 서비스 모델은 월별로 6개 배분 모드 중 하나를 고르는 <b>상대 추세 PPO(10만 스텝)</b>다. 재학습 없이 평가한 2026년 1–11월 보류 구간에서 성능 목표 두 가지를 모두 충족했다. 다만 2018–2023 워크포워드 세 창은 목표에 미달했다.')+p('확장 세 창에서 보상 3종과 seed 3개로 27개 모델을 학습했다. 하락장 W0(2022)에서 PPO 누적수익률은 −9.66%, 시장은 −18.91%였다. 세 창의 검정 3에서는 국면 효과만 유의했다(p=0.005).')+
     table(['평가 축','확인 결과'],[
+    ('서비스 모델 2026 보류','PPO 1.399 / MVO 0.752 / 동일가중 0.071 / 시장 0.542 · 목표 충족'),
     ('기존 W2 Test 2025','PPO 1.503 / 동일가중 1.520 / MVO 2.377 / 시장 2.312'),
     ('확장 W1 Test 2024','PPO 1.315 / 동일가중 1.322 / MVO 2.015 / 시장 0.953'),
     ('확장 W2 Test 2025','PPO 1.542 / 동일가중 1.520 / MVO 2.377 / 시장 2.312'),
     ('통계적 유의성','확장 보상 One-way p=0.909, 전략 One-way p=0.533 (유의하지 않음)'),
     ('평가 설계','공식 rolling·seed 5개와 구분. W0 학습은 약 3년')])+
     call('<b>보고 원칙</b> 2018년 확장 W0·W1·W2는 공식 고정 길이 rolling 평가가 아닌 <b>시작일 고정 expanding 연구</b>다. 새로운 실험 결과로 기존 평가 규칙을 소급 변경하지 않는다.','warn')+
-    p('본 PDF의 숫자는 병합된 GitHub 집계 보고서의 공개 가능한 파생 지표를 요약했다. 원천 가격, 체결 원장, 모델 가중치는 포함하지 않는다.'),source_ids=(168,191,192))
+    p('본 PDF의 숫자는 병합된 GitHub 집계 보고서의 공개 가능한 파생 지표를 요약했다. 원천 가격, 체결 원장, 모델 가중치는 포함하지 않는다.'),source_ids=(168,191,192,224))
 
 # 02 CONTENTS
 page('GUIDE','문서 구성 및 판독 안내','8개 필수 섹션과 제출 전 확인 사항',
@@ -146,11 +152,11 @@ page('GUIDE','문서 구성 및 판독 안내','8개 필수 섹션과 제출 전
     ('02. 데이터·전처리','자산·환율·관측 시점, W1·W2 입력, 원천 한계'),
     ('03. RL 환경 설계','관측 289차원, 행동 13차원, 비용·Safe-Guard'),
     ('04. 보상함수 실험','3종 보상 비교, N 및 MDD 페널티 λ 민감도'),
-    ('05. 백테스트','PPO·MVO·동일가중·시장 50:50, 실행 규칙 분석'),
+    ('05. 백테스트','PPO·MVO·동일가중·시장 50:50, 실행 규칙, 상대 추세 PPO 2026 보류 구간'),
     ('06. SHAP 해석','요인 기여도, SPY logit Force 설명의 범위'),
     ('07. ANOVA','보상·전략·전략×국면 검정과 사후 분석'),
     ('08. 한계·개선','프로토콜 차이, 원천 승인, 차기 보완 순서')])+
-    h2('기본 범례')+ul(['<b>기존 W2</b> = 2021년 시작 Train, Validation 2024 / Test 2025; 보상 3종 × seed 3개.','<b>확장 W0·W1·W2</b> = 2018년 시작 고정 Train; Test 2022·2024·2025; 27개 학습.','<b>Val</b> = 모델/보상 선택 구간. <b>Test</b> = 선택 후 평가 구간. 숫자 같아도 역할은 다르다.','<b>SHAP logit</b> = softmax 이전 정책 출력. 실제 보유 비중이나 주문 수량과 구분한다.'])+
+    h2('기본 범례')+ul(['<b>기존 W2</b> = 2021년 시작 Train, Validation 2024 / Test 2025; 보상 3종 × seed 3개.','<b>확장 W0·W1·W2</b> = 2018년 시작 고정 Train; Test 2022·2024·2025; 27개 학습.','<b>Val</b> = 모델/보상 선택 구간. <b>Test</b> = 선택 후 평가 구간. 숫자 같아도 역할은 다르다.','<b>SHAP logit</b> = softmax 이전 정책 출력. 실제 보유 비중이나 주문 수량과 구분한다.','<b>상대 추세 PPO</b> = 월별 6개 배분 모드 선택 정책. 10만 스텝 학습, 2026 보류 구간 평가 후 서비스 모델로 채택.'])+
     call('<b>출처 표기</b> 각 페이지 하단 PR 링크는 병합된 실험·분석 문서의 근거다. 새로운 그래프는 공개된 집계값만으로 재작성했으며 원문 그림과 동일한 렌더링은 아니다.'),source_ids=(59,60,191,192))
 
 # CHAPTER1 two pages
@@ -321,6 +327,57 @@ page('05 / BACKTEST','추가 실험이 보여준 제한','Tilt·경량화·신�
      p('신경망을 축소하거나 입력 신호를 관찰하는 것만으로 성과가 일관되게 개선되지는 않았다. 데이터·관측 주기·보상·거래 정책의 결합을 분리해서 실험해야 한다.')+
      call('이 페이지는 후속 연구의 결과를 요약한 것으로, W2 기본 모델 평가와 동일한 정책·실행 조건을 공유하지 않는 항목은 직접적인 우열로 해석하지 않는다.'),source_ids=(174,178,179,181))
 
+
+# 상대 추세 PPO (서비스 모델) 3
+MODE_ROWS=[('balanced','SPY·KODEX 200 50:50'),('fast_trend','21일 지수가중·63일 상대추세로 SPY 10–90%'),('slow_trend','63일 상대추세로 SPY 15–85%'),
+           ('defensive_trend','fast_trend + 시장 추세 음수면 변동성 목표로 위험자산 축소'),('trend_mvo','fast_trend와 월간 MVO 절반씩'),('diversified','월간 MVO')]
+page('05 / BACKTEST','서비스 모델: 상대 추세 PPO','월 1회 6개 배분 모드 중 하나를 선택 · 10만 스텝',
+     table(['모드','배분 방식'],MODE_ROWS)+
+     table(['구성','설명'],[
+       ('관측 27차원','추세·변동성·낙폭·환율·상대추세 12 + 현재 비중 12 + 시장 추세·포트폴리오 낙폭·Safe-Guard 상태 3'),
+       ('행동','Discrete(6): 위 모드 중 하나. 결정은 매월 첫 결정일'),
+       ('보상','월간 로그수익률×100 − 25 × 고점 대비 낙폭 증가분'),
+       ('Safe-Guard','고점 대비 15% 하락 시 현금, 21거래일 냉각과 단기 추세 회복 뒤 월초 재진입'),
+       ('선택','4개 창 × seed 3개, 단일 10만 스텝 체크포인트, 2024 Validation으로 seed 선택')])+
+     call('채택 기준은 학습 전에 정했다: 선택 체크포인트 10만 스텝 이상, 2026 보류 구간에서 동일가중 대비 Sharpe +0.2와 시장 대비 누적수익률 +10%p 동시 충족, MVO를 그대로 따르지 않음.'),
+     source_ids=(222,224))
+
+WF_LABEL={'2018-2019':'2018–19','2020-2021':'2020–21','2022-2023':'2022–23','2025-replay':'2025'}
+wf_rows=[]
+for key,label in WF_LABEL.items():
+    v=TREND['walk_forward'][key]; pp=v['ppo']
+    cell=lambda x:f"{x['sharpe']:.2f} / {x['cumulative_return']*100:+.1f}%"
+    ok=pp['sharpe_delta']>=0.2 and pp['return_delta']>=0.1
+    wf_rows.append((label,cell(pp),cell(v['mvo']),cell(v['equal']),cell(v['market']),f"{pp['sharpe_delta']:+.2f} / {pp['return_delta']*100:+.1f}%p",'충족' if ok else '미달'))
+H=TREND['holdout_2026']['score']
+wf_rows.append(('2026 보류',f"{H['ppo']['sharpe']:.2f} / {H['ppo']['cumulative_return']*100:+.1f}%",'0.75 / +15.3%',f"{H['equal']['sharpe']:.2f} / {H['equal']['cumulative_return']*100:+.1f}%",f"{H['market']['sharpe']:.2f} / {H['market']['cumulative_return']*100:+.1f}%",f"{H['ppo']['sharpe_delta']:+.2f} / {H['ppo']['return_delta']*100:+.1f}%p",'충족'))
+page('05 / BACKTEST','상대 추세 PPO 워크포워드와 2026 보류 구간','Sharpe / 누적수익률 · 목표 차이는 동일가중 대비 Sharpe / 시장 대비 누적',
+     fig_png(list(WF_LABEL.values())+['2026 보류'],
+             {'PPO':[TREND['walk_forward'][k]['ppo']['sharpe'] for k in WF_LABEL]+[H['ppo']['sharpe']],
+              'MVO':[TREND['walk_forward'][k]['mvo']['sharpe'] for k in WF_LABEL]+[0.752],
+              '동일가중':[TREND['walk_forward'][k]['equal']['sharpe'] for k in WF_LABEL]+[H['equal']['sharpe']],
+              '시장':[TREND['walk_forward'][k]['market']['sharpe'] for k in WF_LABEL]+[H['market']['sharpe']]},
+             title='상대 추세 PPO와 비교 전략의 Sharpe',ytitle='Sharpe',ylim=(-0.9,3.2),foot='w2-relative-trend-100k.json 집계값. 2026 보류 구간은 동결 모델을 재학습 없이 평가.')+
+     table(['구간','PPO','MVO','동일가중','시장 50:50','목표 차이','판정'],wf_rows)+
+     p('2026 보류 구간에서는 두 목표를 모두 충족했다. 2018–2023 세 창은 미달했고 2025 창만 충족했다. 같은 창에서 1만 간격 격자 학습(6만 선택)보다 2018–2023 세 창 모두 나았다.')+
+     call('평가 전에 2025 창 일별 순수익률을 1e-12 이내로 재현해 동결 모델과 입력을 확인했다. 2026 보류 구간은 11번의 월간 결정이라 표본이 작다.','warn'),
+     source_ids=(222,224))
+
+M12=TREND['holdout_2026']['metrics_12']
+PCT={'cumulative_return','cagr','volatility','var_95','cvar_95','mdd','alpha'}
+LAB={'cumulative_return':'누적수익률','cagr':'CAGR','volatility':'연 변동성','var_95':'일간 VaR 95%','cvar_95':'일간 CVaR 95%','mdd':'MDD','sharpe':'Sharpe','sortino':'Sortino','calmar':'Calmar','alpha':'연율 Alpha','beta':'Beta','information_ratio':'Information Ratio'}
+fmt=lambda k,v:format(v,'.2%' if k in PCT else '.3f')
+modes={}
+for d in TREND['decisions']: modes[d['mode']]=modes.get(d['mode'],0)+1
+page('05 / BACKTEST','2026 보류 구간 12개 지표와 월별 결정','2026-01-05–2026-11-30 · 수익률 관측 216개',
+     table(['지표','PPO','MVO','동일가중'],[(LAB[k],fmt(k,M12['ppo'][k]),fmt(k,M12['mvo'][k]),fmt(k,M12['equal_weight'][k])) for k in LAB])+
+     table(['결정 시기','고른 모드','최대 확률','Safe-Guard'],[
+         ('2026-01–08 (8회)','diversified (MVO)',f"{min(d['top_probability'] for d in TREND['decisions'][:8]):.2f}–{max(d['top_probability'] for d in TREND['decisions'][:8]):.2f}",''),
+         *[(d['as_of'][:10],d['mode'],f"{d['top_probability']:.2f}",'작동 중' if d['safeguard_active'] else '') for d in TREND['decisions'][8:]]])+
+     p(f"11번 결정 중 MVO 모드(diversified)가 {modes.get('diversified',0)}번이다. 9월에 slow_trend를 골랐고 Safe-Guard가 2026-09-16에 작동했다. 기본 256스텝 모델(MVO 모드만 선택)과 일별 수익이 다른 날은 216일 중 26일이다.")+
+     call('MVO와 동일가중은 Safe-Guard 없이 같은 실행 규칙으로 평가했다. 성과의 상당 부분이 MVO 배분과 Safe-Guard에서 나왔으므로, PPO 모드 선택 자체의 기여는 작다.','warn'),
+     source_ids=(224,))
+
 # shap 2
 page('06 / SHAP','정책 출력의 SHAP 설명','기여도 계산은 정책 logit에 대한 설명',
      table(['특성 그룹','특성 수','평균 |SHAP| 기여 비율','특성 1개당 비율'],[
@@ -343,6 +400,16 @@ page('06 / SHAP','확장 W2 서빙 모델의 SPY 기여도','seed 2024 · 첫 Te
      p('서빙 결정표와 같은 체크포인트를 사용했다. 233개 결정의 289개 기여도를 검증했고, 기준값과 기여도 합은 예측에 최대 절대오차 6.02×10⁻⁸ 이내로 일치했다.')+
      p('이 그림은 추천 근거의 추적을 돕는다. 최종 비중은 모든 출력의 softmax와 체결 과정을 거치므로, SPY 한 출력의 기여도만으로 주문량을 해석할 수 없다.'),
      source_ids=(190,197))
+
+
+G=TREND['shap_group_share']; GL={'trend':'추세','relative_trend':'상대추세','risk':'위험(변동성·낙폭)','state':'상태','weights':'현재 비중','fx':'환율'}
+SL=TREND['shap_latest']
+page('06 / SHAP','서비스 모델(상대 추세 PPO)의 SHAP','출력: 모드 확률로 가중한 자산별 기대 목표 비중',
+     fig_png([GL[k] for k in G],[G[k]['share']*100 for k in G],title='특성 그룹별 평균 |SHAP| 비중 (%)',ytitle='%',ylim=(0,60),foot='2026 결정 11개 × 출력 12개. KernelSHAP 배경 64행, nsamples 1,000.')+
+     table(['그룹','특성 수','비중'],[(GL[k],str(G[k]['features']),f"{G[k]['share']*100:.1f}%") for k in G])+
+     p(f"2026-11-02 {SL['output']} 목표 비중의 기준값은 {SL['base_value']:.3f}, 예측은 {SL['prediction']:.3f}다. KODEX 200 252일 추세가 {SL['force'][0]['contribution']:+.3f}로 가장 크게 낮췄고, 시장 낙폭({SL['force'][1]['contribution']:+.3f})과 SPY 63일 추세({SL['force'][2]['contribution']:+.3f})가 높였다.")+
+     call('기존 모델의 SHAP은 softmax 전 logit을 설명했지만, 이 모델은 목표 비중 단위로 설명한다. 결정마다 모드별 비중이 달라 기준값을 결정별로 저장했고, 기여도 합과 예측의 차이가 1e-6 이내인지 검사했다.'),
+     source_ids=(224,))
 
 # ANOVA 3
 page('07 / ANOVA','기존 W2 통계 검정','보상·전략 One-way 두 검정 모두 유의하지 않음',
@@ -401,12 +468,13 @@ page('08 / LIMITS','실험의 주요 한계','현재 확보한 증빙의 범위�
        ('실험 설계','기존 W2는 단일 창·3 seed, 확장 W1/W2도 3 seed의 expanding 연구'),
        ('추정 대상','가격 기준 ETF 수익률과 시장 PR의 완전한 총수익 등가성 미확인'),
        ('정책 성과','정책이 동일가중 근처에 머무르며 실행 문턱 효과가 큼'),
+       ('서비스 모델','목표 충족 근거는 2026 보류 구간 11개 결정뿐. 2018–2023 세 창 미달, MVO 모드 8/11'),
        ('Test 반복','2024·2025 Test는 여러 연구에서 이미 확인한 구간'),
        ('통계 검정','세 창으로 ANOVA 3종 수행. 검정 3은 하락 6블록과 잔차 정규성 한계를 함께 해석'),
        ('설명가능성','기존 W2와 확장 W2 서빙 모델의 SHAP 검증. 확장 W1 그림은 미확보')])+
      h2('해석 원칙')+
      p('연구 목적의 backtest 성과와 실제 투자 자문에서 필요한 데이터 이용권한·외부 배포 승인·운영 위험 관리의 수준은 다르다. 관측된 상관을 투자 성과의 인과적 증명으로 과장하지 않는다.')+
-     p('시장 노출 진단(#210)에서 KODEX 200·SPY 월간 50:50 고정 규칙은 2025년 누적수익률 47.74%, Sharpe 2.389였고, 시장 지수 대비 +5.20%p 차이는 주로 ETF와 지수의 차이에서 나왔다. 시장 코어 PPO의 두 seed는 Validation에서 각각 85%와 65%만 선택해 해당 고정 대조군과 일별 원장이 일치했다. 2008년 시작 11종 PPO의 2025년 Sharpe는 1.330으로 2018년 시작 12자산 PPO의 1.542보다 낮아 현재 서빙 모델을 유지했다. 다음 실험은 초과수익 예측 신호를 먼저 검증한 뒤 같은 신호의 고정 규칙과 PPO를 비교한다.'),source_ids=(191,192,210))
+     p('시장 노출 진단(#210)에서 KODEX 200·SPY 월간 50:50 고정 규칙은 2025년 누적수익률 47.74%, Sharpe 2.389였고, 시장 지수 대비 +5.20%p 차이는 주로 ETF와 지수의 차이에서 나왔다. 시장 코어 PPO의 두 seed는 Validation에서 각각 85%와 65%만 선택해 해당 고정 대조군과 일별 원장이 일치했다. 2008년 시작 11종 PPO의 2025년 Sharpe는 1.330으로 2018년 시작 12자산 PPO의 1.542보다 낮았다. 이후 상대 추세 PPO가 2026 보류 구간에서 목표를 충족해 서비스 모델을 교체했다(#224). 다음 실험은 초과수익 예측 신호를 먼저 검증한 뒤 같은 신호의 고정 규칙과 PPO를 비교한다.'),source_ids=(191,192,210,224))
 
 page('08 / LIMITS','실데이터 리서치와 리스크 태그','DART 공시·한국경제 RSS·네이버 뉴스 검색 API',
      table(['검증 항목','실측 결과'],[
@@ -424,9 +492,10 @@ page('08 / LIMITS','공식 요구사항 충족 현황','완료된 연구 결과�
      table(['요구사항','현재 증빙','후속 필요'],[
        ('실험 분석 8개 섹션','본 PDF에서 모두 설명','팀 리뷰와 원문 대조'),
        ('PDF 20페이지 이상','본 PDF 자동 페이지 검사','편집·인용·시각 QA 승인'),
+       ('성능 목표','서비스 모델 2026 보류 구간 Sharpe +1.33·누적 +19.3%p 충족','2018–2023 워크포워드 미달 보완'),
        ('W0·W1·W2 연구','확장 27개 실행 완료','W0 약 3년 학습·3 seed와 공식 rolling 구분'),
        ('12개 성과지표','기존 W2와 확장 W1·W2 원장으로 재산출','공식 rolling 평가 시 동일 절차 적용'),
-       ('SHAP','기존 W2와 확장 W2 SPY 기여도 확인','확장 W1·추가 모델의 설명'),
+       ('SHAP','기존 W2·확장 W2·서비스 모델 기여도 확인','확장 W1 설명'),
        ('ANOVA 3종','세 창의 검정 1·2·3 및 Tukey 결과','국면 효과의 표본과 정규성 한계'),
        ('금융 원천 승인','연구 허용과 해시 추적','정식 사용·배포 권한 증빙')])+
      p('서식, 차트, 페이지 수, 면책 조항 등을 검증하는 #60의 완료 조건은 실험의 공식 성과 목표 달성과 분리해서 판정해야 한다.')+
@@ -455,6 +524,7 @@ page('APPENDIX','재현 및 출처 목록','최종 검토 시 확인할 GitHub �
        ('경량화 탐색','docs/report/w2-arch-sweep.md · #181'),
        ('Tilt 실험','docs/report/w2-tilt-experiment.md · #178'),
        ('신호 IC·반전 전략','docs/report/w2-signal-check.md · #179·#184'),
+       ('상대 추세 PPO·2026 보류','docs/report/w2-relative-trend-100k.md · .json · #224'),
        ('평가 기준','docs/evaluation-protocol.md · #125')])+
      h2('연구 결과 추적 원칙')+
      p('신규 도표는 기존 공개 집계 수치를 재구성했다. 원문 표·그림에서 확정되지 않은 일별 시계열을 생성하지 않았다. 보고서 수치가 변경되면 대응 PR·집계 JSON과 함께 갱신해야 한다.')+
@@ -471,11 +541,11 @@ page('APPENDIX','PDF 시각 검수·최종 면책','표·그림·인용·잘림 
      h2('시각 QA 추가 확인 대상')+
      ul(['특히 다열 수치표, SPY Force 설명, 본문 내 수치·단위 불일치를 사람이 읽어 확인한다.','인쇄 축소 또는 화면 100% 보기에서 표 제목·단위·각주가 읽히는지 확인한다.','제출판에는 연구별 그래프의 실제 이미지와 원본 파일을 다시 대조한다.'])+
      call('<b>금융 면책</b> 본 자료는 교육·비상업 연구 목적이며, 어떠한 투자 자문·추천·권유도 아니다. 과거 백테스트 성과는 미래 수익률을 보장하지 않으며, 데이터 가용 시각·가격 기준·연구 입력 승인에 한계가 있다. 실제 투자 판단 및 손실 위험은 이용자가 별도로 평가해야 한다.','warn')+
-     p('제작일 2026-12-03. 확장 연구의 ANOVA 3종과 평가 설계 차이를 기록했다.'),source_ids=(60,125,192))
+     p('제작일 2026-12-03. 확장 연구의 ANOVA 3종, 상대 추세 PPO 2026 보류 구간 결과와 평가 설계 차이를 기록했다.'),source_ids=(60,125,192))
 
 css='''
 @page {size:A4; margin: 15mm 17mm 16mm; @bottom-left {content: 'TEAM BROKE  /  RESEARCH REPORT  /  2026-12-03'; color:#81919B; font-family:'Noto Sans CJK KR';font-size:7pt;} @bottom-right {content: counter(page); color:#48646D; font-family:'Noto Sans CJK KR';font-size:9pt;font-weight:bold;}}
-*{box-sizing:border-box}body{font-family:'Noto Sans CJK KR','Apple SD Gothic Neo','NanumSquare',sans-serif;color:#18313E;margin:0;line-height:1.65;letter-spacing:-.18px;font-size:9pt}
+*{box-sizing:border-box}body{font-family:'Noto Sans CJK KR','Noto Sans KR','Apple SD Gothic Neo','NanumSquare','Malgun Gothic',sans-serif;color:#18313E;margin:0;line-height:1.65;letter-spacing:-.18px;font-size:9pt}
 .page{page-break-after:always;position:relative;min-height:247mm;overflow:visible}.page:last-child{page-break-after:auto}
 .page-head{border-bottom:1.4px solid #99ADB6;margin-bottom:18px;padding:4px 0 12px}.numline{font-weight:750;font-size:7.6pt;letter-spacing:1.7px;color:#147D85}.page-head h1{font-size:23pt;line-height:1.29;letter-spacing:-.9px;margin:6px 0 5px;color:#102B39}.deck{font-size:10pt;color:#73848D;margin:0}.page-body{padding:0 1px}
 h2{font-size:11pt;line-height:1.5;color:#1B6575;margin:17px 0 7px;font-weight:740}h3{font-size:9.6pt;color:#224A5C;margin:12px 0 5px}p{margin:9px 0 11px;orphans:3;widows:3}ul{padding-left:18px;margin:8px 0 14px}li{margin:0 0 8px;padding-left:2px}strong,b{font-weight:740} .note{font-size:8pt;color:#6B7C87}.source{border-top:1px solid #DCE6EB;padding-top:7px;margin-top:20px;color:#8499A2;font-size:7pt}
@@ -500,7 +570,7 @@ def main():
       'file':OUT.name,'pages':count,'min20':count>=20,'required_sections':checked,
       'pages_with_low_text':[x for x in pagecounts if x['chars']<100],
       'page_metrics':pagecounts,'source_repo':SRC,'source_branch':'develop',
-      'current_merge_confirmed':[190,191,192,197,206,217],
+      'current_merge_confirmed':[190,191,192,197,206,217,222,224],
       'report_status':'제출본 / 확장 W0·W1·W2 및 ANOVA 3종. 공식 rolling·데이터 승인 범위 별도',
     }
     print('GENERATED',OUT,'PAGES',count,'LOW',qa['pages_with_low_text'],'SECTIONS',checked)

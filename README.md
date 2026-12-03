@@ -132,6 +132,11 @@ PPO 평균 연율 Alpha −4.05%, Beta 0.5185, Information Ratio −2.2010을 �
 월간 동일가중 대비 Sharpe **+1.233**, 시장 대비 누적수익률 **+17.28%p**로 두 과제 성능 기준을 넘었다.
 같은 기간 PPO는 월간 결정 11회 모두 MVO 배분을 선택했다. 동일 체결·가드 조건의 MVO와 일별 수익률이 일치했다.
 공식 W1·W2 rolling·5-seed 판정은 별도로 남아 있다.
+
+같은 상대 추세 PPO를 10만 스텝으로 다시 학습했다(#224). 선택 체크포인트가 10만 스텝인 seed 42 모델은
+2026 보류 구간에서 Sharpe **1.399**, 동일가중 대비 **+1.33**, 시장 대비 누적수익률 **+19.3%p**였다.
+11번 결정 중 8번은 MVO 모드였고, 9–11월에 다른 모드를 골랐다. 2018–2023 워크포워드 세 창은 목표에 미달했다.
+2026-12-03부터 이 모델이 서비스 모델이다. [상세 결과](docs/report/w2-relative-trend-100k.md)
 [홀드아웃과 2001–2026년 평가 범위](docs/report/final-requirements-evidence.md#8-고정-ppo의-2026년-홀드아웃) · [API·웹·Streamlit 연구 모드 서빙과 인수 결과](docs/web.md#고정-ppo-홀드아웃의-제품-서빙)
 
 2018년 확장 `sharpe` 연구의 PPO 평균 Alpha는 W1 +5.60%, W2 −3.79%였다.
@@ -141,7 +146,8 @@ PPO 평균 연율 Alpha −4.05%, Beta 0.5185, Information Ratio −2.2010을 �
 기존 W2 SHAP의 [Summary](docs/report/figures/fig6-shap-top-features.png)는 13개 정책 출력의
 평균 절대 기여를 보여준다. [SPY Force Plot](docs/report/figures/w2-spy-shap-force.png)은
 첫 Test 결정에서 정책 logit의 기준값과 기여를 보여준다.
-[확장 W2 SPY 기여도](docs/report/figures/w2-2018-spy-shap-force.png)는 서빙 모델과 같은 seed 2024 체크포인트를 설명한다.
+[확장 W2 SPY 기여도](docs/report/figures/w2-2018-spy-shap-force.png)는 이전 서비스 모델(seed 2024 체크포인트)을 설명한다.
+현재 서비스 모델의 SHAP은 모드 확률로 가중한 목표 비중 단위다. 추세 50.8%, 상대추세 21.4%, 위험 14.6% 순이다([상세](docs/report/w2-relative-trend-100k.md#7-shap)).
 
 ## ANOVA 검증 결과 요약
 
