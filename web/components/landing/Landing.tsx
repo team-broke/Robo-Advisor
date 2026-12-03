@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MotionValue, motion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import {
   AllocationCard,
@@ -192,11 +192,13 @@ function ExpandingHero() {
 
             <motion.div
               style={{ opacity: bentoOpacity, scale: bentoScale }}
-              className="absolute inset-0 flex flex-col items-center justify-center gap-10 px-[7%] pt-16"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-10 px-[7%] pb-8 pt-24"
             >
-              <div className="w-full max-w-[1080px] rounded-[26px] border border-line bg-shade/55 p-3 shadow-2xl backdrop-blur-sm">
-                <Bento />
-              </div>
+              <FitToViewport reserve={BENTO_RESERVE}>
+                <div className="w-full rounded-[26px] border border-line bg-shade/55 p-3 shadow-2xl backdrop-blur-sm">
+                  <Bento />
+                </div>
+              </FitToViewport>
               <motion.p
                 style={{ clipPath: closingClip }}
                 className="text-center text-[clamp(26px,2.6vw,38px)] font-medium tracking-tight text-ink"
@@ -213,6 +215,47 @@ function ExpandingHero() {
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * 화면 높이가 낮으면 벤토가 메뉴와 겹치고 마무리 문구가 잘렸다(#220).
+ * 비율을 유지한 채 남는 높이에 맞게 줄이고, 줄인 크기만큼만 자리를 차지하게 한다.
+ */
+const BENTO_RESERVE = 340; // 바깥 여백·메뉴 영역·간격·마무리 문구·아래 여백
+const MIN_BENTO_SCALE = 0.55;
+
+function FitToViewport({ reserve, children }: { reserve: number; children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ scale: number; height: number } | null>(null);
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    const update = () => {
+      const height = el.offsetHeight;
+      if (!height) return;
+      const available = window.innerHeight - reserve;
+      const scale = Math.min(1, Math.max(MIN_BENTO_SCALE, available / height));
+      setFit((prev) => (prev && prev.scale === scale && prev.height === height ? prev : { scale, height }));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [reserve]);
+  return (
+    <div className="w-full max-w-[1080px]" style={fit ? { height: fit.height * fit.scale } : undefined}>
+      <div
+        ref={inner}
+        style={fit ? { transform: `scale(${fit.scale})`, transformOrigin: "top center" } : undefined}
+      >
+        {children}
+      </div>
+    </div>
   );
 }
 

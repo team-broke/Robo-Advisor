@@ -103,6 +103,13 @@ export function anovaRows(results: Record<string, unknown>[]): AnovaRow[] {
     });
 }
 
+const STRATEGY_LABELS: Record<string, string> = { ppo: "PPO", mvo: "MVO", equal_weight: "동일가중" };
+
+/** API의 전략 키(ppo·mvo·equal_weight)를 화면 이름으로 바꾼다. 모르는 키는 그대로 둔다. */
+export function strategyLabel(key: string): string {
+  return STRATEGY_LABELS[key] ?? key;
+}
+
 export function anovaTestLabel(test: string): string {
   return `검정 ${test}${ANOVA_TESTS[test] ? ` · ${ANOVA_TESTS[test]}` : ""}`;
 }
@@ -193,7 +200,7 @@ export async function loadDashboard(source: Source, holdings: Holdings | null): 
     const rows = (performance.value.data.metrics as { strategy: string; metrics: Record<string, unknown> }[]) ?? [];
     if (rows.length) {
       data.strategies = rows.map((r) => ({
-        name: r.strategy,
+        name: strategyLabel(r.strategy),
         cumulative: num(r.metrics.cumulative_return),
         sharpe: num(r.metrics.sharpe),
         mdd: num(r.metrics.mdd),

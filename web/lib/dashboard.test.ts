@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { anovaRows, anovaTestLabel, featureLabel } from "@/lib/dashboard";
+import { anovaRows, anovaTestLabel, featureLabel, strategyLabel } from "@/lib/dashboard";
 
 const name = (asset: string) => ({ SPY: "미국 S&P500", GLD: "금" })[asset] ?? asset;
 
@@ -38,5 +38,11 @@ describe("anovaRows", () => {
       "2:strategy",
     ]);
     expect(anovaTestLabel("3")).toBe("검정 3 · 전략 × 시장 국면");
+  });
+});
+
+describe("strategyLabel", () => {
+  it("전략 키를 화면 이름으로 바꾸고 모르는 키는 그대로 둔다", () => {
+    expect(["ppo", "mvo", "equal_weight", "other"].map(strategyLabel)).toEqual(["PPO", "MVO", "동일가중", "other"]);
   });
 });
