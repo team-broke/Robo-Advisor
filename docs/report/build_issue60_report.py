@@ -111,7 +111,9 @@ def call(t,level='note'):
     return f'<aside class="call {level}">{t}</aside>'
 
 pages=[]
-def page(section,title,body,sub=None,source_ids=(),nolead=False):
+def page(section,title,sub,body=None,source_ids=(),nolead=False):
+    # 호출은 (섹션, 제목, 부제, 본문) 순서다. 부제를 제목 아래에, 본문을 page-body에 둔다.
+    if body is None: body, sub = sub, None
     head=f'<header class="page-head"><div class="numline">{esc(section)} / ROBO-ADVISOR RESEARCH REPORT</div><h1>{title}</h1>'
     if sub:head+=f'<p class="deck">{sub}</p>'
     head+='</header>'
@@ -369,7 +371,9 @@ modes={}
 for d in TREND['decisions']: modes[d['mode']]=modes.get(d['mode'],0)+1
 page('05 / BACKTEST','2026 보류 구간 12개 지표와 월별 결정','2026-01-05–2026-11-30 · 수익률 관측 216개',
      table(['지표','PPO','MVO','동일가중'],[(LAB[k],fmt(k,M12['ppo'][k]),fmt(k,M12['mvo'][k]),fmt(k,M12['equal_weight'][k])) for k in LAB])+
-     table(['결정일','모드','최대 확률','Safe-Guard'],[(d['as_of'][:10],d['mode'],f"{d['top_probability']:.2f}",'작동 중' if d['safeguard_active'] else '') for d in TREND['decisions']])+
+     table(['결정 시기','고른 모드','최대 확률','Safe-Guard'],[
+         ('2026-01–08 (8회)','diversified (MVO)',f"{min(d['top_probability'] for d in TREND['decisions'][:8]):.2f}–{max(d['top_probability'] for d in TREND['decisions'][:8]):.2f}",''),
+         *[(d['as_of'][:10],d['mode'],f"{d['top_probability']:.2f}",'작동 중' if d['safeguard_active'] else '') for d in TREND['decisions'][8:]]])+
      p(f"11번 결정 중 MVO 모드(diversified)가 {modes.get('diversified',0)}번이다. 9월에 slow_trend를 골랐고 Safe-Guard가 2026-09-16에 작동했다. 기본 256스텝 모델(MVO 모드만 선택)과 일별 수익이 다른 날은 216일 중 26일이다.")+
      call('MVO와 동일가중은 Safe-Guard 없이 같은 실행 규칙으로 평가했다. 성과의 상당 부분이 MVO 배분과 Safe-Guard에서 나왔으므로, PPO 모드 선택 자체의 기여는 작다.','warn'),
      source_ids=(224,))
