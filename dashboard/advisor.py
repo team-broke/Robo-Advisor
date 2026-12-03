@@ -45,7 +45,20 @@ def weights_dict(weights) -> dict[str, float]:
     return result
 
 
+# 같은 투자 대상을 가리키는 다른 코드. 상대 추세 모델(#223)은 KODEX 200 가격지수 ETF로 학습했다.
+ALIASES = {"KODEX_200": "KODEX_200TR"}
+
+
+def _merged(weights: dict) -> dict:
+    out: dict = {}
+    for asset, weight in weights.items():
+        key = ALIASES.get(asset, asset)
+        out[key] = out.get(key, 0.0) + weight
+    return out
+
+
 def compare(current: dict, proposed: dict) -> list[Row]:
+    current, proposed = _merged(current), _merged(proposed)
     assets = list(dict.fromkeys([*current, *proposed]))
     rows = [Row(asset, current.get(asset, 0.0), proposed.get(asset, 0.0)) for asset in assets]
     return sorted(rows, key=lambda row: (-abs(row.change), row.asset))
@@ -211,6 +224,7 @@ ASSET_NAMES = {
     "DBC": "원자재",
     "VNQ": "미국 리츠",
     "KODEX_200TR": "한국 대형주",
+    "KODEX_200": "한국 대형주",
     "KTB10Y": "한국 10년 국채",
     CASH: "현금",
 }

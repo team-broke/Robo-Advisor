@@ -40,6 +40,11 @@ PORTFOLIOS = {
         {"B": 0.5, "A": 0.5, advisor.CASH: 0.0},
         {"B": 0.45, "A": 0.55, advisor.CASH: 0.0},
     ),
+    # 상대 추세 모델(#223)은 KODEX_200으로 제안하고, 사용자는 KODEX_200TR로 보유한다.
+    "kodex_alias": (
+        {"SPY": 0.5, "KODEX_200TR": 0.3, "KTB10Y": 0.2, advisor.CASH: 0.0},
+        {"SPY": 0.68, "KODEX_200": 0.32, advisor.CASH: 0.0},
+    ),
 }
 ANSWER_SETS = [
     {},

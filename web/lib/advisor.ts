@@ -35,7 +35,21 @@ function byCodePoint(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-export function compare(current: Weights, proposed: Weights): Row[] {
+/** 같은 투자 대상을 가리키는 다른 코드. 상대 추세 모델(#223)은 KODEX 200 가격지수 ETF로 학습했다. */
+const ALIASES: Record<string, string> = { KODEX_200: "KODEX_200TR" };
+
+function merged(weights: Weights): Weights {
+  const out: Weights = {};
+  for (const [asset, weight] of Object.entries(weights)) {
+    const key = ALIASES[asset] ?? asset;
+    out[key] = (out[key] ?? 0) + weight;
+  }
+  return out;
+}
+
+export function compare(currentWeights: Weights, proposedWeights: Weights): Row[] {
+  const current = merged(currentWeights);
+  const proposed = merged(proposedWeights);
   const assets = [...new Set([...Object.keys(current), ...Object.keys(proposed)])];
   const rows = assets.map((asset) => row(asset, current[asset] ?? 0, proposed[asset] ?? 0));
   return rows.sort((a, b) => Math.abs(b.change) - Math.abs(a.change) || byCodePoint(a.asset, b.asset));
@@ -235,6 +249,7 @@ export const ASSET_NAMES: Record<string, string> = {
   DBC: "원자재",
   VNQ: "미국 리츠",
   KODEX_200TR: "한국 대형주",
+  KODEX_200: "한국 대형주",
   KTB10Y: "한국 10년 국채",
   [CASH]: "현금",
 };

@@ -159,9 +159,35 @@ def test_valid_schema_values_and_return_isolation(tmp_path):
     path, digest, _ = artifact(tmp_path, section_data=data)
     store = DashboardArtifacts.load(path, digest)
     assert store.get("anova")["data"]["results"][0]["F"] == 10
+    assert store.get("portfolio")["data"]["decision_log"] == []
     response = store.get("portfolio")
     response["data"]["weights"] = None
     assert store.get("portfolio")["data"]["weights"] is not None
+
+
+def test_mode_policy_fields_are_accepted(tmp_path):
+    data = {
+        "portfolio": {
+            "decision_log": [
+                {
+                    "as_of": STAMP,
+                    "mode": "slow_trend",
+                    "mode_label": "느린 추세",
+                    "probabilities": {"slow_trend": 0.6, "diversified": 0.4},
+                    "safeguard_active": True,
+                }
+            ]
+        },
+        "rl_performance": {
+            "walk_forward": [{"window": "2025", "strategy": "ppo", "metrics": {"sharpe": 3.4}}]
+        },
+        "risk_monitor": {"safeguard_active": True},
+    }
+    path, digest, _ = artifact(tmp_path, section_data=data)
+    store = DashboardArtifacts.load(path, digest)
+    assert store.get("portfolio")["data"]["decision_log"][0]["mode"] == "slow_trend"
+    assert store.get("rl_performance")["data"]["walk_forward"][0]["window"] == "2025"
+    assert store.get("risk_monitor")["data"]["safeguard_active"] is True
 
 
 def test_missing_section_and_unconfigured_service(tmp_path):
