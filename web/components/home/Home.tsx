@@ -15,6 +15,7 @@ import {
   Tag,
   TrendCard,
 } from "@/components/dashboard/cards";
+import { ViewTabs } from "@/components/ViewTabs";
 import { ChatFab } from "@/components/home/ChatFab";
 import {
   DetailOverlay,
@@ -41,10 +42,24 @@ import { type Holdings, apiSource } from "@/lib/source";
 const ENGINE = "PPO 자산배분 엔진";
 const STALE_DAYS = 45; // 월말 리밸런싱 기준으로 한 달 반이 지나면 오래된 자료로 본다.
 
+const views = [
+  { id: "summary", label: "요약" },
+  { id: "proposal", label: "비중 제안" },
+  { id: "performance", label: "성과" },
+  { id: "evidence", label: "근거와 위험" },
+] as const;
+type View = (typeof views)[number]["id"];
+const performanceViews = [
+  { id: "returns", label: "수익 곡선" },
+  { id: "strategies", label: "전략 비교" },
+] as const;
+
 type Profile = { answers?: Record<string, number>; risk_type?: string } | null;
 
 export function Home({ profile, holdings, userId }: { profile: Profile; holdings: Holdings | null; userId: string }) {
   const source = apiSource;
+  const [view, setView] = useState<View>("summary");
+  const [performanceView, setPerformanceView] = useState<"returns" | "strategies">("returns");
   const [data, setData] = useState<DashboardData | null>(null);
   const storageKey = "ra-guide:api";
   const [answers, setAnswers] = useState<Answers>(() => fromProfile(profile));
@@ -93,6 +108,7 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
     : null;
 
   const openCompare = useCallback(() => {
+    setView("summary");
     setShowCompare(true);
     setKept(false);
     requestAnimationFrame(() =>
@@ -131,18 +147,26 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
   const tag = (asOf: string | null) => (asOf ? <Tag>기준 {asOf.slice(0, 10)}</Tag> : null);
 
   return (
-    <div className="space-y-5 pb-24">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+        <h1 className="text-xl font-medium tracking-tight sm:text-2xl">개요</h1>
+        <ViewTabs label="개요 보기" views={views} selected={view} select={setView} />
+      </header>
+      <div key={view} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-0.5">
+      {view === "summary" && <>
       <Onboarding data={data} profile={profile} />
 
       {rows && drifted && !showCompare && (
         <DriftAlert row={drifted} onOpen={openCompare} />
       )}
 
+      </>}
       {data === null ? (
         <Skeleton />
       ) : (
         <>
-          <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+          {view === "summary" && <>
+          <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
             <VerdictCard
               data={data}
               rows={rows}
@@ -202,15 +226,16 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
             </AnimatePresence>
           </div>
 
-          {!data.proposal &&
+          </>}
+          {view !== "summary" && (!data.proposal &&
           !data.cumulative &&
           !data.strategies &&
           !data.signals &&
           !data.risk ? (
             <EngineEmpty />
           ) : (
-            <div className="space-y-8">
-              <DashboardGroup id="overview-proposal" title="제안 살펴보기" note="엔진이 제안한 비중과 지금 비중의 차이" className="md:grid-cols-2 xl:grid-cols-3">
+            <>
+              {view === "proposal" && <DashboardGroup id="overview-proposal" title="제안 살펴보기" note="엔진이 제안한 비중과 지금 비중의 차이" className="md:grid-cols-2 xl:grid-cols-3">
               <Expandable
                 id="allocation"
                 onOpen={detail.show}
@@ -255,8 +280,10 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
                   }
                 />
               </Expandable>
-              </DashboardGroup>
-              <DashboardGroup id="overview-performance" title="성과" note="같은 기간 다른 전략과 견준 결과" className="lg:grid-cols-[1.35fr_1fr]">
+              </DashboardGroup>}
+              {view === "performance" && <DashboardGroup id="overview-performance" title="성과" note="같은 기간 다른 전략과 견준 결과" className="lg:grid-cols-[minmax(0,1.7fr)_minmax(240px,1fr)] lg:[&>div>div]:h-full">
+              <ViewTabs label="성과 보기" views={performanceViews} selected={performanceView} select={setPerformanceView} className="lg:hidden" />
+              <div className={performanceView === "returns" ? "min-w-0" : "hidden min-w-0 lg:block"}>
               <Expandable
                 id="trend"
                 onOpen={detail.show}
@@ -267,6 +294,8 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
                   tag={tag(data.cumulativeAsOf)}
                 />
               </Expandable>
+              </div>
+              <div className={performanceView === "strategies" ? "min-w-0" : "hidden min-w-0 lg:block"}>
               <Expandable
                 id="strategy"
                 onOpen={detail.show}
@@ -274,8 +303,9 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
               >
                 <StrategyCard strategies={data.strategies} />
               </Expandable>
-              </DashboardGroup>
-              <DashboardGroup id="overview-risk" title="근거와 위험" note="왜 이렇게 제안했는지, 얼마나 흔들릴 수 있는지" className="md:grid-cols-2 xl:grid-cols-3">
+              </div>
+              </DashboardGroup>}
+              {view === "evidence" && <DashboardGroup id="overview-risk" title="근거와 위험" note="왜 이렇게 제안했는지, 얼마나 흔들릴 수 있는지" className="md:grid-cols-2 xl:grid-cols-3">
               <Expandable
                 id="signals"
                 onOpen={detail.show}
@@ -302,21 +332,22 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
                   <AnovaCard anova={data.anova} />
                 </Expandable>
               )}
-              </DashboardGroup>
-            </div>
-          )}
+              </DashboardGroup>}
+            </>
+          ))}
 
-          <p className="text-[12px] leading-relaxed text-ink-4">
+          {view === "summary" && <p className="text-[12px] leading-relaxed text-ink-4">
             근거 {ENGINE}
             {data.modelId
               ? ` · 모델 ${data.modelId.slice(0, 12)}`
               : ""}
             . 비중은 시장 데이터로만 계산하며 가이드 답변과 투자 성향은 반영되지
             않아요. 투자 권유가 아니며 매매를 실행하지 않아요.
-          </p>
+          </p>}
         </>
       )}
 
+      </div>
       {data && (
         <DetailOverlay
           open={detail.open}

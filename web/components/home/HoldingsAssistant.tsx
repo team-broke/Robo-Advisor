@@ -9,8 +9,8 @@ import { ASSETS } from "@/lib/dashboard";
 import { type Holdings, holdingsApi } from "@/lib/source";
 
 const assets = [CASH, "SPY", "KODEX_200TR", "IEF", ...ASSETS.filter((asset) => !["SPY", "KODEX_200TR", "IEF"].includes(asset))];
-const chip = "rounded-full border border-line px-3 py-1.5 text-xs text-ink-2 hover:bg-tint/[0.08] hover:text-ink disabled:opacity-50";
-const primary = "rounded-lg bg-ink px-3 py-2 text-xs font-medium text-bg hover:bg-ink-hover disabled:opacity-50";
+const chip = "rounded-full border border-line px-3 py-1.5 text-sm text-ink-2 hover:bg-tint/[0.08] hover:text-ink disabled:opacity-50";
+const primary = "rounded-lg bg-ink px-3 py-2 text-sm font-medium text-bg hover:bg-ink-hover disabled:opacity-50";
 const assetLabel = (asset: string) => asset === CASH ? CASH : displayName(asset);
 
 type Stage = "load" | "pick" | "amount" | "review";
@@ -56,7 +56,7 @@ export function HoldingsAssistant({ onClose, onSaved }: { onClose: () => void; o
 
   function choose(name: string) {
     setAsset(name);
-    setAmount(amounts[name] ? formatWon(amounts[name]) : "");
+    setAmount(amounts[name] ? formatWon(amounts[name]).replace(/원$/, "") : "");
     setMessage("");
     setStage("amount");
   }
@@ -127,7 +127,7 @@ export function HoldingsAssistant({ onClose, onSaved }: { onClose: () => void; o
             ))}
           </div>
           {visible.length === 0 && <p className="text-xs text-ink-3">해당 자산을 찾지 못했어요.</p>}
-          {total > 0 && <p className="text-xs text-ink-2">{picked.length}개 · 합계 {formatWon(total)}원</p>}
+          {total > 0 && <p className="text-xs text-ink-2">{picked.length}개 · 합계 {formatWon(total)}</p>}
           <button type="button" className={primary} disabled={!changed || !total} onClick={() => setStage("review")}>입력 내역 확인</button>
         </>
       )}
@@ -155,10 +155,10 @@ export function HoldingsAssistant({ onClose, onSaved }: { onClose: () => void; o
           <dl className="divide-y divide-line rounded-lg border border-line px-3">
             {picked.map(([name, value]) => (
               <div key={name} className="flex justify-between gap-2 py-2">
-                <dt>{assetLabel(name)}</dt><dd className="tabular-nums">{formatWon(value)}원</dd>
+                <dt>{assetLabel(name)}</dt><dd className="tabular-nums">{formatWon(value)}</dd>
               </div>
             ))}
-            <div className="flex justify-between gap-2 py-2 font-medium"><dt>합계</dt><dd>{formatWon(total)}원</dd></div>
+            <div className="flex justify-between gap-2 py-2 font-medium"><dt>합계</dt><dd>{formatWon(total)}</dd></div>
           </dl>
           <div className="flex gap-2">
             <button type="button" className={chip} disabled={busy} onClick={() => { setMessage(""); setStage("pick"); }}>수정</button>

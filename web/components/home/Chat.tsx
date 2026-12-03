@@ -19,7 +19,8 @@ const SUGGESTIONS = [
 function render(text: string): ReactNode {
   return text.split("\n").map((line, i) => {
     const bullet = /^\s*[-•*]\s+/.test(line);
-    const body = line.replace(/^\s*[-•*]\s+/, "");
+    const heading = /^#{1,4}\s+/.test(line);
+    const body = line.replace(/^\s*[-•*]\s+|^#{1,4}\s+/, "");
     const parts = body.split(/(\*\*[^*]+\*\*)/g).map((part, j) =>
       part.startsWith("**") && part.endsWith("**") ? (
         <strong key={j} className="font-medium text-ink">
@@ -30,6 +31,7 @@ function render(text: string): ReactNode {
       ),
     );
     if (!line.trim()) return <div key={i} className="h-2" />;
+    if (heading) return <p key={i} className="font-semibold text-ink">{parts}</p>;
     return bullet ? (
       <p key={i} className="flex gap-2 pl-1">
         <span aria-hidden className="mt-[9px] size-1 shrink-0 rounded-full bg-ink-3" />
@@ -72,7 +74,7 @@ export function Chat({
   const [pending, setPending] = useState(false);
   const [holdingEntry, setHoldingEntry] = useState<"closed" | "open" | "saved">(openHoldings ? "open" : "closed");
   const [error, setError] = useState<string | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -90,10 +92,10 @@ export function Chat({
     } catch {
       /* 무시 */
     }
-    end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [turns, pending, ready, storage]);
   useEffect(() => {
-    if (holdingEntry !== "closed") end.current?.scrollIntoView({ block: "nearest" });
+    if (holdingEntry !== "closed" && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [holdingEntry]);
 
   async function send(text: string) {
@@ -141,14 +143,13 @@ export function Chat({
       className={embedded ? "flex min-h-0 flex-1 flex-col" : "glass flex max-h-[min(720px,calc(100dvh-140px))] flex-col rounded-2xl"}
       aria-label="로보어드바이저와 대화"
     >
-      <div className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
-        {turns.length === 0 && (
-          <div>
-            <p className="text-[15px] font-medium">무엇이든 물어보세요</p>
-            <p className="mt-1.5 text-[12px] leading-relaxed text-ink-3">
-              내 보유 비중과 엔진 제안만 근거로 답해요. 투자 판단을 돕는 교육용 서비스예요.
-            </p>
-            <div className="mt-4 flex flex-col items-start gap-2">
+      <div ref={log} role="log" aria-label="대화 기록" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-5 sm:px-6 sm:py-7">
+        {turns.length === 0 && holdingEntry === "closed" && (
+          <div className="space-y-2 py-3 sm:pb-8 sm:pt-[clamp(2rem,12dvh,9rem)]">
+            <p className="text-xl font-medium">내 포트폴리오에서 무엇이 궁금하세요?</p>
+            <p className="text-base leading-relaxed text-ink-2">보유 자산과 엔진 제안을 바탕으로 답해요.</p>
+            <div className="flex flex-wrap items-start gap-2 pt-3">
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
@@ -169,13 +170,14 @@ export function Chat({
               initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               transition={{ duration: 0.4, ease: EASE }}
-              className={turn.role === "user" ? "flex justify-end" : ""}
+              className={turn.role === "user" ? "flex justify-end" : "space-y-2"}
             >
+              {turn.role === "assistant" && <p className="text-sm font-medium text-ink">로보어드바이저</p>}
               <div
                 className={
                   turn.role === "user"
-                    ? "max-w-[85%] rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-[13px] text-bg"
-                    : "space-y-1 text-[13px] leading-relaxed text-ink-2"
+                    ? "max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-base leading-relaxed text-bg"
+                    : "space-y-1.5 break-words text-base leading-relaxed text-ink-2"
                 }
               >
                 {turn.role === "user" ? turn.content : render(turn.content)}
@@ -210,14 +212,14 @@ export function Chat({
             </div>
           </div>
         )}
-        <div ref={end} />
+        </div>
       </div>
-      <div className="border-t border-line px-3 pt-3">
-        <button type="button" onClick={() => setHoldingEntry("open")} disabled={holdingEntry === "open"} className="rounded-full border border-line px-3 py-1.5 text-xs text-ink-2 hover:bg-tint/[0.08] hover:text-ink disabled:opacity-50">
+      <div className="shrink-0 border-t border-line px-3 py-2.5 sm:px-5">
+        <div className="mx-auto w-full max-w-3xl">
+        {holdingEntry !== "open" && <button type="button" onClick={() => setHoldingEntry("open")} className="rounded-full border border-line px-3 py-1.5 text-sm text-ink-2 hover:bg-tint/[0.08] hover:text-ink">
           보유 자산 입력
-        </button>
-      </div>
-      <form onSubmit={submit} className="flex gap-2 p-3">
+        </button>}
+      <form onSubmit={submit} className="mt-2 flex items-end gap-2">
         <label htmlFor="chat-input" className="sr-only">
           질문
         </label>
@@ -234,12 +236,12 @@ export function Chat({
             }
           }}
           placeholder="예: 금 비중을 늘리는 이유가 뭐예요?"
-          className="max-h-32 min-w-0 flex-1 resize-none rounded-md border border-line bg-shade/30 px-3 py-2 text-[13px] outline-none placeholder:text-ink-4 focus:border-ink-2"
+          className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-line bg-shade/15 px-3 py-2.5 text-base outline-none placeholder:text-ink-4 focus:border-ink-2"
         />
         <button
           type="submit"
           disabled={pending || !draft.trim()}
-          className="rounded-md bg-ink px-3.5 text-[13px] font-medium text-bg hover:bg-ink-hover disabled:opacity-40"
+          className="min-h-11 shrink-0 rounded-xl bg-ink px-4 text-sm font-medium text-bg hover:bg-ink-hover disabled:opacity-40"
         >
           보내기
         </button>
@@ -256,6 +258,8 @@ export function Chat({
           대화 지우기
         </button>
       )}
+        </div>
+      </div>
     </section>
   );
 }

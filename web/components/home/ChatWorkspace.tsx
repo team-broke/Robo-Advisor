@@ -3,10 +3,16 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { ViewTabs } from "@/components/ViewTabs";
 import { Chat } from "@/components/home/Chat";
 import { type Weights, fromProfile } from "@/lib/advisor";
 import { type DashboardData, loadDashboard } from "@/lib/dashboard";
 import { type Holdings, apiSource } from "@/lib/source";
+
+const views = [
+  { id: "chat", label: "대화" },
+  { id: "evidence", label: "포트폴리오 근거" },
+] as const;
 
 function WeightsList({ title, weights, date }: { title: string; weights: Weights | null; date?: string | null }) {
   return (
@@ -33,6 +39,7 @@ export function ChatWorkspace({ userId, profile, holdings, openHoldings }: {
   holdings: Holdings | null;
   openHoldings: boolean;
 }) {
+  const [view, setView] = useState<"chat" | "evidence">("chat");
   const [data, setData] = useState<DashboardData | null>(null);
   useEffect(() => {
     let active = true;
@@ -41,23 +48,29 @@ export function ChatWorkspace({ userId, profile, holdings, openHoldings }: {
   }, [holdings]);
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-medium tracking-tight">대화</h1>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,0.46fr)]">
-        <section aria-label="로보어드바이저 대화" className="glass flex h-[min(650px,calc(100dvh-175px))] min-h-[360px] flex-col rounded-2xl">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+        <h1 className="text-xl font-medium tracking-tight sm:text-2xl">로보어드바이저 대화</h1>
+        <ViewTabs label="대화 보기" views={views} selected={view} select={setView} />
+      </header>
+      <div hidden={view !== "chat"} className="min-h-0 flex-1">
+        <section aria-label="로보어드바이저 대화" className="glass flex h-full min-h-0 flex-col overflow-hidden rounded-2xl">
           <Chat key={`${userId}:${openHoldings}`} openHoldings={openHoldings} userId={userId} guide={fromProfile(profile)} enabled loggedIn embedded />
         </section>
-        <aside className="glass space-y-4 rounded-2xl p-4 sm:p-5">
-          <h2 className="text-base font-medium">대화 근거</h2>
-          {!data ? <p role="status" className="text-sm text-ink-3">비중을 불러오는 중이에요.</p> : (
-            <>
-              <WeightsList title={data.currentSource === "mine" ? "내 자산 비중" : "엔진 기준 비중"} weights={data.current} date={data.currentAsOf} />
-              <WeightsList title={data.proposalKind === "historical_research" ? "과거 평가 제안" : "엔진 제안"} weights={data.proposal} date={data.proposalAsOf} />
-            </>
-          )}
-          <Link href="/app/portfolio" className="inline-block text-sm text-ink-2 underline underline-offset-4">내 자산 관리</Link>
-        </aside>
       </div>
+      {view === "evidence" && (
+        <section className="glass min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-2xl p-4 sm:p-6">
+          <div className="mx-auto max-w-4xl space-y-4">
+            {!data ? <p role="status" className="text-base text-ink-3">비중을 불러오는 중이에요.</p> : (
+              <div className="grid gap-5 md:grid-cols-2">
+                <WeightsList title={data.currentSource === "mine" ? "내 자산 비중" : "엔진 기준 비중"} weights={data.current} date={data.currentAsOf} />
+                <WeightsList title={data.proposalKind === "historical_research" ? "과거 평가 제안" : "엔진 제안"} weights={data.proposal} date={data.proposalAsOf} />
+              </div>
+            )}
+            <Link href="/app/portfolio" className="inline-block text-sm text-ink-2 underline underline-offset-4">내 자산 관리</Link>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

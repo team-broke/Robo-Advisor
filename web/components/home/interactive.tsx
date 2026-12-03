@@ -270,7 +270,8 @@ export function TrendExplorer({ points }: { points: Point[] }) {
       >
         <svg
           viewBox={`0 0 ${w} ${h}`}
-          className="h-60 w-full touch-none"
+          preserveAspectRatio="none"
+          className="block h-[clamp(11rem,40dvh,28rem)] w-full touch-pan-y"
           role="img"
           aria-label="누적 수익 곡선"
           onPointerMove={(e) => {
@@ -279,21 +280,16 @@ export function TrendExplorer({ points }: { points: Point[] }) {
           }}
           onPointerLeave={() => setHover(null)}
         >
-          <line x1="0" x2={w} y1={y(0)} y2={y(0)} stroke="color-mix(in srgb, var(--tint) 14%, transparent)" strokeDasharray="4 4" />
+          <line x1="0" x2={w} y1={y(0)} y2={y(0)} stroke="color-mix(in srgb, var(--tint) 14%, transparent)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
           <motion.path key={`a-${range}`} d={`${d} L${w},${h} L0,${h} Z`} fill="color-mix(in srgb, var(--tint) 6%, transparent)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
-          <motion.path
-            key={`l-${range}`}
-            d={d}
-            fill="none"
-            stroke="var(--ink)"
-            strokeWidth="1.6"
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 0.6, ease: EASE }}
-          />
-          <line x1={x(i)} x2={x(i)} y1="0" y2={h} stroke="color-mix(in srgb, var(--tint) 25%, transparent)" />
-          <circle cx={x(i)} cy={y(stats.rel[i])} r="4.5" fill="var(--ink)" />
+          <path d={d} fill="none" stroke="var(--ink)" strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <line x1={x(i)} x2={x(i)} y1="0" y2={h} stroke="color-mix(in srgb, var(--tint) 25%, transparent)" vectorEffect="non-scaling-stroke" />
         </svg>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink"
+          style={{ left: `${x(i) / w * 100}%`, top: `${y(stats.rel[i]) / h * 100}%` }}
+        />
         <div
           className="pointer-events-none absolute top-1 rounded-md border border-line-strong bg-surface-solid px-2.5 py-1.5 text-[12px] shadow-lg"
           style={{ left: `clamp(0px, calc(${(i / (slice.length - 1)) * 100}% - 60px), calc(100% - 120px))` }}

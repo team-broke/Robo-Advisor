@@ -106,12 +106,14 @@ export function Sparkline({
   values,
   width = 260,
   height = 72,
+  stretch = false,
   delay = 0,
   className,
 }: {
   values: number[];
   width?: number;
   height?: number;
+  stretch?: boolean;
   delay?: number;
   className?: string;
 }) {
@@ -119,37 +121,49 @@ export function Sparkline({
   const fillId = useId();
   const min = Math.min(...values);
   const max = Math.max(...values);
-  const step = width / (values.length - 1);
+  const step = width / Math.max(1, values.length - 1);
   const y = (v: number) => height - 4 - ((v - min) / (max - min || 1)) * (height - 8);
   const d = values.map((v, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const area = `${d} L${width},${height} L0,${height} Z`;
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className={className} role="img" aria-label="누적 수익 추이">
+    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={stretch ? "none" : undefined} className={className} role="img" aria-label="누적 수익 추이">
       <defs>
         <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0%" stopColor="var(--tint)" stopOpacity="0.16" />
           <stop offset="100%" stopColor="var(--tint)" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <motion.path
-        d={area}
-        fill={`url(#${fillId})`}
-        initial={reduce ? false : { opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.8, delay: delay + 0.6 }}
-      />
-      <motion.path
-        d={d}
-        fill="none"
-        stroke="var(--ink)"
-        strokeWidth={1.4}
-        strokeLinejoin="round"
-        initial={reduce ? false : { pathLength: 0 }}
-        whileInView={{ pathLength: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.4, delay, ease: EASE }}
-      />
+      {stretch ? (
+        <>
+          {[0.25, 0.5, 0.75].map((level) => (
+            <line key={level} x1={0} x2={width} y1={height * level} y2={height * level} stroke="var(--line)" vectorEffect="non-scaling-stroke" />
+          ))}
+          <path d={area} fill={`url(#${fillId})`} />
+          <path d={d} fill="none" stroke="var(--ink)" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </>
+      ) : (
+        <>
+          <motion.path
+            d={area}
+            fill={`url(#${fillId})`}
+            initial={reduce ? false : { opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, delay: delay + 0.6 }}
+          />
+          <motion.path
+            d={d}
+            fill="none"
+            stroke="var(--ink)"
+            strokeWidth={1.4}
+            strokeLinejoin="round"
+            initial={reduce ? false : { pathLength: 0 }}
+            whileInView={{ pathLength: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 1.4, delay, ease: EASE }}
+          />
+        </>
+      )}
     </svg>
   );
 }

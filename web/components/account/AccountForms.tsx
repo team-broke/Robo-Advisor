@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, ReactNode, useState } from "react";
 
+import { ViewTabs } from "@/components/ViewTabs";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { call } from "@/lib/source";
 import type { User } from "@/lib/server-api";
@@ -57,19 +58,35 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement> & { label: str
 
 const primary = "rounded-md bg-ink px-4 py-2.5 text-[13px] font-medium text-bg hover:bg-ink-hover disabled:opacity-60";
 
+const views = [
+  { id: "account", label: "계정과 화면" },
+  { id: "profile", label: "투자 성향" },
+  { id: "password", label: "비밀번호" },
+  { id: "delete", label: "계정 삭제" },
+] as const;
+type View = (typeof views)[number]["id"];
+
 export function AccountForms({ user, questions }: { user: User; questions: Question[] }) {
+  const [view, setView] = useState<View>("account");
+
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr] lg:items-start">
-      <div className="space-y-5">
-        <ProfileForm user={user} questions={questions} />
-      </div>
-      <div className="space-y-5">
-        <NameForm user={user} />
-        <Card title="화면 테마" description="시스템을 고르면 기기의 다크·라이트 설정에 맞춰 블랙·실버로 바뀌어요. 이 브라우저에만 저장돼요.">
-          <ThemeToggle className="w-fit" />
-        </Card>
-        <PasswordForm />
-        <DeleteForm />
+    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+        <h1 className="text-xl font-medium tracking-tight sm:text-2xl">내 정보</h1>
+        <ViewTabs label="내 정보 보기" views={views} selected={view} select={setView} />
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-0.5">
+        <div hidden={view !== "account"}>
+          <div className="grid max-w-5xl gap-4 lg:grid-cols-2">
+            <NameForm user={user} />
+            <Card title="화면 테마" description="시스템을 고르면 기기의 다크·라이트 설정에 맞춰 바뀌어요.">
+              <ThemeToggle className="w-fit" />
+            </Card>
+          </div>
+        </div>
+        <div hidden={view !== "profile"} className="max-w-3xl"><ProfileForm user={user} questions={questions} /></div>
+        <div hidden={view !== "password"} className="max-w-xl"><PasswordForm /></div>
+        <div hidden={view !== "delete"} className="max-w-xl"><DeleteForm /></div>
       </div>
     </div>
   );
