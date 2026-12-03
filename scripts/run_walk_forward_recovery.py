@@ -219,7 +219,7 @@ def fit(train, validation, comparators, seed, folder, checkpoints=CHECKPOINTS):
     return PPO.load(path, device="cpu"), {"best": best, "history": history}
 
 
-def run_fold(root, benchmark, output, fold, trend_modes, checkpoints=CHECKPOINTS):
+def run_fold(root, benchmark, output, fold, trend_modes, checkpoints=CHECKPOINTS, seeds=SEEDS):
     torch.set_num_threads(1)
     cfg, gate, checked, bounds = _authorized(fold, root / fold / "preflight.json")
     modes = TREND_MODES if trend_modes else MODES
@@ -253,10 +253,10 @@ def run_fold(root, benchmark, output, fold, trend_modes, checkpoints=CHECKPOINTS
             baselines[mode] = selection_score(daily["return"], *comparators)
         fixed = max(baselines, key=lambda mode: baselines[mode]["score"])
         fitted = [
-            fit(train, validation, comparators, seed, folder, checkpoints) for seed in SEEDS
+            fit(train, validation, comparators, seed, folder, checkpoints) for seed in seeds
         ]
         models = [model for model, _ in fitted]
-        chosen = max(range(len(SEEDS)), key=lambda idx: fitted[idx][1]["best"]["score"])
+        chosen = max(range(len(seeds)), key=lambda idx: fitted[idx][1]["best"]["score"])
         actors = {
             "equal_guarded": lambda _: "equal",
             "mvo": lambda _: "mvo",
@@ -264,7 +264,7 @@ def run_fold(root, benchmark, output, fold, trend_modes, checkpoints=CHECKPOINTS
             "fixed": lambda _: fixed,
             "ppo": partial(action_weights, models[chosen]),
             "ppo_ensemble": lambda obs: np.mean([action_weights(m, obs) for m in models], axis=0),
-            **{f"ppo_{seed}": partial(action_weights, model) for seed, model in zip(SEEDS, models)},
+            **{f"ppo_{seed}": partial(action_weights, model) for seed, model in zip(seeds, models)},
         }
         returns = {}
         events = {}
@@ -287,8 +287,8 @@ def run_fold(root, benchmark, output, fold, trend_modes, checkpoints=CHECKPOINTS
             "validation_reference": reference,
             "selection_baselines": baselines,
             "selected_fixed": fixed,
-            "selected_seed": SEEDS[chosen],
-            "selection_ppo": {seed: fit[1] for seed, fit in zip(SEEDS, fitted)},
+            "selected_seed": seeds[chosen],
+            "selection_ppo": {seed: fit[1] for seed, fit in zip(seeds, fitted)},
             "guard_events": events,
             "ppo_requested_mix": exposure,
             "test_intervals": len(daily),
@@ -296,7 +296,7 @@ def run_fold(root, benchmark, output, fold, trend_modes, checkpoints=CHECKPOINTS
         }
         (folder / "summary.json").write_bytes(json_bytes(payload))
         print(
-            f"{fold} TEST_DONE selected_seed={SEEDS[chosen]} {payload['test']['ppo']}", flush=True
+            f"{fold} TEST_DONE selected_seed={seeds[chosen]} {payload['test']['ppo']}", flush=True
         )
         return payload, daily
     finally:
@@ -317,6 +317,12 @@ def main():
         nargs="+",
         default=list(CHECKPOINTS),
         help="누적 학습 스텝 일정(증가). 각 지점에서 2024 Validation으로 평가해 최고를 고른다(#223)",
+    )
+    parser.add_argument(
+        "--seeds", type=int, nargs="+", default=list(SEEDS), help="학습 seed 목록(평가 프로토콜은 42–46)"
+    )
+    parser.add_argument(
+        "--folds", nargs="+", choices=WINDOWS, default=list(WINDOWS), help="실행할 창(기본: 전체)"
     )
     args = parser.parse_args()
     if any(b <= a for a, b in zip([0, *args.checkpoints], args.checkpoints)):
@@ -340,22 +346,25 @@ def main():
                 fold,
                 args.trend_modes,
                 tuple(args.checkpoints),
+                tuple(args.seeds),
             )
-            for fold in WINDOWS
+            for fold in args.folds
         }
         for fold, job in jobs.items():
             payload, daily = job.result()
             results[fold] = payload["test"]
             if fold != "2025-replay":
                 daily_folds.append(daily)
-    pooled = pd.concat(daily_folds, verify_integrity=True)
-    results["2018-2023-linked"] = scorecard({name: metrics(pooled[name]) for name in pooled})
+    if daily_folds:
+        pooled = pd.concat(daily_folds, verify_integrity=True)
+        results["2018-2023-linked"] = scorecard({name: metrics(pooled[name]) for name in pooled})
     path = args.output / "scorecard.json"
     path.write_bytes(
         json_bytes(
             {
                 "protocol": TREND_PROTOCOL if args.trend_modes else PROTOCOL,
                 "checkpoints": list(args.checkpoints),
+                "seeds": list(args.seeds),
                 "benchmark_sha256": hashlib.sha256(args.benchmark.read_bytes()).hexdigest(),
                 "results": results,
             }
