@@ -388,8 +388,7 @@ export function DigestCard({ rows, tag, action }: { rows: Row[] | null; tag?: Re
 
 /** 전략별 누적 수익 막대 */
 export function StrategyCard({ strategies, tag }: { strategies: StrategyRow[] | null; tag?: ReactNode }) {
-  const reduce = useReducedMotionSafe();
-  const rows = strategies?.filter((s) => s.cumulative !== null) ?? [];
+  const rows = strategies?.flatMap(({ name, cumulative }) => cumulative === null ? [] : [{ name, value: cumulative }]) ?? [];
   if (!rows.length) {
     return (
       <Card title="전략 비교" tag={tag}>
@@ -397,26 +396,33 @@ export function StrategyCard({ strategies, tag }: { strategies: StrategyRow[] | 
       </Card>
     );
   }
-  const top = Math.max(...rows.map((r) => Math.abs(r.cumulative as number)), 0.01);
+  const maximum = Math.max(0, ...rows.map(({ value }) => value));
+  const minimum = Math.min(0, ...rows.map(({ value }) => value));
+  const range = maximum - minimum || 1;
+  const zero = 100 * maximum / range;
   return (
     <Card title="전략 비교" tag={tag}>
-      <div className="flex h-40 items-end justify-between gap-3">
-        {rows.map((r, i) => (
-          <div key={r.name} className="flex flex-1 flex-col items-center gap-2">
-            <span className="tabular text-sm">{((r.cumulative as number) * 100).toFixed(1)}%</span>
-            <motion.div
-              className={`w-full rounded-xl ${r.name.toUpperCase() === "PPO" ? "bg-ink/85" : "hatch"}`}
-              style={{ height: `${(Math.abs(r.cumulative as number) / top) * 92}px`, transformOrigin: "bottom" }}
-              initial={reduce ? false : { scaleY: 0 }}
-              whileInView={{ scaleY: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8, delay: i * 0.08, ease: EASE }}
-            />
-            <span className="text-[11px] text-ink-3">{r.name}</span>
-          </div>
-        ))}
+      <div role="group" aria-label="전략별 누적 수익" className="relative">
+        <span aria-hidden className="absolute inset-x-0 border-t border-line-strong" style={{ top: `calc((100% - 3.5rem) * ${zero / 100})` }} />
+        <div className="flex gap-2 sm:gap-3">
+          {rows.map(({ name, value }) => (
+            <div key={name} className="min-w-0 flex-1 text-center">
+              <div className="relative mx-auto h-[clamp(9rem,27dvh,16rem)] w-4/5 max-w-[84px] lg:h-[clamp(12rem,38dvh,25rem)]">
+                <span
+                  aria-hidden
+                  className={`absolute inset-x-0 min-h-0.5 rounded-md ${name.toUpperCase() === "PPO" ? "bg-ink/85" : "hatch"}`}
+                  style={{ top: `${value >= 0 ? zero - 100 * value / range : zero}%`, height: `${100 * Math.abs(value) / range}%` }}
+                />
+              </div>
+              <div className="flex h-14 flex-col items-center justify-center">
+                <span className="tabular text-base font-medium">{(value * 100).toFixed(1)}%</span>
+                <span className="text-xs text-ink-2">{name}</span>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
-      <p className="mt-3 text-[11px] text-ink-4">누적 수익 · 같은 기간·비용 기준</p>
+      <p className="text-xs text-ink-3">누적 수익 · 같은 기간·비용 기준</p>
     </Card>
   );
 }
