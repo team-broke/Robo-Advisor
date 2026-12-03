@@ -31,9 +31,20 @@ class LearningPoint(ArtifactModel):
     series: str = "episode_reward"
 
 
+class ModeDecision(ArtifactModel):
+    """모드 선택형 PPO(#223)의 월별 결정: 고른 모드, 모드별 확률, 결정 시점 Safe-Guard 상태."""
+
+    as_of: UTCDateTime
+    mode: str
+    mode_label: str | None = None
+    probabilities: dict[str, float] = Field(default_factory=dict)
+    safeguard_active: bool = False
+
+
 class PortfolioData(ArtifactModel):
     weights: PortfolioWeights | None = None
     cumulative_returns: list[SeriesPoint] = Field(default_factory=list)
+    decision_log: list[ModeDecision] = Field(default_factory=list)
 
 
 class StrategyMetrics(ArtifactModel):
@@ -41,10 +52,15 @@ class StrategyMetrics(ArtifactModel):
     metrics: dict[str, float | None]
 
 
+class WindowMetrics(StrategyMetrics):
+    window: str
+
+
 class PerformanceData(ArtifactModel):
     learning_curve: list[LearningPoint] = Field(default_factory=list)
     metrics: list[StrategyMetrics] = Field(default_factory=list)
     comparison: list[SeriesPoint] = Field(default_factory=list)
+    walk_forward: list[WindowMetrics] = Field(default_factory=list)
 
 
 class ShapSummary(ArtifactModel):
@@ -93,6 +109,7 @@ class RiskData(ArtifactModel):
     mdd_limit: float | None = Field(default=None, gt=0)
     drawdown: list[SeriesPoint] = Field(default_factory=list)
     safeguard_events: list[SafeguardEvent] = Field(default_factory=list)
+    safeguard_active: bool | None = None
     tags: list[RiskTag] = Field(default_factory=list)
 
 

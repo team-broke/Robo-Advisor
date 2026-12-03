@@ -186,7 +186,7 @@ def selection_score(daily, equal, market):
     }
 
 
-def fit(train, validation, comparators, seed, folder):
+def fit(train, validation, comparators, seed, folder, checkpoints=CHECKPOINTS):
     seed_everything(seed, "cpu")
     model = PPO(
         "MlpPolicy",
@@ -204,8 +204,11 @@ def fit(train, validation, comparators, seed, folder):
     best = None
     history = []
     path = folder / f"seed-{seed}.zip"
-    for steps in CHECKPOINTS:
-        model.learn(CHECKPOINTS[0], reset_num_timesteps=False)
+    trained = 0
+    for steps in checkpoints:
+        # 체크포인트 사이만큼 이어서 학습한다. 기본 일정(256 간격)에서는 기존과 같다(#223).
+        model.learn(steps - trained, reset_num_timesteps=False)
+        trained = steps
         daily, _, _ = replay(validation, partial(action_weights, model))
         row = {"steps": steps, **selection_score(daily["return"], *comparators)}
         history.append(row)
@@ -216,7 +219,7 @@ def fit(train, validation, comparators, seed, folder):
     return PPO.load(path, device="cpu"), {"best": best, "history": history}
 
 
-def run_fold(root, benchmark, output, fold, trend_modes):
+def run_fold(root, benchmark, output, fold, trend_modes, checkpoints=CHECKPOINTS):
     torch.set_num_threads(1)
     cfg, gate, checked, bounds = _authorized(fold, root / fold / "preflight.json")
     modes = TREND_MODES if trend_modes else MODES
@@ -249,7 +252,9 @@ def run_fold(root, benchmark, output, fold, trend_modes):
             daily, _, _ = replay(validation, lambda _, mode=mode: mode)
             baselines[mode] = selection_score(daily["return"], *comparators)
         fixed = max(baselines, key=lambda mode: baselines[mode]["score"])
-        fitted = [fit(train, validation, comparators, seed, folder) for seed in SEEDS]
+        fitted = [
+            fit(train, validation, comparators, seed, folder, checkpoints) for seed in SEEDS
+        ]
         models = [model for model, _ in fitted]
         chosen = max(range(len(SEEDS)), key=lambda idx: fitted[idx][1]["best"]["score"])
         actors = {
@@ -306,7 +311,16 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--workers", type=int, choices=range(1, len(WINDOWS) + 1), default=1)
     parser.add_argument("--trend-modes", action="store_true", help="Use relative-trend allocations")
+    parser.add_argument(
+        "--checkpoints",
+        type=int,
+        nargs="+",
+        default=list(CHECKPOINTS),
+        help="누적 학습 스텝 일정(증가). 각 지점에서 2024 Validation으로 평가해 최고를 고른다(#223)",
+    )
     args = parser.parse_args()
+    if any(b <= a for a, b in zip([0, *args.checkpoints], args.checkpoints)):
+        parser.error("--checkpoints must be positive and strictly increasing")
     benchmark = pd.read_csv(args.benchmark, index_col="return_end")["return"]
     benchmark.index = pd.to_datetime(benchmark.index, utc=True)
     if not benchmark.index.is_unique:
@@ -319,7 +333,13 @@ def main():
     ) as workers:
         jobs = {
             fold: workers.submit(
-                run_fold, args.data_root, benchmark, args.output, fold, args.trend_modes
+                run_fold,
+                args.data_root,
+                benchmark,
+                args.output,
+                fold,
+                args.trend_modes,
+                tuple(args.checkpoints),
             )
             for fold in WINDOWS
         }
@@ -335,6 +355,7 @@ def main():
         json_bytes(
             {
                 "protocol": TREND_PROTOCOL if args.trend_modes else PROTOCOL,
+                "checkpoints": list(args.checkpoints),
                 "benchmark_sha256": hashlib.sha256(args.benchmark.read_bytes()).hexdigest(),
                 "results": results,
             }

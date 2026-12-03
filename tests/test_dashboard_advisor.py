@@ -17,6 +17,13 @@ def rows(current, proposed):
     return advisor.compare(current, proposed)
 
 
+def test_compare_merges_kodex_price_and_total_return_codes():
+    result = rows({"KODEX_200TR": 0.3, "SPY": 0.7}, {"KODEX_200": 0.32, "SPY": 0.68})
+    assert [row.asset for row in result] == ["KODEX_200TR", "SPY"]
+    assert result[0].proposed == pytest.approx(0.32)
+    assert advisor.display_name("KODEX_200") == advisor.display_name("KODEX_200TR")
+
+
 def test_verdict_keeps_when_every_change_is_small():
     kind, largest, moved = advisor.verdict(
         rows({"SPY": 0.5, "현금": 0.5}, {"SPY": 0.52, "현금": 0.48})
