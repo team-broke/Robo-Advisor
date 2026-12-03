@@ -420,7 +420,6 @@ SL=TREND['shap_latest']
 page('06 / SHAP','서비스 모델(상대 추세 PPO)의 SHAP','출력: 모드 확률로 가중한 자산별 기대 목표 비중',
      report_figure('trend-shap-summary.png','2026 결정 11개 × 출력 12개. KernelSHAP 배경 64행, nsamples 1,000.')+
      report_figure('trend-shap-force.png','2026-11-02 SPY 목표 비중의 상위 기여 특성.')+
-     table(['그룹','특성 수','비중'],[(GL[k],str(G[k]['features']),f"{G[k]['share']*100:.1f}%") for k in G])+
      p(f"2026-11-02 {SL['output']} 목표 비중의 기준값은 {SL['base_value']:.3f}, 예측은 {SL['prediction']:.3f}다. KODEX 200 252일 추세가 {SL['force'][0]['contribution']:+.3f}로 가장 크게 낮췄고, 시장 낙폭({SL['force'][1]['contribution']:+.3f})과 SPY 63일 추세({SL['force'][2]['contribution']:+.3f})가 높였다.")+
      call('기존 모델의 SHAP은 softmax 전 logit을 설명했지만, 이 모델은 목표 비중 단위로 설명한다. 결정마다 모드별 비중이 달라 기준값을 결정별로 저장했고, 기여도 합과 예측의 차이가 1e-6 이내인지 검사했다.'),
      source_ids=(224,))
