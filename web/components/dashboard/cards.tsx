@@ -272,7 +272,7 @@ function Dot({ active = false }: { active?: boolean }) {
 
 /** 누적 수익 스파크라인 */
 export function TrendCard({ points, tag, delay = 0 }: { points: Point[] | null; tag?: ReactNode; delay?: number }) {
-  if (!points) {
+  if (!points?.length) {
     return (
       <Card title="PPO 백테스트 누적 수익" tag={tag}>
         <Pending text="백테스트 결과가 연결되면 수익 곡선을 보여드려요." />
@@ -282,18 +282,20 @@ export function TrendCard({ points, tag, delay = 0 }: { points: Point[] | null; 
   const last = points[points.length - 1].value;
   return (
     <Card title="PPO 백테스트 누적 수익" tag={tag}>
-      <p className="flex items-baseline gap-2">
+      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <CountUp
           value={last}
           format={(v) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)}%`}
           delay={delay}
-          className="text-3xl font-light"
+          className="text-4xl font-light sm:text-5xl"
         />
         <span className="text-xs text-ink-2">
-          {points[0].timestamp.slice(0, 10)} ~ {points[points.length - 1].timestamp.slice(0, 10)}
+          {points[0].timestamp.slice(0, 10)} – {points[points.length - 1].timestamp.slice(0, 10)}
         </span>
       </p>
-      <Sparkline values={points.map((p) => p.value)} className="mt-4 h-16 w-full" delay={delay} />
+      <div className="mt-5 pb-5">
+        <Sparkline values={points.map((p) => p.value)} stretch className="block h-[clamp(9rem,33dvh,18rem)] w-full lg:h-[clamp(16rem,48dvh,30rem)]" delay={delay} />
+      </div>
     </Card>
   );
 }

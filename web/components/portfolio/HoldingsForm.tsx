@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { ClassLegend, Donut } from "@/components/dashboard/cards";
+import { ViewTabs } from "@/components/ViewTabs";
 import { EASE } from "@/components/motion/primitives";
 import { CASH, type Weights, displayName, percent } from "@/lib/advisor";
 import { MAX_AMOUNT, formatWon, parseAmount, readableWon } from "@/lib/amount";
@@ -14,6 +15,11 @@ import { type Holdings, holdingsApi } from "@/lib/source";
 
 const PICKABLE = [...ASSETS, CASH];
 const QUICK = ["SPY", "KODEX_200TR", "IEF", CASH];
+
+const views = [
+  { id: "edit", label: "보유 내역" },
+  { id: "preview", label: "구성 미리보기" },
+] as const;
 
 type Line = { asset: string; text: string };
 
@@ -26,6 +32,7 @@ function initialLines(initial: Holdings | null): Line[] {
 /** 가진 자산만 추가해 금액을 적는다. 비중과 자산군 구성은 바로 계산해 보여준다. 저장은 금액이다. */
 export function HoldingsForm({ initial }: { initial: Holdings | null }) {
   const router = useRouter();
+  const [view, setView] = useState<"edit" | "preview">("edit");
   const [lines, setLines] = useState<Line[]>(() => initialLines(initial));
   const [picking, setPicking] = useState(initial === null);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -110,21 +117,20 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
   }
 
   return (
-    <form onSubmit={save} className="grid gap-5 pb-28 lg:grid-cols-[1.4fr_1fr] lg:items-start" noValidate>
-      <section className="glass rounded-2xl p-6 sm:p-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-[clamp(22px,2.2vw,28px)] font-medium tracking-tight">내 보유 자산</h1>
-            <p className="mt-1.5 text-[13px] text-ink-2">가진 자산만 추가하고 현재 평가금액을 적어 주세요.</p>
-            <Link href="/app/chat?holdings=1" className="mt-3 inline-block rounded-full border border-line px-3 py-1.5 text-xs text-ink-2 hover:bg-tint/[0.08] hover:text-ink">
-              대화로 보유 자산 입력
-            </Link>
+    <form onSubmit={save} className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4" noValidate>
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+        <h1 className="text-xl font-medium tracking-tight sm:text-2xl">내 자산</h1>
+        <Link href="/app/chat?holdings=1" className="inline-flex min-h-10 items-center rounded-xl border border-line px-3 text-sm text-ink-2 hover:bg-tint/[0.06] hover:text-ink">
+          대화로 보유 자산 입력
+        </Link>
+      </header>
+      <ViewTabs label="내 자산 보기" views={views} selected={view} select={setView} className="shrink-0 lg:hidden" />
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(250px,1fr)]">
+        <section aria-label="보유 내역" className={`glass min-w-0 overflow-y-auto overscroll-contain rounded-2xl p-4 sm:p-5 ${view === "edit" ? "" : "hidden lg:block"}`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-base font-medium">보유 내역</h2>
+            {lines.length > 0 && <p className="text-sm text-ink-3">{lines.length}개 자산</p>}
           </div>
-          {lines.length > 0 && (
-            <p className="text-[12px] text-ink-3">{lines.length}개 자산</p>
-          )}
-        </div>
-
         {lines.length === 0 && (
           <div className="mt-6 rounded-xl border border-dashed border-line-strong p-5">
             <p className="text-[14px]">아직 추가한 자산이 없어요.</p>
@@ -268,7 +274,7 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
         </p>
       </section>
 
-      <aside className="glass rounded-2xl p-6 lg:sticky lg:top-6" aria-label="구성 미리보기">
+      <aside className={`glass min-w-0 overflow-y-auto overscroll-contain rounded-2xl p-4 sm:p-6 ${view === "preview" ? "" : "hidden lg:block"}`} aria-label="구성 미리보기">
         <p className="label">구성 미리보기</p>
         {weights ? (
           <div className="mt-5 flex flex-col items-center gap-6">
@@ -284,9 +290,10 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
           <p className="mt-6 text-[11px] text-ink-4">마지막 저장 {initial.updated_at.slice(0, 16).replace("T", " ")} (UTC)</p>
         )}
       </aside>
+      </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(var(--app-mobile-nav-height)+env(safe-area-inset-bottom))] z-40 border-t border-line bg-bg/85 backdrop-blur-md lg:bottom-0 lg:left-60">
-        <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-3 sm:px-6">
+      <div className="glass shrink-0 rounded-xl px-3 py-2 sm:px-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="min-w-0 flex-1">
             {status ? (
               <p role={status.kind === "error" ? "alert" : "status"} className="truncate text-[13px]">
@@ -304,9 +311,6 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
               모두 지우기
             </button>
           )}
-          <Link href="/app" className="hidden px-2 py-2 text-[13px] text-ink-2 hover:text-ink sm:block">
-            홈으로
-          </Link>
           <button
             type="submit"
             disabled={pending || !dirty}
