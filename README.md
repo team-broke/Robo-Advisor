@@ -1,45 +1,125 @@
-# 통합 자율 로보어드바이저
+<p align="center">
+  <img src="docs/assets/logo.svg" width="96" alt="Robo-Advisor 로고" />
+</p>
 
-[배포된 대시보드 열기](https://robo-advisor-production.up.railway.app/)
+<h1 align="center">Robo-Advisor · 통합 자율 로보어드바이저</h1>
+<p align="center"><strong>지금 비중을 바꿔야 할지, 이유와 함께 먼저 알려드려요.</strong><br/>강화학습 자산배분 엔진과 LLM 에이전틱 리서치를 결합한 설명 가능한 포트폴리오 관리 서비스</p>
 
-강화학습 기반 동적 자산배분 엔진과 LLM 에이전틱 투자 리서치를 결합한 설명 가능한 포트폴리오 관리 시스템.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python%203.10-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10" />
+  <img src="https://img.shields.io/badge/Stable--Baselines3%20PPO-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" alt="Stable--Baselines3 PPO" />
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Next.js%2015-111111?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
+  <img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white" alt="Streamlit" />
+  <img src="https://img.shields.io/badge/LangGraph-1C3C3C?style=flat-square&logo=langchain&logoColor=white" alt="LangGraph" />
+  <img src="https://img.shields.io/badge/Claude%20Haiku-D97757?style=flat-square&logo=claude&logoColor=white" alt="Claude Haiku" />
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Railway-0B0D0E?style=flat-square&logo=railway&logoColor=white" alt="Railway" />
+</p>
 
-리서치 에이전트가 탐지한 위험 이벤트를 리스크 태그로 변환해 강화학습 환경의 관측 공간과 Safe-Guard 모니터링에 반영하여,
-"뉴스에서 발견된 리스크가 포트폴리오 비중 조정에 어떻게 반영되는가"를 end-to-end로 추적한다.
+<p align="center">
+  <a href="https://robo-advisor-production.up.railway.app/"><strong>서비스 열기</strong></a> ·
+  <a href="https://robo-advisor-dashboard.up.railway.app/">분석 대시보드</a> ·
+  <a href="docs/report/final-report-review-20261203.pdf">제출 PDF</a> ·
+  <a href="#시스템-아키텍처">아키텍처</a> ·
+  <a href="#핵심-결과">핵심 결과</a> ·
+  <a href="#tech-stack">기술 스택</a> ·
+  <a href="#team">팀</a> ·
+  <a href="#과제-요구사항-충족-현황">요구사항</a>
+</p>
 
-## 상태
+---
 
-기존 W2 실데이터 연구 및 2018년 확장 W1·W2 연구의 제출 증빙을 정리했다.
-[확장 W1·W2 결과](docs/report/2018-extension.md)
+## 서비스 소개
 
-실데이터 리서치는 DART 공시 344건, 한국경제 RSS 150건, 네이버 뉴스 검색 API 1,106건을 사용했다.
-자산 질의 12건이 출처 인용과 함께 완료됐으며, 리스크 태그 6개를 모니터에 연결했다.
-`POST /research` 접수는 **2–23ms**, LLM 네 단계의 결과 완료는 **8–16초**로 명세의 5초 기준을 넘었다.
-태그는 가용 시각을 표시하며 백테스트 지표의 평가일과 구분한다. [실측 기록 #213](https://github.com/team-broke/Robo-Advisor/pull/213)
+자산배분 엔진의 제안을 **지금 내 비중과 나란히 비교**하고, 바꾸면 감수해야 할 점과 그 근거를 함께 보여줍니다. 결정은 사용자가 직접 하고, 서비스는 매매를 실행하지 않습니다.
 
-[제출용 실험 분석 PDF](docs/report/final-report-review-20261203.pdf) · [제출 요구사항 추적표](docs/requirements-traceability.md)
-
-데이터 수집·스냅샷, 누수 방지 전처리, Gymnasium 환경, PPO 학습기, Walk-Forward 재학습,
-MVO·동일가중·합성 벤치마크 비교, SHAP, ANOVA, LangGraph 리서치, FastAPI 5개 엔드포인트,
-Streamlit 6개 화면, Docker Compose가 `develop`에 병합되어 있다. W2의 실제 학습은 등록된
-연구용 입력으로 수행했으며, 원천 데이터의 정식 학습 승인 표시는 `training_approved=false`다.
-공식 W1·W2 판정은 [평가 프로토콜](docs/evaluation-protocol.md)을 따른다.
+| 기능 | 내용 |
+| :--- | :--- |
+| 비중 제안 | 매월 첫 결정일에 PPO 정책이 6개 배분 모드 중 하나를 골라 11개 ETF와 현금의 목표 비중을 냅니다. 3%p 이상 달라지는 자산이 있으면 조정안을, 제안보다 5%p 이상 많이 가진 자산이 있으면 알림을 먼저 보여줍니다. |
+| 근거 설명 | KernelSHAP으로 어떤 신호(추세·상대추세·변동성·낙폭)가 비중을 움직였는지 자산별로 보여줍니다. |
+| 성과 비교 | PPO·월간 MVO·월간 동일가중·KOSPI/S&P 500 50:50의 12개 지표와 누적 수익 곡선을 같은 체결 규칙으로 비교합니다. |
+| 리서치 | DART 공시·네이버 뉴스·한국경제 RSS를 근거로 LangGraph 에이전트가 계획 → 검색 → 검증 → 종합하고, 모든 주장에 출처를 답니다. |
+| 위험 모니터 | VaR·CVaR 95%, 고점 대비 낙폭, Safe-Guard(MDD 15%) 상태와 뉴스 기반 리스크 태그를 보여줍니다. |
+| 대화 | 내 보유 비중과 엔진 제안만 근거로 답하는 로보어드바이저 대화(Claude Haiku). |
 
 ## 시스템 아키텍처
 
-```text
-데이터 수집 ─→ 누수 방지 전처리 ─→ Gymnasium 환경 ─→ PPO 학습 ─→ Walk-Forward 백테스트
-                                        ↑                              ↓
-                              리스크 태그 피처              MVO · 동일가중 · 벤치마크 비교
-                                        ↑                              ↓
-뉴스/DART 수집 ─→ ChromaDB ─→ LangGraph 리서치        SHAP 해석 · ANOVA 검증
-                                                                       ↓
-                                                   FastAPI 5 엔드포인트 ─→ Streamlit 6 페이지
-```
+> README 필수 항목 2 · 시스템 아키텍처 다이어그램
 
-> 다이어그램 이미지 버전은 구현 완료 후 교체한다.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.png" />
+    <img src="docs/assets/architecture.png" width="100%" alt="Robo-Advisor 아키텍처: 사용자가 Railway의 Next.js 웹과 Streamlit 대시보드에 접속하고, 둘 다 FastAPI를 호출한다. FastAPI는 PostgreSQL, 서빙 묶음, ChromaDB를 쓰고 COPA 게이트웨이로 Claude Haiku를 부른다. DART·네이버 뉴스·한국경제 RSS가 ChromaDB에 색인되고, 학습 PC의 PyTorch·SB3 PPO·SHAP 결과가 서빙 묶음으로 배포된다." />
+  </picture>
+</p>
 
-## 실행 방법
+- **학습과 서빙 분리:** PPO 학습·SHAP 계산은 학습 PC(WSL2, CUDA)에서만 합니다. 운영 API는 체크포인트 대신 결정 표·SHAP 기여도·지표만 담은 **서빙 묶음**을 SHA-256으로 검증해 읽습니다. 요청 경로에서 학습이나 SHAP 재계산은 하지 않습니다.
+- **같은 API, 두 화면:** Next.js 웹은 같은 출처 BFF로만 API를 부르고 세션 토큰은 httpOnly 쿠키에 둡니다. Streamlit 분석 대시보드(8개 화면)도 같은 FastAPI를 씁니다.
+- **근거 있는 리서치:** 수집 문서는 제목·300자 요약·원문 링크·가용 시각만 저장합니다. 에이전트는 질문 시점에 이미 공개된 문서만 근거로 씁니다.
+
+<sub>아키텍처 그림은 <a href="https://github.com/wp230/stack-diagram">stack-diagram</a>으로 작성했습니다. HTML 원본은 <a href="docs/assets">docs/assets</a>에 있습니다.</sub>
+
+## 핵심 결과
+
+서비스 모델은 **상대 추세 PPO(10만 스텝, seed 42)** 입니다. 재학습·조정 없이 평가한 2026년 1–11월 보류 구간 결과입니다.
+
+| 전략 | Sharpe | 누적수익률 | MDD |
+| :--- | ---: | ---: | ---: |
+| **PPO (서비스 모델)** | **1.399** | **+30.6%** | 15.2% |
+| 월간 MVO | 0.752 | +15.3% | 27.7% |
+| 월간 동일가중 | 0.071 | −0.3% | 22.9% |
+| KOSPI·S&P 500(KRW) 50:50 | 0.542 | +11.2% | 34.5% |
+
+- 성능 목표(동일가중 대비 Sharpe +0.2, 시장 대비 누적수익률 +10%p)를 **+1.33 / +19.3%p**로 충족했습니다.
+- 2018–2023 워크포워드 세 창은 목표에 미달했고, 11번 결정 중 8번이 MVO 모드였습니다. 한계와 근거는 [상세 결과](docs/report/w2-relative-trend-100k.md)와 [제출 PDF](docs/report/final-report-review-20261203.pdf)에 적었습니다.
+- 리서치 코퍼스는 DART 344건, 한국경제 RSS 150건, 네이버 뉴스 1,106건입니다. 신규 리서치 완료는 8–16초로 명세의 5초를 넘습니다([#213](https://github.com/team-broke/Robo-Advisor/pull/213)).
+
+## Tech Stack
+
+| 영역 | 기술 | 적용 내용 |
+| :--- | :--- | :--- |
+| **강화학습** | <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" alt="PyTorch" /> <img src="https://img.shields.io/badge/Stable--Baselines3%202.3-1F6FEB?style=flat-square" alt="Stable--Baselines3 2.3" /> <img src="https://img.shields.io/badge/Gymnasium-0081A5?style=flat-square" alt="Gymnasium" /> | 다음 시가 체결·비용 반영 환경, 월간 모드 선택 PPO, Safe-Guard(MDD 15%), 워크포워드와 2026 보류 구간 평가 |
+| **해석·검정** | <img src="https://img.shields.io/badge/SHAP-8E44AD?style=flat-square" alt="SHAP" /> <img src="https://img.shields.io/badge/SciPy-8CAAE6?style=flat-square&logo=scipy&logoColor=white" alt="SciPy" /> <img src="https://img.shields.io/badge/statsmodels-4051B5?style=flat-square" alt="statsmodels" /> | KernelSHAP 목표 비중 기여도, 12개 성과지표, One-way·Two-way ANOVA와 Tukey |
+| **리서치** | <img src="https://img.shields.io/badge/LangGraph-1C3C3C?style=flat-square&logo=langchain&logoColor=white" alt="LangGraph" /> <img src="https://img.shields.io/badge/ChromaDB-FF6446?style=flat-square" alt="ChromaDB" /> <img src="https://img.shields.io/badge/Claude%20Haiku-D97757?style=flat-square&logo=claude&logoColor=white" alt="Claude Haiku" /> | 계획·검색·검증·종합 에이전트, 시점 필터 벡터 검색, 인용 필수 주장, 리스크 태그 |
+| **Backend** | <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" /> <img src="https://img.shields.io/badge/Pydantic-E92063?style=flat-square&logo=pydantic&logoColor=white" alt="Pydantic" /> <img src="https://img.shields.io/badge/SQLAlchemy%202.0-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white" alt="SQLAlchemy 2.0" /> <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" /> | 결정·설명·백테스트·대시보드·리서치·계정·대화 API, 서빙 묶음 SHA-256 검증, 비동기 리서치 job |
+| **Web** | <img src="https://img.shields.io/badge/Next.js%2015-111111?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15" /> <img src="https://img.shields.io/badge/React%2019-149ECA?style=flat-square&logo=react&logoColor=white" alt="React 19" /> <img src="https://img.shields.io/badge/Tailwind%20CSS%204-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4" /> <img src="https://img.shields.io/badge/Motion-111111?style=flat-square" alt="Motion" /> | 같은 출처 BFF, httpOnly 세션 쿠키, 개요·리서치·대화·내 자산 화면 |
+| **Dashboard** | <img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white" alt="Streamlit" /> | 홈·포트폴리오·RL 성과·SHAP·리서치·ANOVA·위험 모니터·계정 8개 화면 |
+| **Infra · Quality** | <img src="https://img.shields.io/badge/Railway-0B0D0E?style=flat-square&logo=railway&logoColor=white" alt="Railway" /> <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" /> <img src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions" /> <img src="https://img.shields.io/badge/pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white" alt="pytest" /> <img src="https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" /> | api·dashboard·web 3개 이미지, 린트·테스트·이미지 빌드 CI, 누수 검증 필수 체크 |
+
+## Team
+
+| 포지션 | 팀원 | 담당 |
+| :--- | :--- | :--- |
+| **팀장 · 통합** | 정빈 [@b0e2](https://github.com/b0e2) | 서비스 통합·배포, 웹·API·리서치, 상대 추세 PPO 실험과 서빙 교체 |
+| **강화학습** | 동환 [@senakim7](https://github.com/senakim7) | 12자산 PPO 모델, 관측·체결·보상 시점 분리, W2 성과·SHAP 제출 증빙 |
+| **API · 분석** | 남정현 [@NamJungHyeon](https://github.com/NamJungHyeon) | FastAPI 엔드포인트, 월간 MVO 백테스트, ANOVA 표본, PPO 설명 래퍼 |
+| **데이터 · 품질** | [@hayohiyo666-collab](https://github.com/hayohiyo666-collab) | 도메인 스키마, 수집 검증·회귀 테스트, 요구사항 추적표, 제출 PDF 초안 |
+
+## 과제 요구사항 충족 현황
+
+2026-12-03 기준입니다. 근거 문서와 PR은 [요구사항 추적표](docs/requirements-traceability.md)와 [제출 증빙](docs/report/final-requirements-evidence.md)에 있습니다.
+
+| 요구사항 | 상태 | 근거 | 남은 범위 |
+| :--- | :---: | :--- | :--- |
+| FR-01·02 데이터 수집·전처리 | ✅ | 12개 ETF·환율·지수 자동 수집, 불변 스냅샷, 로그수익률·RSI·MACD, Train 전용 정규화, 누수 검증 CI | 수정주가 대신 가격 기준(price-only) 수익률 사용을 한계로 명시 |
+| FR-03 RL 환경 | ✅ | 다음 시가 체결, 수수료 0.015%·슬리피지 0.05%, MDD 15% Safe-Guard | – |
+| FR-04 PPO·보상 3종 | ✅ | return·sharpe·mdd_penalty 비교, λ 0.5·1.0·2.0, 관측 기간 20·40·60일, 서비스 모델 10만 스텝 | – |
+| FR-05 Walk-Forward 백테스트·12개 지표 | ✅ | 기존 W2, 확장 W0·W1·W2, 상대 추세 4개 창과 2026 보류 구간의 12개 지표 | 공식 4년 rolling·seed 5개 판정은 미수행 |
+| FR-06 MVO 비교 | ✅ | 월간 롤링 Markowitz와 실패 대체 정책, 같은 체결 규칙으로 비교 | – |
+| 성능 목표 | ⚠️ | 2026 보류 구간: 동일가중 대비 Sharpe +1.33, 시장 대비 누적 +19.3%p | 2018–2023 워크포워드 세 창은 미달 |
+| FR-07·08 Agentic RAG·RiskTag | ✅ | DART 344·한국경제 RSS 150·네이버 1,106건, 출처 인용 질의 12건, 리스크 태그 6개 | 신규 리서치 완료 8–16초로 5초 초과(접수는 2–23ms) |
+| FR-09 SHAP | ✅ | 기존 W2 Summary·Force, 서비스 모델 목표 비중 기여도 | 확장 W1 개별 시점 그림 |
+| FR-10 ANOVA 3종 | ✅ | W0·W1·W2 세 창의 검정 1·2·3, 가정 진단, Tukey HSD | W0 학습 약 3년(과제 예시 4년) |
+| FR-11 FastAPI | ✅ | `/optimize`·`/explain`·`/research`·`/backtest`·`/dashboard` + 계정·대화, Swagger | – |
+| FR-12 Streamlit·Docker | ✅ | Streamlit 8개 화면, Next.js 웹, Compose와 3개 이미지, Railway 배포 | – |
+| 실험 분석 PDF 20쪽 이상 | ✅ | [제출 PDF](docs/report/final-report-review-20261203.pdf) 40쪽, 8개 섹션과 금융 면책 | – |
+| README 6개 항목 | ✅ | 아래 1–6 | – |
+| 테스트 10개 이상 | ✅ | pytest·vitest, CI에서 린트·테스트·이미지 빌드 | – |
+
+## 1. 실행 방법
+
+> README 필수 항목 1 · Docker 기반 실행
 
 ```bash
 cp .env.example .env   # API 키 입력
@@ -73,19 +153,13 @@ WSL Ubuntu의 NVIDIA GPU 학습 PC에서는 Python 3.10 venv를 활성화한 뒤
 `--dry-run`은 설치·GPU 검사 없이 명령을 확인한다. 실제 실행은 torch 버전·CUDA 가용성·
 장치 이름을 출력하고, CUDA를 사용할 수 없거나 요청한 휠 버전과 다르면 실패한다.
 
-## 확정된 설계 결정
+## 2. 시스템 아키텍처
 
-| 항목 | 확정값 |
-|---|---|
-| 자산 유니버스 | 국내 ETF + 해외 ETF 혼합 (12개 목표) |
-| 거래일 정합 | 국내·해외 거래일 교집합 + 해외 종가 1일 래그 |
-| 기준 통화 | KRW (해외분 USD/KRW 환산), 환헤지 비교본 병행 |
-| 판정 벤치마크 | KOSPI / S&P500(KRW 환산) 50:50 합성 지수 |
-| 강화학습 | PPO (Stable-Baselines3), 최소 100,000 스텝 |
-| 백테스트 | Walk-Forward rolling 4년 학습 → 1년 테스트, 최소 2개 윈도우 |
-| `/research` 응답 | 캐시 적중은 동기 5초 이내, 신규 리서치는 비동기 job |
+위 [시스템 아키텍처](#시스템-아키텍처)를 참고하세요.
 
-## 보상 함수 설계 근거
+## 3. 보상 함수 설계 근거
+
+> README 필수 항목 3
 
 세 보상 함수는 같은 포트폴리오 궤적에 적용하고, 보상 수식만 바꿔 비교한다
 ([`rewards.py`](src/robo_advisor/rl/rewards.py)). $r_t$는 거래 비용(수수료 0.015% + 슬리피지 0.05%,
@@ -120,50 +194,104 @@ seed 42 하나로 학습하고, 학습 구간 마지막 1년인 **검증 구간*
 2018년 확장 연구의 보상 선택은 Validation 기준으로 `sharpe`였다.
 [보상·λ·관측 기간 비교](docs/report/final-requirements-evidence.md)
 
-## 성능 지표 요약
+## 4. 성능 지표 요약
 
-기존 W2 `return` 연구에서 PPO의 seed 3개 평균 Sharpe는 1.503, 월간 동일가중은 1.520,
-KOSPI·S&P 500(KRW) 50:50은 2.312였다. 세 seed의 평가 전이 232개를 벤치마크와 대조해
-PPO 평균 연율 Alpha −4.05%, Beta 0.5185, Information Ratio −2.2010을 산출했다.
-동일가중 대비 Sharpe +0.2와 시장 대비 Sharpe +0.2·누적수익률 +10%p에 미달했다.
-[12개 성과지표와 2018년 확장 연구 비교](docs/report/final-requirements-evidence.md)
+> README 필수 항목 4 · 12개 성과지표
 
-2026년 추가 홀드아웃(11월 30일까지 216개 전이)에서는 데이터 수집 전에 고정한 PPO가
-월간 동일가중 대비 Sharpe **+1.233**, 시장 대비 누적수익률 **+17.28%p**로 두 과제 성능 기준을 넘었다.
-같은 기간 PPO는 월간 결정 11회 모두 MVO 배분을 선택했다. 동일 체결·가드 조건의 MVO와 일별 수익률이 일치했다.
-공식 W1·W2 rolling·5-seed 판정은 별도로 남아 있다.
+### 서비스 모델 · 2026 보류 구간 (2026-01-05–2026-11-30, 수익률 216개)
 
-같은 상대 추세 PPO를 10만 스텝으로 다시 학습했다(#224). 선택 체크포인트가 10만 스텝인 seed 42 모델은
-2026 보류 구간에서 Sharpe **1.399**, 동일가중 대비 **+1.33**, 시장 대비 누적수익률 **+19.3%p**였다.
-11번 결정 중 8번은 MVO 모드였고, 9–11월에 다른 모드를 골랐다. 2018–2023 워크포워드 세 창은 목표에 미달했다.
-2026-12-03부터 이 모델이 서비스 모델이다. [상세 결과](docs/report/w2-relative-trend-100k.md)
-[홀드아웃과 2001–2026년 평가 범위](docs/report/final-requirements-evidence.md#8-고정-ppo의-2026년-홀드아웃) · [API·웹·Streamlit 연구 모드 서빙과 인수 결과](docs/web.md#고정-ppo-홀드아웃의-제품-서빙)
+| 지표 | PPO (서비스 모델) | 월간 MVO | 월간 동일가중 | KOSPI·S&P 500 50:50 |
+| :--- | ---: | ---: | ---: | ---: |
+| 누적수익률 | **30.55%** | 15.29% | −0.33% | 11.25% |
+| CAGR | **36.49%** | 18.06% | −0.38% | 13.24% |
+| 연 변동성 | 24.36% | 26.88% | 18.42% | 32.89% |
+| 일간 VaR 95% | 2.78% | 3.14% | 1.94% | 3.78% |
+| 일간 CVaR 95% | 3.85% | 4.05% | 2.68% | 4.52% |
+| MDD | 15.18% | 27.72% | 22.91% | 34.46% |
+| Sharpe | **1.399** | 0.752 | 0.071 | 0.542 |
+| Sortino | **2.003** | 1.056 | 0.101 | 0.759 |
+| Calmar | **2.404** | 0.651 | −0.017 | 0.384 |
+| 연율 Alpha | +24.77% | +8.11% | −6.34% | 0.00% |
+| Beta | 0.523 | 0.679 | 0.429 | 1.000 |
+| Information Ratio | 0.697 | 0.130 | −0.744 | 정의 불가 |
 
-2018년 확장 `sharpe` 연구의 PPO 평균 Alpha는 W1 +5.60%, W2 −3.79%였다.
-두 창의 12개 지표는 #191 공개 수치와 대조했고, 학습 PC에서 등록 테이프·벤치마크·일별 원장을 사용해 재산출했다.
-[윈도우별 12개 지표와 성과·위험 비교 그래프](docs/report/2018-extension.md#3-시장-벤치마크-비교)
+- 연 252일, 무위험수익률 0, KRW 기준입니다. 서울 15:30에 판단하고 각 시장 다음 정규장 시가에 체결합니다. PPO·MVO·동일가중은 거래비용을 반영했고, 시장은 거래비용 없는 가격지수입니다.
+- 성능 목표 판정: 동일가중 대비 Sharpe **+1.33**(기준 +0.2), 시장 대비 누적수익률 **+19.3%p**(기준 +10%p)로 충족했습니다.
+- 모델은 동결한 뒤 재학습·조정 없이 평가했습니다. 평가 전에 2025 창의 일별 수익률을 1e-12 이내로 재현했습니다.
 
-기존 W2 SHAP의 [Summary](docs/report/figures/fig6-shap-top-features.png)는 13개 정책 출력의
-평균 절대 기여를 보여준다. [SPY Force Plot](docs/report/figures/w2-spy-shap-force.png)은
-첫 Test 결정에서 정책 logit의 기준값과 기여를 보여준다.
-[확장 W2 SPY 기여도](docs/report/figures/w2-2018-spy-shap-force.png)는 이전 서비스 모델(seed 2024 체크포인트)을 설명한다.
-현재 서비스 모델의 SHAP은 모드 확률로 가중한 목표 비중 단위다. 추세 50.8%, 상대추세 21.4%, 위험 14.6% 순이다([상세](docs/report/w2-relative-trend-100k.md#7-shap)).
+### 워크포워드 검증 (Sharpe / 누적수익률)
 
-## ANOVA 검증 결과 요약
+| 창 | PPO | MVO | 동일가중 | 시장 50:50 | 목표 판정 |
+| :--- | ---: | ---: | ---: | ---: | :---: |
+| 2018–2019 | 0.24 / +4.2% | 0.03 / −0.5% | 0.70 / +12.5% | 0.38 / +8.3% | 미달 |
+| 2020–2021 | 0.46 / +13.5% | 0.22 / +4.2% | 0.75 / +24.3% | 0.95 / +45.4% | 미달 |
+| 2022–2023 | −0.09 / −5.3% | 0.40 / +10.3% | 0.09 / +0.5% | 0.06 / −0.9% | 미달 |
+| 2025 | 2.87 / +54.7% | 2.38 / +36.2% | 1.53 / +18.9% | 2.31 / +42.5% | 충족 |
+| **2026 보류** | **1.40 / +30.6%** | 0.75 / +15.3% | 0.07 / −0.3% | 0.54 / +11.2% | **충족** |
 
-W2 연구에서 보상별 One-way는 p=0.554, 전략별 One-way는 p=0.892였다.
-W2 단독으로는 하락 블록이 1개여서 전략×시장 국면 Two-way ANOVA를 수행할 수 없었다([기존 결과](docs/report/w2-results.md#7-anova)).
+### 이전 실험과의 비교 (Test Sharpe)
 
-2018년 확장 연구는 하락장 2022년을 Test로 하는 W0 창을 추가해(#215) 세 창(W0·W1·W2)으로 검정 1·2·3을 모두 수행했다.
-보상별 p=0.998, 전략별 p=0.481로 유의하지 않았다. 전략×국면 Two-way에서는 **국면 효과만 유의**했고
-(F=5.72, p=0.005, η²=0.110, Tukey 상승–횡보 p=0.005), 전략(p=0.457)과 상호작용(p=0.847)은 유의하지 않았다.
-세 검정의 표·그림은 Streamlit ANOVA 화면에서 조회할 수 있다. [상세](docs/report/2018-extension.md#4-anova)
-묶음 준비와 Compose 실행 절차는 [실제 파생 산출물 서빙](docs/web.md#실제-파생-산출물을-compose로-검증)에서 확인할 수 있다.
+| 실험 | 구간 | PPO | MVO | 동일가중 | 시장 |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| 기존 W2 (return, 3 seed 평균) | 2025 | 1.503 | 2.377 | 1.520 | 2.312 |
+| 확장 W1 (sharpe) | 2024 | 1.315 | 2.015 | 1.322 | 0.953 |
+| 확장 W2 (sharpe) | 2025 | 1.542 | 2.377 | 1.520 | 2.312 |
+| 상대 추세 PPO 10만 스텝 | 2026 보류 | **1.399** | 0.752 | 0.071 | 0.542 |
 
-## 에러 분석 및 개선 방향
+12개 지표 전체: [서비스 모델](docs/report/w2-relative-trend-100k.md#5-2026-보류-구간) · [기존 W2](docs/report/final-requirements-evidence.md#1-기존-w2의-12개-성과지표) · [확장 W0·W1·W2](docs/report/2018-extension.md#3-시장-벤치마크-비교)
 
-실험 성과의 한계는 [제출 증빙](docs/report/final-requirements-evidence.md)에 정리했다.
-원천 데이터 감사에서 확인한 주요 문제는 다음과 같다.
+```bash
+# 학습 PC: 상대 추세 PPO 10만 스텝 학습 → 2026 보류 구간 평가 → 서빙 묶음
+python -m scripts.run_walk_forward_recovery ~/w2-mix-196 ~/w2long-inputs/benchmark-returns.csv \
+    runs/trend-final100k --trend-modes --workers 4 --checkpoints 100000
+python -m scripts.evaluate_frozen_2026 <freeze.json> <seed-42.zip> <preflight.json> <2025 daily.parquet> \
+    <2026-sources> <raw indexes> runs/holdout-2026
+python -m scripts.export_trend_serving <같은 인자> runs/trend-final100k artifacts/served-trend
+```
+
+전체 재현 절차는 [상대 추세 PPO 보고서 10절](docs/report/w2-relative-trend-100k.md#10-재현-학습-pc)에 있습니다.
+
+## 5. ANOVA 검증 결과 요약
+
+> README 필수 항목 5 · 2018년 확장 W0(2022)·W1(2024)·W2(2025) 세 창, 유의수준 0.05
+
+| 검정 | 표본 | F | p | η² | 판정 |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| 1. 보상 3종 One-way | 보상 3 × seed 3 × 창 3 = Test Sharpe 27개 | 0.002 | 0.998 | 0.000 | 유의하지 않음 |
+| 2. 전략 3종 One-way | 21거래일 완전 블록 33개 × PPO·MVO·동일가중 | 0.738 | 0.481 | 0.015 | 유의하지 않음 |
+| 2. (민감도) 확률화 블록 모형 | 같은 블록을 공유하는 구조 반영 | 3.924 | 0.025 | 0.015 | 유의 |
+| 3. 전략 × 국면 Two-way · 전략 | 블록 33개 × 전략 3개, 국면 상승 15·횡보 12·하락 6 | 0.791 | 0.457 | 0.015 | 유의하지 않음 |
+| 3. 전략 × 국면 Two-way · **국면** | 〃 | 5.716 | **0.005** | 0.110 | **유의** |
+| 3. 전략 × 국면 Two-way · 상호작용 | 〃 | 0.345 | 0.847 | 0.013 | 유의하지 않음 |
+
+- 국면만 유의했습니다. Tukey HSD에서 상승–횡보 차이가 유의했습니다(조정 p=0.005).
+- 잔차 정규성은 위배됐고(Shapiro p=0.030), 등분산 위배는 관찰되지 않았습니다(Levene p=0.098).
+- 국면은 직전 60거래일 시장 복리수익률 ±5%로 정했습니다. 기존 W2 단독 연구에서는 보상 p=0.554, 전략 p=0.892였고, 하락 블록이 1개라 검정 3을 할 수 없었습니다.
+- 표와 그림은 Streamlit ANOVA 화면과 제출 PDF 7장에서 볼 수 있습니다. [상세](docs/report/2018-extension.md#4-anova)
+
+```bash
+PYTHONPATH=src:. python scripts/report_2018_anova.py --runs artifacts/sweep-2018 \
+    --benchmark ~/w2long-inputs/benchmark-returns.csv --output docs/report
+```
+
+## 6. 에러 분석 및 개선 방향
+
+> README 필수 항목 6
+
+### 모델·평가
+
+| 문제 | 원인 분석 | 현재 처리 | 개선 방향 |
+| :--- | :--- | :--- | :--- |
+| 초기 PPO(12자산 비중 직접 출력)가 동일가중을 넘지 못함 (2025 Sharpe 1.503 vs 1.520) | 정책이 동일가중 근처에 머물렀고, 현금 약 9% 보유와 일간 리밸런싱 비용이 성과를 깎음 | 실행 규칙(5%p 문턱)과 PPO 기여를 분리해 보고 ([#174](docs/report/w2-execution-rules.md)) | 행동 공간을 월간 배분 모드 선택으로 줄인 상대 추세 PPO로 전환 |
+| 학습을 오래 하면 Validation이 떨어짐 (5만 스텝 1.304 → 10만 1.229) | 학습 구간 과적합 | Validation 최고 체크포인트 선택 | 서비스 모델은 선택 체크포인트도 10만 스텝인 모델만 채택 |
+| 상대 추세 PPO의 2018–2023 세 창 미달 | 2020–2021 강세장에서 고정 규칙(Sharpe 1.24)·시장(0.95)보다 낮았고, 2022–2023 하락장에서 MDD 23.4%로 MVO(14.7%)·동일가중(12.7%)보다 컸음 | 2026 보류 구간 결과와 함께 한계로 공개 | 국면별 모드 선택을 진단하고 seed 5개·공식 rolling 창으로 재검증 |
+| 2026 결정 11번 중 8번이 MVO 모드 | 성과의 상당 부분이 MVO 배분과 Safe-Guard에서 나옴 | 월별 모드와 확률을 대시보드와 보고서에 공개 | MVO 대비 초과 기여를 분리하는 제거 실험 |
+| 신규 리서치 완료가 8–16초로 5초 초과 | LLM 네 단계(계획·검색·검증·종합) 순차 호출 | 접수는 2–23ms 비동기 job으로 응답하고, 캐시 적중은 동기 응답 | 단계 병합, 자주 묻는 질문 사전 계산 |
+
+### 데이터
+
+
+원천 데이터 감사에서 확인한 주요 문제는 다음과 같다. 실험 성과의 한계는 [제출 증빙](docs/report/final-requirements-evidence.md)에 정리했다.
 
 | 문제 | 영향 | 현재 처리 |
 |---|---|---|
@@ -175,9 +303,17 @@ W2 단독으로는 하락 블록이 1개여서 전략×시장 국면 Two-way ANO
 개선 방향은 FX 원천을 OHLC 검증을 통과하는 공식 고시 환율로 교체하고, 결측일의 공식 종가를
 확보해 제외일을 줄이는 것이다.
 
-## 기술 스택
+## 부록 · 확정된 설계 결정
 
-Python 3.10 · Gymnasium · Stable-Baselines3 · SHAP · scipy · LangChain · LangGraph · ChromaDB · FastAPI · Streamlit · Docker
+| 항목 | 확정값 |
+|---|---|
+| 자산 유니버스 | 국내 ETF + 해외 ETF 혼합 (12개 목표) |
+| 거래일 정합 | 국내·해외 거래일 교집합 + 해외 종가 1일 래그 |
+| 기준 통화 | KRW (해외분 USD/KRW 환산), 환헤지 비교본 병행 |
+| 판정 벤치마크 | KOSPI / S&P500(KRW 환산) 50:50 합성 지수 |
+| 강화학습 | PPO (Stable-Baselines3), 최소 100,000 스텝 |
+| 백테스트 | Walk-Forward rolling 4년 학습 → 1년 테스트, 최소 2개 윈도우 |
+| `/research` 응답 | 캐시 적중은 동기 5초 이내, 신규 리서치는 비동기 job |
 
 ## Disclaimer
 

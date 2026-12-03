@@ -386,6 +386,20 @@
         "alpha": -0.063399,
         "beta": 0.42854,
         "information_ratio": -0.744014
+      },
+      "market": {
+        "cumulative_return": 0.1125,
+        "cagr": 0.1324,
+        "volatility": 0.3289,
+        "var_95": 0.0378,
+        "cvar_95": 0.0452,
+        "mdd": 0.3446,
+        "sharpe": 0.5423,
+        "sortino": 0.7588,
+        "calmar": 0.3843,
+        "alpha": 0.0,
+        "beta": 1.0,
+        "information_ratio": null
       }
     }
   },
