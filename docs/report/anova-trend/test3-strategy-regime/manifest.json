@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "input_sha256": "2589a5a6762eb8ef8d84c259f8d8b7460e386dbf571066fbafb0ffaa0f689f3d",
+  "input_hash_format": "anova-input-v1; full ordered DataFrame via snapshot fingerprint",
+  "metric": "sharpe",
+  "factors": [
+    "strategy",
+    "regime"
+  ],
+  "alpha": 0.05,
+  "statsmodels_version": "0.15.0",
+  "ss_type": 2,
+  "interaction_included": true,
+  "diagnostic_specification": {
+    "shapiro": "OLS residuals",
+    "levene_center": "median",
+    "levene_grouping": "cells"
+  },
+  "total_sum_sq": 2795.573568011937,
+  "eta_squared_formula": "effect SS / corrected total SS",
+  "partial_eta_squared_formula": "effect SS / (effect SS + residual SS)",
+  "effect_size_thresholds": {
+    "small": 0.01,
+    "medium": 0.06,
+    "large": 0.14
+  },
+  "cell_label_encoding": "JSON array of factor labels in factor order",
+  "sample_unit": "one independent sample per row; independence and exclusions supplied by caller",
+  "group_counts": [
+    {
+      "group": "[\"ppo\", \"sideways\"]",
+      "n": 36
+    },
+    {
+      "group": "[\"ppo\", \"down\"]",
+      "n": 12
+    },
+    {
+      "group": "[\"ppo\", \"up\"]",
+      "n": 36
+    },
+    {
+      "group": "[\"mvo\", \"sideways\"]",
+      "n": 36
+    },
+    {
+      "group": "[\"mvo\", \"down\"]",
+      "n": 12
+    },
+    {
+      "group": "[\"mvo\", \"up\"]",
+      "n": 36
+    },
+    {
+      "group": "[\"equal_weight\", \"sideways\"]",
+      "n": 36
+    },
+    {
+      "group": "[\"equal_weight\", \"down\"]",
+      "n": 12
+    },
+    {
+      "group": "[\"equal_weight\", \"up\"]",
+      "n": 36
+    }
+  ],
+  "files": {
+    "diagnostics.csv": "27a9339d93735bba477ecd0b369c1480c9c7b43cd65d45e9cdf0cd7e0dd6dfe0",
+    "group_counts.csv": "e4e34f105697422120a2dee504d3ffc7a8a44c717c91a5ca22f5cfd52004a47c",
+    "plots/box_factor_0.png": "22eaa59650babaabdb75896bfb1aed24341049fa8088a33c0a876266d0d68595",
+    "plots/box_factor_1.png": "ae0ef73e5d0c182eb8a2caa2d52f79cb35197f6340abb4b4a84dfaadb5dd2de2",
+    "plots/box_interaction.png": "944453db3edd5420f2292e2d51fced75edb10f7f1e72f71a0d92fe54853e9508",
+    "plots/tukey_factor_1.png": "ec308c22da750329d0c6e012b1a45043d3e39355f8e479e79d9b02c96a3598cc",
+    "results.csv": "44a89b0f9afb98cc2fd3548976f620173934c145a7746e6d7e78df4bc2f7d77e",
+    "tukey.csv": "ab3b9bf0e6433266b087ccd41f422d1490257cc2dd7c45759fc39f579e5142e0"
+  }
+}

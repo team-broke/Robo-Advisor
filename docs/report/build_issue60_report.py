@@ -16,6 +16,7 @@ OUT=ROOT/'final-report-review-20261203.pdf'
 SWEEP=json.loads((ROOT/'2018-sweep-summary.json').read_text(encoding='utf-8'))
 WINDOWS=(('w0', 2022), ('w1', 2024), ('w2', 2025))
 TREND=json.loads((ROOT/'w2-relative-trend-100k.json').read_text(encoding='utf-8'))
+TM=json.loads((ROOT/'w2-relative-trend-metrics.json').read_text(encoding='utf-8'))
 def resolve_korean_chart_font():
     """Find a Korean font without bundling/distributing font files."""
     candidates = [
@@ -379,6 +380,17 @@ page('05 / BACKTEST','2026 보류 구간 12개 지표와 월별 결정','2026-01
      call('MVO와 동일가중은 Safe-Guard 없이 같은 실행 규칙으로 평가했다. 성과의 상당 부분이 MVO 배분과 Safe-Guard에서 나왔으므로, PPO 모드 선택 자체의 기여는 작다.','warn'),
      source_ids=(224,))
 
+WL=list(TM['metrics_12'])
+pc=lambda v:'정의 불가' if v is None else f'{v*100:.2f}%'
+nm=lambda v:'정의 불가' if v is None else f'{v:.3f}'
+page('05 / BACKTEST','서비스 모델 창별 12개 지표와 학습 곡선','PPO = 창별 Validation 선택 seed · 2026은 seed 42',
+     table(['창','Sharpe','누적','CAGR','변동성','MDD','VaR','CVaR','Sortino','Calmar','Alpha','Beta','IR'],
+           [(w,nm(m['sharpe']),pc(m['cumulative_return']),pc(m['cagr']),pc(m['volatility']),pc(m['mdd']),pc(m['var_95']),pc(m['cvar_95']),nm(m['sortino']),nm(m['calmar']),pc(m['alpha']),nm(m['beta']),nm(m['information_ratio'])) for w in WL for m in [TM['metrics_12'][w]['ppo_service']]])+
+     report_figure('trend-learning-curves.png','창별 seed 3개를 1만 스텝마다 Validation으로 평가한 점수(1만 간격 격자 실행).')+
+     p('2018–19 창은 세 seed가 같은 점수로 수렴했고, 2022–23 창은 6만 스텝 이후 점수가 떨어진 채 유지됐다. 2025 창은 대부분 양수 구간에 머물렀다. Alpha·Beta·IR은 시장 50:50 대비다.'),
+     source_ids=(224,))
+
+
 # shap 2
 page('06 / SHAP','정책 출력의 SHAP 설명','기여도 계산은 정책 logit에 대한 설명',
      table(['특성 그룹','특성 수','평균 |SHAP| 기여 비율','특성 1개당 비율'],[
@@ -406,14 +418,32 @@ page('06 / SHAP','확장 W2 서빙 모델의 SPY 기여도','seed 2024 · 첫 Te
 G=TREND['shap_group_share']; GL={'trend':'추세','relative_trend':'상대추세','risk':'위험(변동성·낙폭)','state':'상태','weights':'현재 비중','fx':'환율'}
 SL=TREND['shap_latest']
 page('06 / SHAP','서비스 모델(상대 추세 PPO)의 SHAP','출력: 모드 확률로 가중한 자산별 기대 목표 비중',
-     fig_png([GL[k] for k in G],[G[k]['share']*100 for k in G],title='특성 그룹별 평균 |SHAP| 비중 (%)',ytitle='%',ylim=(0,60),foot='2026 결정 11개 × 출력 12개. KernelSHAP 배경 64행, nsamples 1,000.')+
+     report_figure('trend-shap-summary.png','2026 결정 11개 × 출력 12개. KernelSHAP 배경 64행, nsamples 1,000.')+
+     report_figure('trend-shap-force.png','2026-11-02 SPY 목표 비중의 상위 기여 특성.')+
      table(['그룹','특성 수','비중'],[(GL[k],str(G[k]['features']),f"{G[k]['share']*100:.1f}%") for k in G])+
      p(f"2026-11-02 {SL['output']} 목표 비중의 기준값은 {SL['base_value']:.3f}, 예측은 {SL['prediction']:.3f}다. KODEX 200 252일 추세가 {SL['force'][0]['contribution']:+.3f}로 가장 크게 낮췄고, 시장 낙폭({SL['force'][1]['contribution']:+.3f})과 SPY 63일 추세({SL['force'][2]['contribution']:+.3f})가 높였다.")+
      call('기존 모델의 SHAP은 softmax 전 logit을 설명했지만, 이 모델은 목표 비중 단위로 설명한다. 결정마다 모드별 비중이 달라 기준값을 결정별로 저장했고, 기여도 합과 예측의 차이가 1e-6 이내인지 검사했다.'),
      source_ids=(224,))
 
+T1=TM['test1_schedule']['effects'][0]; T2=TM['test2_strategy']['effects'][0]
+T3={e['effect']:e for e in TM['test3_strategy_regime']['effects']}
+SB=TM['test2_strategy']['sensitivity']
+fp=lambda v:'<0.001' if v<0.001 else f'{v:.3f}'
+page('07 / ANOVA','서비스 모델 ANOVA 3종','상대 추세 PPO · 학습 일정 · 전략 · 시장 국면',
+     table(['검정','F','p','η²','판정'],[
+       ('1. 학습 일정 3종 (36개)',f"{T1['F']:.3f}",fp(T1['p']),f"{T1['eta_squared']:.3f}",'비유의'),
+       (f"2. 전략 3종 (블록 {TM['test2_strategy']['blocks']}개)",f"{T2['F']:.3f}",fp(T2['p']),f"{T2['eta_squared']:.3f}",'비유의'),
+       ('2. 확률화 블록 모형',f"{SB['randomized_block_anova']['strategy']['F']:.3f}",fp(SB['randomized_block_anova']['strategy']['p']),f"{SB['randomized_block_anova']['strategy']['eta_squared']:.3f}",'비유의'),
+       ('3. 전략',f"{T3['strategy']['F']:.3f}",fp(T3['strategy']['p']),f"{T3['strategy']['eta_squared']:.3f}",'비유의'),
+       ('3. 국면',f"{T3['regime']['F']:.3f}",fp(T3['regime']['p']),f"{T3['regime']['eta_squared']:.3f}",'<b>유의</b>'),
+       ('3. 전략 × 국면',f"{T3['strategy:regime']['F']:.3f}",fp(T3['strategy:regime']['p']),f"{T3['strategy:regime']['eta_squared']:.3f}",'비유의')])+
+     report_figure('trend-test3-regime.png','시장 국면별 전략 블록 Sharpe 평균. 상승 36·횡보 36·하락 12블록.')+
+     p('검정 1은 보상이 하나인 새 모델에 맞춰 보상 대신 학습 일정 3종을 비교했다. 블록 Sharpe 평균은 PPO 1.23, MVO 1.09, 동일가중 1.02였지만 전략 차이는 유의하지 않았다. 국면만 유의했고 Tukey에서 상승–횡보(p<0.001)와 상승–하락(p=0.028)이 유의했다. 잔차 정규성(Shapiro p<0.001)과 등분산(Levene p=0.007)이 위배되어 보수적으로 해석한다. 2018–19의 한 블록은 MVO가 현금이라 Sharpe가 정의되지 않아 세 전략 모두에서 뺐다.'),
+     source_ids=(224,))
+
+
 # ANOVA 3
-page('07 / ANOVA','기존 W2 통계 검정','보상·전략 One-way 두 검정 모두 유의하지 않음',
+page('07 / ANOVA','이전 모델: 기존 W2 통계 검정','보상·전략 One-way 두 검정 모두 유의하지 않음',
      table(['검정','F','p','η²','판정'],[
        ('보상 3종 One-way','F(2,6)=0.65','0.554','0.180','비유의'),
        ('전략 One-way','F(2,30)=0.11','0.892','0.008','비유의')])+
@@ -428,13 +458,13 @@ def effect_row(label, effect, f_precision=3):
 reward_test = SWEEP['test1_reward']['effects'][0]
 strategy_test = SWEEP['test2_strategy']['effects'][0]
 block_test = SWEEP['test2_strategy']['sensitivity']['randomized_block_anova']['strategy']
-page('07 / ANOVA','확장 세 창의 보상 검정','W0·W1·W2 · 보상별 seed 3개',
+page('07 / ANOVA','이전 모델: 확장 세 창의 보상 검정','W0·W1·W2 · 보상별 seed 3개',
      report_figure('fig12-2018-reward-sharpe.png','세 창의 보상별 Test Sharpe 비교.')+
      table(['효과','F','p','η²'], [effect_row('보상', reward_test)])+
      p('보상·seed·윈도우별 27개 Test Sharpe를 사용했다. 그룹당 9개는 팀 프로토콜의 10개보다 적으며 보상 효과는 유의하지 않았다. 보상 선택은 Validation 평균이 가장 높은 sharpe였다.'),
      source_ids=(217,))
 
-page('07 / ANOVA','확장 세 창의 전략 검정','21거래일 완전 블록 33개 · 각 창 11개',
+page('07 / ANOVA','이전 모델: 확장 세 창의 전략 검정','21거래일 완전 블록 33개 · 각 창 11개',
      report_figure('fig13-2018-block-sharpe.png','동일 평가 블록에서 PPO·MVO·동일가중의 Sharpe.')+
      table(['모형의 전략 효과','F','p','η²'], [
          effect_row('One-way', strategy_test), effect_row('확률화 블록 모형', block_test, 2)])+
@@ -447,7 +477,7 @@ regime_rows = [effect_row(regime_labels[e['effect']], e, 2)
                for e in regime_test['effects'] if e['effect'] in regime_labels]
 with (ROOT/'anova-2018'/'test3-strategy-regime'/'tukey.csv').open(encoding='utf-8', newline='') as stream:
     up_sideways = next(row for row in csv.DictReader(stream) if {row['group1'], row['group2']} == {'up', 'sideways'})
-page('07 / ANOVA','전략 × 국면 Two-way ANOVA','세 창 · 완전 블록 33개 × 전략 3개',
+page('07 / ANOVA','이전 모델: 전략 × 국면 Two-way ANOVA','세 창 · 완전 블록 33개 × 전략 3개',
      report_figure('fig14-2018-regime.png','세 창의 상승·횡보·하락 국면별 블록 Sharpe.')+
      table(['효과','F','p','η²'], regime_rows)+
      p(f'국면만 유의했다. Tukey 상승–횡보 평균 차이 {abs(float(up_sideways["meandiff"])):.2f}, 조정 p={float(up_sideways["p_adj"]):.3f}. '
@@ -497,7 +527,7 @@ page('08 / LIMITS','공식 요구사항 충족 현황','완료된 연구 결과�
        ('W0·W1·W2 연구','확장 27개 실행 완료','W0 약 3년 학습·3 seed와 공식 rolling 구분'),
        ('12개 성과지표','기존 W2와 확장 W1·W2 원장으로 재산출','공식 rolling 평가 시 동일 절차 적용'),
        ('SHAP','기존 W2·확장 W2·서비스 모델 기여도 확인','확장 W1 설명'),
-       ('ANOVA 3종','세 창의 검정 1·2·3 및 Tukey 결과','국면 효과의 표본과 정규성 한계'),
+       ('ANOVA 3종','서비스 모델 검정 1·2·3과 Tukey, 이전 모델 세 창 결과','정규성·등분산 위배로 보수적 해석'),
        ('금융 원천 승인','연구 허용과 해시 추적','정식 사용·배포 권한 증빙')])+
      p('서식, 차트, 페이지 수, 면책 조항 등을 검증하는 #60의 완료 조건은 실험의 공식 성과 목표 달성과 분리해서 판정해야 한다.')+
      call('이 제출본은 연구 결과와 평가 설계상의 차이, 데이터 이용 상태를 함께 기록한다.','warn'),source_ids=(60,125,191,192))

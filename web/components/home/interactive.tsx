@@ -627,7 +627,7 @@ export function AnovaExplorer({ anova }: { anova: Anova }) {
           >
             <div className="flex items-center justify-between gap-3">
               <span className="min-w-0">
-                <span className="block text-[11px] text-ink-4">{anovaTestLabel(r.test)}</span>
+                <span className="block text-[11px] text-ink-4">{anovaTestLabel(r.test, r.effect)}</span>
                 <span className="text-[14px]">{r.label}</span>
               </span>
               <span className={`rounded px-1.5 py-0.5 text-[11px] ${significant ? "bg-ink text-bg" : "border border-line-strong text-ink-3"}`}>
