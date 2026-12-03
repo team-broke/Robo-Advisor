@@ -696,6 +696,127 @@
     "sharpe_delta_vs_market": 0.871,
     "return_delta_vs_market": 0.434,
     "achieved": true,
-    "note": "Validation으로 고른 seed 42 하나 기준. 프로토콜의 seed 5개 평균은 아님"
+    "note": "서비스 모델(seed 42) 기준. seed 42–46 평균 판정은 seed5_protocol"
+  },
+  "seed5_protocol": {
+    "protocol": "docs/evaluation-protocol.md 5절: seed 42–46 평균, 두 테스트 창(2025·2026) 2년",
+    "checkpoint": 100000,
+    "per_seed": [
+      {
+        "seed": 42,
+        "delta_2025": {
+          "sharpe_vs_equal": 1.338,
+          "return_vs_market_pp": 12.2
+        },
+        "holdout_2026": {
+          "sharpe": 1.399,
+          "cumulative_return_pct": 30.6,
+          "sharpe_vs_equal": 1.329,
+          "return_vs_market_pp": 19.3
+        },
+        "two_window": {
+          "sharpe": 2.0,
+          "cumulative_return_pct": 102.0,
+          "sharpe_vs_equal": 1.315,
+          "return_vs_market_pp": 43.4
+        }
+      },
+      {
+        "seed": 43,
+        "delta_2025": {
+          "sharpe_vs_equal": 1.082,
+          "return_vs_market_pp": 7.5
+        },
+        "holdout_2026": {
+          "sharpe": 0.658,
+          "cumulative_return_pct": 14.3,
+          "sharpe_vs_equal": 0.587,
+          "return_vs_market_pp": 3.1
+        },
+        "two_window": {
+          "sharpe": 1.341,
+          "cumulative_return_pct": 71.5,
+          "sharpe_vs_equal": 0.657,
+          "return_vs_market_pp": 12.9
+        }
+      },
+      {
+        "seed": 44,
+        "delta_2025": {
+          "sharpe_vs_equal": 1.618,
+          "return_vs_market_pp": 26.3
+        },
+        "holdout_2026": {
+          "sharpe": 0.448,
+          "cumulative_return_pct": 8.7,
+          "sharpe_vs_equal": 0.377,
+          "return_vs_market_pp": -2.5
+        },
+        "two_window": {
+          "sharpe": 1.303,
+          "cumulative_return_pct": 83.6,
+          "sharpe_vs_equal": 0.618,
+          "return_vs_market_pp": 25.0
+        }
+      },
+      {
+        "seed": 45,
+        "delta_2025": {
+          "sharpe_vs_equal": 0.977,
+          "return_vs_market_pp": 6.9
+        },
+        "holdout_2026": {
+          "sharpe": 0.995,
+          "cumulative_return_pct": 23.7,
+          "sharpe_vs_equal": 0.924,
+          "return_vs_market_pp": 12.5
+        },
+        "two_window": {
+          "sharpe": 1.556,
+          "cumulative_return_pct": 84.9,
+          "sharpe_vs_equal": 0.872,
+          "return_vs_market_pp": 26.3
+        }
+      },
+      {
+        "seed": 46,
+        "delta_2025": {
+          "sharpe_vs_equal": 1.304,
+          "return_vs_market_pp": 12.1
+        },
+        "holdout_2026": {
+          "sharpe": 1.292,
+          "cumulative_return_pct": 29.9,
+          "sharpe_vs_equal": 1.221,
+          "return_vs_market_pp": 18.7
+        },
+        "two_window": {
+          "sharpe": 1.889,
+          "cumulative_return_pct": 101.0,
+          "sharpe_vs_equal": 1.205,
+          "return_vs_market_pp": 42.4
+        }
+      }
+    ],
+    "mean_two_window": {
+      "sharpe": 1.618,
+      "cumulative_return_pct": 88.6,
+      "mdd_pct": 21.5,
+      "sharpe_vs_equal": 0.933,
+      "return_vs_market_pp": 30.0
+    },
+    "benchmarks_two_window": {
+      "equal": {
+        "sharpe": 0.684,
+        "cumulative_return_pct": 18.5
+      },
+      "market": {
+        "sharpe": 1.128,
+        "cumulative_return_pct": 58.6
+      }
+    },
+    "seeds_passing": 5,
+    "achieved": true,
+    "service_model_reproduced": "seed 42가 서비스 모델의 2025·2026 결과를 그대로 재현"
   }
 }
