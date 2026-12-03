@@ -34,7 +34,7 @@
 
 자산배분 엔진의 제안을 **지금 내 비중과 나란히 비교**하고, 바꾸면 감수해야 할 점과 그 근거를 함께 보여줍니다. 결정은 사용자가 직접 하고, 서비스는 매매를 실행하지 않습니다.
 
-<a href="docs/assets/web-onboarding.png"><img src="docs/assets/web-onboarding.png" width="100%" alt="가입 직후 시작하기 안내가 보이는 온보딩 화면. 내 자산 입력과 투자 성향 진단 두 단계를 안내한다" /></a>
+<a href="docs/assets/web-landing.png"><img src="docs/assets/web-landing.png" width="100%" alt="비중 제안과 서비스 이용 흐름을 소개하는 랜딩 화면" /></a>
 
 | 개요 | 조정안 비교 | 성과·위험 |
 | :---: | :---: | :---: |
@@ -329,15 +329,11 @@ PYTHONPATH=src:. python scripts/report_2018_anova.py --runs artifacts/sweep-2018
 실제 배포 웹에서 캡처했습니다. 로그인 후 화면은 데모 계정의 예시 포트폴리오를 사용했습니다. 이미지를 누르면 원본을 볼 수 있습니다.
 
 <details>
-<summary>전체 화면 10장 펼치기</summary>
+<summary>전체 화면 9장 펼치기</summary>
 
 #### 서비스 첫 화면
 
 <a href="docs/assets/web-landing.png"><img src="docs/assets/web-landing.png" width="100%" alt="비중 제안과 서비스 이용 흐름을 소개하는 랜딩 화면" /></a>
-
-#### 온보딩
-
-<a href="docs/assets/web-onboarding.png"><img src="docs/assets/web-onboarding.png" width="100%" alt="가입 직후 시작하기 안내가 보이는 온보딩 화면. 내 자산 입력과 투자 성향 진단 두 단계를 안내한다" /></a>
 
 #### 개요
 
