@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  ROUTES,
   downstreamHeaders,
   endsSession,
   expectedOrigin,
@@ -14,12 +13,6 @@ import {
 } from "./bff";
 
 describe("허용 목록", () => {
-  it("리서치를 뺀 19개 엔드포인트만 연다", () => {
-    expect(ROUTES).toHaveLength(19);
-    expect(isAllowed("POST", "research")).toBe(false);
-    expect(isAllowed("GET", "research/jobs/abc")).toBe(false);
-  });
-
   it.each([
     ["GET", "health"],
     ["POST", "optimize"],
@@ -31,6 +24,9 @@ describe("허용 목록", () => {
     ["PUT", "me/portfolio"],
     ["DELETE", "me/portfolio"],
     ["POST", "chat"],
+    ["GET", "research/documents"],
+    ["POST", "research"],
+    ["GET", "research/jobs/abc-123"],
     ["GET", `dashboard/shap/plots/a${"b".repeat(127)}`],
   ])("%s /%s 허용", (method, path) => expect(isAllowed(method, path)).toBe(true));
 
@@ -43,8 +39,18 @@ describe("허용 목록", () => {
     ["GET", "docs"],
     ["GET", "openapi.json"],
     ["GET", "chat"],
+    ["GET", "research"],
+    ["POST", "research/documents"],
+    ["GET", "research/jobs/abc/other"],
     ["POST", "me/portfolio"],
   ])("%s /%s 거부", (method, path) => expect(isAllowed(method, path)).toBe(false));
+});
+
+describe("리서치 응답", () => {
+  it.each(["research", "research/documents", "research/jobs/abc"])("%s 결과는 캐시하지 않는다", (path) => {
+    const headers = downstreamHeaders(new Headers({ "cache-control": "public" }), path);
+    expect(headers.get("cache-control")).toBe("no-store");
+  });
 });
 
 describe("세션 경로", () => {

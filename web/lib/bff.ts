@@ -11,7 +11,7 @@ type Rule = { method: Method; path: RegExp };
 const SEGMENT = "[A-Za-z0-9_-]{1,64}";
 const PLOT_ID = "[A-Za-z0-9][A-Za-z0-9_-]{0,127}"; // schemas.DashboardPlot.id와 같은 규칙
 
-/** 리서치를 뺀 19개 엔드포인트만 허용한다(보유 자산 3개·대화 포함). */
+/** 브라우저에서 사용하는 FastAPI 경로만 허용한다. */
 export const ROUTES: readonly Rule[] = [
   { method: "GET", path: /^health$/ },
   { method: "POST", path: /^optimize$/ },
@@ -32,10 +32,17 @@ export const ROUTES: readonly Rule[] = [
   { method: "PUT", path: /^me\/portfolio$/ },
   { method: "DELETE", path: /^me\/portfolio$/ },
   { method: "POST", path: /^chat$/ },
+  { method: "GET", path: /^research\/documents$/ },
+  { method: "POST", path: /^research$/ },
+  { method: "GET", path: new RegExp(`^research/jobs/${SEGMENT}$`) },
 ];
 
 export function isAllowed(method: string, path: string): boolean {
   return ROUTES.some((rule) => rule.method === method && rule.path.test(path));
+}
+
+export function isResearchPath(path: string): boolean {
+  return path === "research" || path.startsWith("research/");
 }
 
 /** 세션 토큰을 새로 받는 경로. 응답 본문의 토큰은 쿠키로 옮기고 지운다. */
@@ -103,7 +110,7 @@ export function downstreamHeaders(upstream: Headers, path: string): Headers {
     const value = upstream.get(name);
     if (value) headers.set(name, value);
   }
-  if (path.startsWith("auth/") || path.startsWith("me") || path === "chat") {
+  if (path.startsWith("auth/") || path.startsWith("me") || path === "chat" || isResearchPath(path)) {
     headers.set("cache-control", "no-store");
   }
   return headers;

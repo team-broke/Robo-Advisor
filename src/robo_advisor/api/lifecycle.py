@@ -532,6 +532,7 @@ def _load_research(settings):
         detailed_runner=lambda question, as_of: run(question, as_of, detailed=True),
         max_workers=settings.research_workers,
         max_jobs=settings.research_max_jobs,
+        documents=documents,
     )
 
 

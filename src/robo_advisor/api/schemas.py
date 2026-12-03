@@ -126,6 +126,55 @@ class ResearchQuery(BaseModel):
     )
 
 
+LibrarySource = Literal["dart", "rss", "naver_news"]
+
+
+class LibraryDocument(BaseModel):
+    """에이전트가 근거로 쓰는 수집 문서 한 건. 원문 본문은 담지 않는다."""
+
+    doc_id: str
+    source: LibrarySource
+    source_name: str
+    title: str
+    summary: str = Field(description="300자 이내 요약")
+    url: str = Field(description="원문 링크")
+    published_at: UTCDateTime
+    published_precision: Literal["date", "datetime"]
+    available_at: UTCDateTime = Field(description="에이전트가 이 문서를 쓸 수 있게 된 시각")
+    related_assets: list[str] = Field(default_factory=list)
+
+
+class LibraryPage(BaseModel):
+    model_config = _examples(
+        {
+            "total": 1,
+            "offset": 0,
+            "limit": 30,
+            "counts": {"dart": 1},
+            "items": [
+                {
+                    "doc_id": "dart-20241203000123",
+                    "source": "dart",
+                    "source_name": "DART",
+                    "title": "삼성전자 주요사항보고서",
+                    "summary": "자기주식 취득 결정",
+                    "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20241203000123",
+                    "published_at": "2024-12-03T00:00:00Z",
+                    "published_precision": "date",
+                    "available_at": "2024-12-03T09:00:00Z",
+                    "related_assets": ["KOSPI200"],
+                }
+            ],
+        }
+    )
+
+    total: int
+    offset: int
+    limit: int
+    counts: dict[str, int] = Field(description="출처 유형별 전체 문서 수(필터 전)")
+    items: list[LibraryDocument]
+
+
 class ResearchJob(BaseModel):
     model_config = _examples({"job_id": "3f2c9a", "status": "queued"})
 

@@ -22,6 +22,8 @@ from robo_advisor.api.schemas import (
     DashboardSection,
     FeatureContribution,
     HealthResponse,
+    LibraryPage,
+    LibrarySource,
     OptimizeRequest,
     OptimizeResponse,
     ResearchJob,
@@ -171,6 +173,33 @@ def create_app(services: Services | None = None, *, preload_settings=None, loade
             job_id=service.submit(body.question, body.as_of, **options), status="queued"
         )
         return JSONResponse(job.model_dump(), status_code=status.HTTP_202_ACCEPTED)
+
+    @app.get("/research/documents", tags=["research"])
+    def research_documents(
+        services: ServicesDep,
+        source: Annotated[LibrarySource | None, Query(description="출처 유형")] = None,
+        q: Annotated[str | None, Query(max_length=100, description="제목·요약 검색어")] = None,
+        asset: Annotated[str | None, Query(max_length=32, description="관련 자산")] = None,
+        doc_id: Annotated[str | None, Query(max_length=256, description="인용 문서 ID")] = None,
+        limit: Annotated[int, Query(ge=1, le=100)] = 30,
+        offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+    ) -> LibraryPage:
+        from robo_advisor.api.library import library_page
+
+        service = _require(services.research, "research")
+        documents = _require(getattr(service, "documents", None), "research documents")
+        return LibraryPage.model_validate(
+            library_page(
+                documents,
+                now=datetime.now(timezone.utc),
+                source=source,
+                query=(q or "").strip() or None,
+                asset=asset,
+                doc_id=doc_id,
+                limit=limit,
+                offset=offset,
+            )
+        )
 
     @app.get("/research/jobs/{job_id}", tags=["research"])
     def research_job(job_id: str, services: ServicesDep) -> ResearchJobStatus:

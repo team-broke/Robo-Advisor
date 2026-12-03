@@ -8,11 +8,10 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ClassLegend, Donut } from "@/components/dashboard/cards";
 import { EASE } from "@/components/motion/primitives";
 import { CASH, type Weights, displayName, percent } from "@/lib/advisor";
-import { formatWon, parseAmount, readableWon } from "@/lib/amount";
+import { MAX_AMOUNT, formatWon, parseAmount, readableWon } from "@/lib/amount";
 import { ASSETS, type AssetClass, CLASSES, assetClass } from "@/lib/dashboard";
 import { type Holdings, holdingsApi } from "@/lib/source";
 
-const MAX_AMOUNT = 1e13;
 const PICKABLE = [...ASSETS, CASH];
 const QUICK = ["SPY", "KODEX_200TR", "IEF", CASH];
 

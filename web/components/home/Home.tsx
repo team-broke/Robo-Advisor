@@ -43,7 +43,7 @@ const STALE_DAYS = 45; // 월말 리밸런싱 기준으로 한 달 반이 지나
 
 type Profile = { answers?: Record<string, number>; risk_type?: string } | null;
 
-export function Home({ profile, holdings }: { profile: Profile; holdings: Holdings | null }) {
+export function Home({ profile, holdings, userId }: { profile: Profile; holdings: Holdings | null; userId: string }) {
   const source = apiSource;
   const [data, setData] = useState<DashboardData | null>(null);
   const storageKey = "ra-guide:api";
@@ -210,7 +210,7 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
             <EngineEmpty />
           ) : (
             <div className="space-y-8">
-              <DashboardGroup title="제안 살펴보기" note="엔진이 제안한 비중과 지금 비중의 차이" className="md:grid-cols-2 xl:grid-cols-3">
+              <DashboardGroup id="overview-proposal" title="제안 살펴보기" note="엔진이 제안한 비중과 지금 비중의 차이" className="md:grid-cols-2 xl:grid-cols-3">
               <Expandable
                 id="allocation"
                 onOpen={detail.show}
@@ -256,7 +256,7 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
                 />
               </Expandable>
               </DashboardGroup>
-              <DashboardGroup title="성과" note="같은 기간 다른 전략과 견준 결과" className="lg:grid-cols-[1.35fr_1fr]">
+              <DashboardGroup id="overview-performance" title="성과" note="같은 기간 다른 전략과 견준 결과" className="lg:grid-cols-[1.35fr_1fr]">
               <Expandable
                 id="trend"
                 onOpen={detail.show}
@@ -275,7 +275,7 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
                 <StrategyCard strategies={data.strategies} />
               </Expandable>
               </DashboardGroup>
-              <DashboardGroup title="근거와 위험" note="왜 이렇게 제안했는지, 얼마나 흔들릴 수 있는지" className="md:grid-cols-2 xl:grid-cols-3">
+              <DashboardGroup id="overview-risk" title="근거와 위험" note="왜 이렇게 제안했는지, 얼마나 흔들릴 수 있는지" className="md:grid-cols-2 xl:grid-cols-3">
               <Expandable
                 id="signals"
                 onOpen={detail.show}
@@ -327,6 +327,7 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
         />
       )}
       <ChatFab
+        userId={userId}
         enabled
         loggedIn
         guide={answers}
@@ -672,18 +673,20 @@ function Onboarding({ data, profile }: { data: DashboardData | null; profile: Pr
 
 /** 대시보드 카드를 목적별로 묶고 짧은 제목을 붙여 훑어보기 쉽게 한다. */
 function DashboardGroup({
+  id,
   title,
   note,
   className,
   children,
 }: {
+  id: string;
   title: string;
   note: string;
   className: string;
   children: React.ReactNode;
 }) {
   return (
-    <section aria-label={title}>
+    <section id={id} aria-label={title} className="scroll-mt-20 lg:scroll-mt-6">
       <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1">
         <h2 className="text-[15px] font-medium">{title}</h2>
         <p className="text-[12px] text-ink-3">{note}</p>
