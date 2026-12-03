@@ -77,6 +77,33 @@ def twelve(returns, benchmark):
     }
 
 
+def split_flat_blocks(frames, block_size=21):
+    """수익률 변동이 0인 블록(예: Safe-Guard로 현금 보유)은 Sharpe가 정의되지 않는다.
+
+    그 블록을 세 전략 모두에서 빼되 나머지 블록의 경계가 유지되도록 창을 나눈다.
+    """
+    out, dropped = {}, []
+    for window, frame in frames.items():
+        count = len(frame) // block_size
+        flat = [
+            b
+            for b in range(count)
+            if (frame.iloc[b * block_size : (b + 1) * block_size].std(ddof=0) == 0).any()
+        ]
+        if not flat:
+            out[window] = frame
+            continue
+        dropped += [f"{window} 블록 {b}" for b in flat]
+        start, part = 0, 1
+        for b in flat + [count]:
+            piece = frame.iloc[start * block_size : b * block_size]
+            if len(piece) >= block_size:
+                out[f"{window} ({part})"] = piece
+                part += 1
+            start = b + 1
+    return out, dropped
+
+
 def holdout_daily(args):
     """2026 보류 구간의 MVO·동일가중·시장 일별 수익률(평가와 같은 입력·체결 규칙)."""
     from robo_advisor.rl.market_execution_input import read_execution
@@ -204,6 +231,7 @@ def main(argv=None):
             "equal_weight": others["equal"],
         }
     )
+    frames, dropped_blocks = split_flat_blocks(frames)
     blocks = block_samples(frames, block_size=21)
     test2 = strategy_anova(blocks, "sharpe")
     sensitivity = block_sensitivity(blocks)
@@ -265,6 +293,7 @@ def main(argv=None):
         },
         "test2_strategy": {
             "blocks": int(blocks.drop_duplicates(["window", "block_id"]).shape[0]),
+            "dropped_zero_variance_blocks": dropped_blocks,
             "block_means": blocks.groupby("strategy").sharpe.mean().round(4).to_dict(),
             "effects": effects(test2),
             "power": power(test2, len(blocks)),
