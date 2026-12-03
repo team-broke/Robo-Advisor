@@ -27,10 +27,11 @@ function WeightsList({ title, weights, date }: { title: string; weights: Weights
   );
 }
 
-export function ChatWorkspace({ userId, profile, holdings }: {
+export function ChatWorkspace({ userId, profile, holdings, openHoldings }: {
   userId: string;
   profile: { answers?: Record<string, number> } | null;
   holdings: Holdings | null;
+  openHoldings: boolean;
 }) {
   const [data, setData] = useState<DashboardData | null>(null);
   useEffect(() => {
@@ -44,7 +45,7 @@ export function ChatWorkspace({ userId, profile, holdings }: {
       <h1 className="text-2xl font-medium tracking-tight">대화</h1>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,0.46fr)]">
         <section aria-label="로보어드바이저 대화" className="glass flex h-[min(650px,calc(100dvh-175px))] min-h-[360px] flex-col rounded-2xl">
-          <Chat key={userId} userId={userId} guide={fromProfile(profile)} enabled loggedIn embedded />
+          <Chat key={`${userId}:${openHoldings}`} openHoldings={openHoldings} userId={userId} guide={fromProfile(profile)} enabled loggedIn embedded />
         </section>
         <aside className="glass space-y-4 rounded-2xl p-4 sm:p-5">
           <h2 className="text-base font-medium">대화 근거</h2>

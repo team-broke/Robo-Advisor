@@ -75,7 +75,7 @@ export function ChatFab({ enabled, loggedIn, guide, userId }: { enabled: boolean
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.6, ease: EASE }}
-        className={`fixed bottom-20 lg:bottom-6 right-6 z-50 items-center gap-2 rounded-full bg-ink text-[14px] font-medium text-bg shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] transition-colors hover:bg-ink-hover ${
+        className={`fixed bottom-[calc(var(--app-mobile-nav-height)+env(safe-area-inset-bottom)+0.75rem)] right-6 lg:bottom-6 z-50 items-center gap-2 rounded-full bg-ink text-[14px] font-medium text-bg shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] transition-colors hover:bg-ink-hover ${
           open ? "hidden sm:flex" : "flex"
         } ${compact && !open ? "p-3.5" : "px-5 py-3.5"}`}
       >

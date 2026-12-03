@@ -55,6 +55,7 @@ export function Chat({
   guide,
   userId,
   embedded = false,
+  openHoldings = false,
 }: {
   enabled: boolean;
   loggedIn: boolean;
@@ -62,13 +63,14 @@ export function Chat({
   userId: string;
   /** 떠 있는 패널(ChatFab) 안에서 쓸 때 카드 테두리 없이 남은 높이를 채운다. */
   embedded?: boolean;
+  openHoldings?: boolean;
 }) {
   const storage = `ra-chat:${userId}`;
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
-  const [holdingEntry, setHoldingEntry] = useState<"closed" | "open" | "saved">("closed");
+  const [holdingEntry, setHoldingEntry] = useState<"closed" | "open" | "saved">(openHoldings ? "open" : "closed");
   const [error, setError] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
 

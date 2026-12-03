@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { CASH, displayName } from "@/lib/advisor";
@@ -29,7 +29,8 @@ export function HoldingsAssistant({ onClose, onSaved }: { onClose: () => void; o
   const [asset, setAsset] = useState(CASH);
   const [amount, setAmount] = useState("");
   const [filter, setFilter] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [reload, setReload] = useState(0);
   const [message, setMessage] = useState("");
   const picked = Object.entries(amounts).filter(([, value]) => value > 0);
   const total = picked.reduce((sum, [, value]) => sum + value, 0);
@@ -37,19 +38,21 @@ export function HoldingsAssistant({ onClose, onSaved }: { onClose: () => void; o
   const changed = assets.some((name) => (amounts[name] ?? 0) !== (originalAmounts[name] ?? 0));
   const visible = assets.filter((name) => `${name} ${assetLabel(name)}`.toLowerCase().includes(filter.trim().toLowerCase()));
 
-  async function load() {
-    setMessage("");
-    setBusy(true);
-    const result = await holdingsApi.get();
-    setBusy(false);
-    if (!result.ok) {
-      setMessage(result.status === 401 ? "로그인이 만료됐어요. 다시 로그인해 주세요." : "기존 보유 자산을 불러오지 못했어요.");
-      return;
-    }
-    setOriginal(result.value);
-    setAmounts(fromHoldings(result.value));
-    setStage("pick");
-  }
+  useEffect(() => {
+    const controller = new AbortController();
+    void holdingsApi.get(controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      setBusy(false);
+      if (!result.ok) {
+        setMessage(result.status === 401 ? "로그인이 만료됐어요. 다시 로그인해 주세요." : "기존 보유 자산을 불러오지 못했어요.");
+        return;
+      }
+      setOriginal(result.value);
+      setAmounts(fromHoldings(result.value));
+      setStage("pick");
+    });
+    return () => controller.abort();
+  }, [reload]);
 
   function choose(name: string) {
     setAsset(name);
@@ -97,13 +100,18 @@ export function HoldingsAssistant({ onClose, onSaved }: { onClose: () => void; o
     <section aria-labelledby={id} className="space-y-3 rounded-xl border border-line bg-tint/[0.03] p-3.5 text-sm">
       <div className="flex items-center justify-between gap-2">
         <h3 id={id} className="font-medium">보유 자산 입력</h3>
-        <button type="button" onClick={onClose} disabled={busy} className={chip}>닫기</button>
+        <button type="button" onClick={onClose} disabled={stage === "review" && busy} className={chip}>닫기</button>
       </div>
 
       {stage === "load" && (
         <>
-          <p className="text-ink-2">기존 보유 내역을 불러와 자산과 금액을 함께 정리할게요.</p>
-          <button type="button" className={primary} onClick={() => void load()} disabled={busy}>{busy ? "불러오는 중…" : "입력 시작"}</button>
+          {busy ? <p role="status" className="text-ink-2">기존 보유 자산을 불러오는 중이에요.</p> : (
+            <button type="button" className={primary} onClick={() => {
+              setMessage("");
+              setBusy(true);
+              setReload((value) => value + 1);
+            }}>다시 불러오기</button>
+          )}
         </>
       )}
 

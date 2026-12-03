@@ -45,7 +45,7 @@ export function AppShell({ name, children }: { name: string; children: ReactNode
   }, [path]);
 
   return (
-    <div className="min-h-dvh lg:pl-60">
+    <div className="min-h-dvh [--app-mobile-nav-height:3.25rem] lg:pl-60">
       <aside className="glass fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line p-5 lg:flex">
         <Link href="/app" className="flex items-center gap-2.5 px-3 py-3 text-[15px] font-medium">
           <Mark className="size-5" /> Robo-Advisor
@@ -86,7 +86,7 @@ export function AppShell({ name, children }: { name: string; children: ReactNode
       <main id="app-content" className="mx-auto max-w-[1440px] px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
         {children}
       </main>
-      <nav aria-label="앱 모바일 메뉴" className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="앱 모바일 메뉴" className="glass fixed inset-x-0 bottom-0 z-30 grid h-[calc(var(--app-mobile-nav-height)+env(safe-area-inset-bottom))] grid-cols-5 items-center border-t border-line px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
         {pages.map(({ href, label }) => (
           <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`${navItem(path === href)} m-1 px-1 text-center text-xs`}>
             {label}

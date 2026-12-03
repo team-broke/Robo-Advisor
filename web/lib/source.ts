@@ -69,7 +69,7 @@ export type Holdings = {
 };
 
 export const holdingsApi = {
-  get: () => call<Holdings | null>("me/portfolio"),
+  get: (signal?: AbortSignal) => call<Holdings | null>("me/portfolio", { signal }),
   save: (positions: { asset: string; amount: number }[], cash: number) =>
     call<Holdings>("me/portfolio", { method: "PUT", body: JSON.stringify({ positions, cash }) }),
   remove: () => call<null>("me/portfolio", { method: "DELETE" }),
