@@ -68,6 +68,8 @@ class FakeLLM:
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, str) else json.dumps(answer)
+        if stage == "review_and_draft":
+            return json.dumps(compact_report(payload))
         if stage in {"plan", "rewrite"}:
             return json.dumps(
                 {"query": "실적 공시" if stage == "plan" else "실적 매출 감소 재확인"}
