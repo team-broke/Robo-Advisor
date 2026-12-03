@@ -1,0 +1,17 @@
+{
+  "anova-test-1": {
+    "path": "anova-test-1.png",
+    "title": "학습 일정별 Sharpe",
+    "role": "summary"
+  },
+  "anova-test-2": {
+    "path": "anova-test-2.png",
+    "title": "전략별 블록 Sharpe",
+    "role": "summary"
+  },
+  "anova-test-3": {
+    "path": "anova-test-3.png",
+    "title": "전략 × 국면 블록 Sharpe",
+    "role": "summary"
+  }
+}
