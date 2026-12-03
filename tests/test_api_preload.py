@@ -530,7 +530,14 @@ def test_research_retries_careful_path_when_quick_answer_fails(
     from tests.test_research_vector_store import raw
 
     documents = [
-        normalize(raw(f"https://example.com/{i}", "실적 매출 감소", "매출 감소 위험", STAMP - timedelta(days=1)))
+        normalize(
+            raw(
+                f"https://example.com/{i}",
+                "실적 매출 감소",
+                "매출 감소 위험",
+                STAMP - timedelta(days=1),
+            )
+        )
         for i in range(2)
     ]
     save_documents(documents, tmp_path / "documents.jsonl")

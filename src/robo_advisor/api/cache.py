@@ -28,6 +28,10 @@ from robo_advisor.api.observability import (
 )
 from robo_advisor.research.contracts import ResearchResult
 from robo_advisor.research.trace import redact
+from robo_advisor.schemas.common import UTCDateTime
+
+_DIGEST = re.compile(r"[a-f0-9]{64}\Z")
+
 
 _stage_reporter: ContextVar = ContextVar("research_stage_reporter", default=None)
 
@@ -37,9 +41,6 @@ def report_research_stage(stage):
     reporter = _stage_reporter.get()
     if reporter is not None:
         reporter(stage)
-from robo_advisor.schemas.common import UTCDateTime
-
-_DIGEST = re.compile(r"[a-f0-9]{64}\Z")
 
 
 def _versions(model_id, artifact_version):
