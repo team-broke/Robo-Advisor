@@ -34,6 +34,14 @@
 
 자산배분 엔진의 제안을 **지금 내 비중과 나란히 비교**하고, 바꾸면 감수해야 할 점과 그 근거를 함께 보여줍니다. 결정은 사용자가 직접 하고, 서비스는 매매를 실행하지 않습니다.
 
+<a href="docs/assets/web-overview.png"><img src="docs/assets/web-overview.png" width="100%" alt="데모 포트폴리오 구성, 가이드 답변, 엔진 비중 제안이 보이는 개요" /></a>
+
+| 조정안 비교 | 성과·위험 |
+| :---: | :---: |
+| <a href="docs/assets/web-compare.png"><img src="docs/assets/web-compare.png" width="100%" alt="자산별 현재 비중과 엔진 제안, 변화 폭 및 감수할 점을 펼친 비교표" /></a> | <a href="docs/assets/web-performance.png"><img src="docs/assets/web-performance.png" width="100%" alt="PPO 누적 수익, 전략 비교, 위험 지표와 통계 검정 화면" /></a> |
+
+[전체 서비스 화면 보기](#서비스-화면-갤러리)
+
 | 기능 | 내용 |
 | :--- | :--- |
 | 비중 제안 | 매월 첫 결정일에 PPO 정책이 6개 배분 모드 중 하나를 골라 11개 ETF와 현금의 목표 비중을 냅니다. 3%p 이상 달라지는 자산이 있으면 조정안을, 제안보다 5%p 이상 많이 가진 자산이 있으면 알림을 먼저 보여줍니다. |
@@ -315,6 +323,51 @@ PYTHONPATH=src:. python scripts/report_2018_anova.py --runs artifacts/sweep-2018
 | 강화학습 | PPO (Stable-Baselines3), 최소 100,000 스텝 |
 | 백테스트 | Walk-Forward rolling 4년 학습 → 1년 테스트, 최소 2개 윈도우 |
 | `/research` 응답 | 캐시 적중은 동기 5초 이내, 신규 리서치는 비동기 job |
+
+## 서비스 화면 갤러리
+
+실제 배포 웹에서 캡처했습니다. 로그인 후 화면은 데모 계정의 예시 포트폴리오를 사용했습니다. 이미지를 누르면 원본을 볼 수 있습니다.
+
+<details>
+<summary>전체 화면 9장 펼치기</summary>
+
+#### 서비스 첫 화면
+
+<a href="docs/assets/web-landing.png"><img src="docs/assets/web-landing.png" width="100%" alt="비중 제안과 서비스 이용 흐름을 소개하는 랜딩 화면" /></a>
+
+#### 개요
+
+<a href="docs/assets/web-overview.png"><img src="docs/assets/web-overview.png" width="100%" alt="데모 포트폴리오 구성, 가이드 답변, 엔진 비중 제안이 보이는 개요" /></a>
+
+#### 조정안 비교
+
+<a href="docs/assets/web-compare.png"><img src="docs/assets/web-compare.png" width="100%" alt="자산별 현재 비중과 엔진 제안, 변화 폭 및 감수할 점을 펼친 비교표" /></a>
+
+#### 성과·위험
+
+<a href="docs/assets/web-performance.png"><img src="docs/assets/web-performance.png" width="100%" alt="PPO 누적 수익, 전략 비교, 위험 지표와 통계 검정 화면" /></a>
+
+#### 뉴스·공시
+
+<a href="docs/assets/web-research.png"><img src="docs/assets/web-research.png" width="100%" alt="수집 문서 목록과 뉴스 문서 상세 화면" /></a>
+
+#### 출처가 있는 리서치 답변
+
+<a href="docs/assets/web-research-agent.png"><img src="docs/assets/web-research-agent.png" width="100%" alt="코스피 최근 위험 요인 질문에 원문 출처를 제시한 리서치 결과" /></a>
+
+#### 포트폴리오 채팅
+
+<a href="docs/assets/web-chat.png"><img src="docs/assets/web-chat.png" width="100%" alt="데모 포트폴리오의 주의점을 묻고 답변을 받은 채팅 화면" /></a>
+
+#### 내 자산
+
+<a href="docs/assets/web-portfolio.png"><img src="docs/assets/web-portfolio.png" width="100%" alt="데모 계정의 자산 5종과 자산군 구성 미리보기" /></a>
+
+#### 모바일 개요
+
+<a href="docs/assets/web-mobile-overview.png"><img src="docs/assets/web-mobile-overview.png" width="390" alt="모바일 하단 메뉴와 가이드 답변이 표시된 포트폴리오 개요" /></a>
+
+</details>
 
 ## Disclaimer
 
