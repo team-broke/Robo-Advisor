@@ -79,6 +79,7 @@ export type Anova = { metric: string | null; alpha: number; note: string | null;
 const ANOVA_TESTS: Record<string, string> = { "1": "보상 함수", "2": "전략", "3": "전략 × 시장 국면" };
 const ANOVA_EFFECTS: Record<string, string> = {
   reward: "보상 함수에 따른 차이",
+  schedule: "학습 일정(256·1만 격자·10만 스텝)에 따른 차이",
   strategy: "전략(PPO·MVO·동일가중)에 따른 차이",
   regime: "시장 국면(상승·횡보·하락)에 따른 차이",
   "strategy:regime": "국면에 따라 전략 순위가 바뀌는지",
@@ -110,8 +111,10 @@ export function strategyLabel(key: string): string {
   return STRATEGY_LABELS[key] ?? key;
 }
 
-export function anovaTestLabel(test: string): string {
-  return `검정 ${test}${ANOVA_TESTS[test] ? ` · ${ANOVA_TESTS[test]}` : ""}`;
+export function anovaTestLabel(test: string, effect?: string): string {
+  // 서비스 모델(상대 추세 PPO)은 보상이 하나라 검정 1을 학습 일정으로 비교한다.
+  const name = test === "1" && effect === "schedule" ? "학습 일정" : ANOVA_TESTS[test];
+  return `검정 ${test}${name ? ` · ${name}` : ""}`;
 }
 
 export type DashboardData = {

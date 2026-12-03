@@ -520,9 +520,11 @@ def performance_body(client):
         if compare is not None:
             st.caption("비교선은 API가 제공하는 전략만 표시해요.")
     with tabs[2]:
+        curve = data.get("learning_curve", [])
+        validation = any(str(p.get("series", "")).startswith("validation") for p in curve)
         series_chart(
-            data.get("learning_curve", []),
-            title="에피소드 보상",
+            curve,
+            title="학습 곡선 · 1만 스텝마다 Validation 점수" if validation else "에피소드 보상",
             index="step",
             percent=False,
             empty="저장된 학습 곡선이 없습니다.",
@@ -864,7 +866,7 @@ def _p_column(frame):
 
 @page(
     "통계 검정",
-    "보상 함수·전략·시장 국면에 따라 성과 차이가 통계적으로 유의한지 확인해요.",
+    "학습 설정·전략·시장 국면에 따라 성과 차이가 통계적으로 유의한지 확인해요.",
     ":material/functions:",
     preview=("효과별 F·p·η²와 유의 여부", "정규성·등분산 가정 진단", "Tukey HSD 사후검정"),
 )

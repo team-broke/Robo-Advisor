@@ -78,6 +78,18 @@ LIMITATIONS = [
 ]
 
 
+def learning_curve(path, window="2025"):
+    """report_trend_metrics의 학습 곡선(1만 스텝마다 Validation 점수)을 대시보드 형식으로 바꾼다."""
+    if path is None:
+        return []
+    curves = json.loads(path.read_text(encoding="utf-8"))["learning_curves"][window]
+    return [
+        {"step": point["steps"], "value": point["score"], "series": f"validation_seed{seed}"}
+        for seed, points in curves.items()
+        for point in points
+    ]
+
+
 def mode_probabilities(model, observations):
     tensor, _ = model.policy.obs_to_tensor(np.asarray(observations, dtype=np.float32))
     with torch.no_grad():
@@ -338,7 +350,7 @@ def export(args):
             "decision_log": decision_log,
         },
         "rl_performance": {
-            "learning_curve": [],
+            "learning_curve": learning_curve(args.learning_curves),
             "metrics": [
                 {"strategy": r["strategy"], "metrics": r["metrics"]}
                 for r in records
@@ -404,7 +416,22 @@ def export(args):
             {"as_of": section_stamps[name], "model_id": model_id, "data": data},
         )
         descriptors[name] = {"path": f"{name}.json", "sha256": sha}
-    if args.anova_bundle is not None:
+    if args.anova_dir is not None:
+        source = args.anova_dir
+        document = {
+            "as_of": as_of,
+            "model_id": model_id,
+            "data": json.loads((source / "anova.json").read_text(encoding="utf-8")),
+        }
+        anova = {"path": "anova.json", "sha256": _write(output / "dashboard" / "anova.json", document)}
+        plots = json.loads((source / "plots.json").read_text(encoding="utf-8"))
+        for key, plot in plots.items():
+            shutil.copyfile(source / plot["path"], output / "dashboard" / plot["path"])
+            digest = hashlib.sha256((output / "dashboard" / plot["path"]).read_bytes()).hexdigest()
+            plots[key] = {**plot, "sha256": digest}
+        anova["plots"] = plots
+        descriptors["anova"] = anova
+    elif args.anova_bundle is not None:
         source = args.anova_bundle / "dashboard"
         manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
         anova = manifest["sections"]["anova"]
@@ -506,6 +533,12 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--anova-bundle", type=Path, help="ANOVA 섹션을 가져올 기존 서빙 묶음")
     parser.add_argument("--risk-tags", type=Path, help="risk_monitor.json 또는 태그 JSON")
+    parser.add_argument(
+        "--anova-dir", type=Path, help="report_trend_metrics가 만든 anova-trend/dashboard 폴더"
+    )
+    parser.add_argument(
+        "--learning-curves", type=Path, help="report_trend_metrics의 w2-relative-trend-metrics.json"
+    )
     export(parser.parse_args())
 
 

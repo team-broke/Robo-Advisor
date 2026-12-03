@@ -38,6 +38,7 @@ describe("anovaRows", () => {
       "2:strategy",
     ]);
     expect(anovaTestLabel("3")).toBe("검정 3 · 전략 × 시장 국면");
+    expect(anovaTestLabel("1", "schedule")).toBe("검정 1 · 학습 일정");
   });
 });
 
