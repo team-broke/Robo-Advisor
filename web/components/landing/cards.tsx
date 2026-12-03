@@ -45,7 +45,7 @@ export function AllocationCard({ delay = 0 }: { delay?: number }) {
 
 export function TrendCard({ delay = 0 }: { delay?: number }) {
   const { data, tag } = useSnapshot();
-  return <Trend points={data.points} tag={tag} delay={delay} />;
+  return <Trend compact points={data.points} tag={tag} delay={delay} />;
 }
 
 export function CompareCard() {
@@ -60,7 +60,7 @@ export function DigestCard() {
 
 export function StrategyCard() {
   const { data, tag } = useSnapshot();
-  return <Strategy strategies={data.strategies} tag={tag} />;
+  return <Strategy compact strategies={data.strategies} tag={tag} />;
 }
 
 export function ContributionCard() {

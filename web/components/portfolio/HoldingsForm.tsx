@@ -121,7 +121,7 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
         <h1 className="text-xl font-medium tracking-tight sm:text-2xl">내 자산</h1>
         <Link href="/app/chat?holdings=1" className="inline-flex min-h-10 items-center rounded-xl border border-line px-3 text-sm text-ink-2 hover:bg-tint/[0.06] hover:text-ink">
-          대화로 보유 자산 입력
+          채팅으로 보유 자산 입력
         </Link>
       </header>
       <ViewTabs label="내 자산 보기" views={views} selected={view} select={setView} className="shrink-0 lg:hidden" />

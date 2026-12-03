@@ -3,11 +3,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
+import type { DashboardData } from "@/lib/dashboard";
 import { Chat } from "@/components/home/Chat";
 import { EASE } from "@/components/motion/primitives";
 
-/** 오른쪽 아래 떠 있는 버튼으로 여는 로보어드바이저 대화. 모바일은 전체 화면, 데스크톱은 패널. */
-export function ChatFab({ enabled, loggedIn, guide, userId }: { enabled: boolean; loggedIn: boolean; guide: Record<string, string>; userId: string }) {
+/** 오른쪽 아래 떠 있는 버튼으로 여는 로보어드바이저 채팅. 모바일은 전체 화면, 데스크톱은 패널. */
+export function ChatFab({ enabled, loggedIn, guide, userId, data }: { enabled: boolean; loggedIn: boolean; guide: Record<string, string>; userId: string; data: DashboardData | null }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   // 내려 읽는 동안에는 아이콘만 남겨 카드 내용을 덜 가린다.
@@ -39,7 +40,7 @@ export function ChatFab({ enabled, loggedIn, guide, userId }: { enabled: boolean
           <motion.div
             role="dialog"
             aria-modal="false"
-            aria-label="로보어드바이저와 대화"
+            aria-label="로보어드바이저와 채팅"
             initial={{ opacity: 0, y: 24, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -54,7 +55,7 @@ export function ChatFab({ enabled, loggedIn, guide, userId }: { enabled: boolean
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="대화 닫기"
+                aria-label="채팅 닫기"
                 className="grid size-8 place-items-center rounded-md text-ink-2 hover:bg-tint/5 hover:text-ink"
               >
                 <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
@@ -62,7 +63,7 @@ export function ChatFab({ enabled, loggedIn, guide, userId }: { enabled: boolean
                 </svg>
               </button>
             </header>
-            <Chat userId={userId} enabled={enabled} loggedIn={loggedIn} guide={guide} embedded />
+            <Chat data={data} userId={userId} enabled={enabled} loggedIn={loggedIn} guide={guide} embedded />
           </motion.div>
         )}
       </AnimatePresence>
@@ -71,7 +72,7 @@ export function ChatFab({ enabled, loggedIn, guide, userId }: { enabled: boolean
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-label={open ? "대화 닫기" : "로보어드바이저에게 물어보기"}
+        aria-label={open ? "채팅 닫기" : "로보어드바이저에게 물어보기"}
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.6, ease: EASE }}

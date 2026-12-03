@@ -20,7 +20,7 @@ type Document = {
   available_at: string;
   related_assets: string[];
 };
-type Page = { offset: number; items: Document[]; counts: Partial<Record<Source, number>>; total: number };
+type Page = { offset: number; limit: number; items: Document[]; counts: Partial<Record<Source, number>>; total: number };
 type Citation = { doc_id: string; url: string };
 const steps = { plan: "계획", retrieve: "검색", verify: "검증", rewrite: "질의 수정", synthesize: "종합" };
 type Report = {
@@ -34,7 +34,13 @@ const views = [
   { id: "documents", label: "문서 탐색" },
   { id: "agent", label: "에이전트에게 묻기" },
 ] as const;
-const PAGE_SIZE = 5;
+const ROW_HEIGHT = 74;
+const DEFAULT_PAGE_SIZE = 5;
+const suggestions = [
+  "최근 SPY에 영향을 준 뉴스는?",
+  "최근 금 가격에 영향을 준 요인은?",
+  "최근 삼성전자 공시의 주요 내용은?",
+];
 
 const initial: Filters = { source: "", q: "", asset: "" };
 const input = "min-w-0 rounded-lg border border-line bg-transparent px-3 py-2 text-sm placeholder:text-ink-3";
@@ -42,8 +48,8 @@ const button = "rounded-lg border border-line px-3 py-2 text-sm text-ink-2 hover
 const dateTime = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" });
 const dateOnly = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" });
 
-function getDocuments(filters: Partial<Filters> & { doc_id?: string }, offset: number, signal?: AbortSignal) {
-  const query = new URLSearchParams({ offset: String(offset), limit: String(PAGE_SIZE) });
+function getDocuments(filters: Partial<Filters> & { doc_id?: string }, offset: number, limit: number, signal?: AbortSignal) {
+  const query = new URLSearchParams({ offset: String(offset), limit: String(limit) });
   for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
   return call<Page>(`research/documents?${query}`, { signal });
 }
@@ -80,15 +86,20 @@ function Detail({ doc, filterAsset }: { doc: Document; filterAsset: (asset: stri
 
 function ResearchQuestion({ openCitation }: { openCitation: (citation: Citation) => void }) {
   const [question, setQuestion] = useState("");
+  const [asked, setAsked] = useState("");
   const [report, setReport] = useState<Report | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   useEffect(() => () => request.current?.abort(), []);
 
   async function ask(event: FormEvent) {
     event.preventDefault();
-    if (!question.trim() || request.current) return;
+    const text = question.trim();
+    if (!text || request.current) return;
+    setAsked(text);
+    setQuestion("");
     const controller = new AbortController();
     request.current = controller;
     const { signal } = controller;
@@ -99,7 +110,7 @@ function ResearchQuestion({ openCitation }: { openCitation: (citation: Citation)
     try {
       const reply = await call<Report | Job>("research", {
         method: "POST", signal,
-        body: JSON.stringify({ question: question.trim(), as_of: new Date().toISOString(), detailed: true }),
+        body: JSON.stringify({ question: text, as_of: new Date().toISOString(), detailed: true }),
       });
       if (!reply.ok) {
         if (!signal.aborted) setMessage("리서치 서비스에 연결할 수 없어요. 다시 시도해 주세요.");
@@ -136,22 +147,44 @@ function ResearchQuestion({ openCitation }: { openCitation: (citation: Citation)
   }
 
   return (
-    <section className="glass h-full overflow-y-auto overscroll-contain rounded-2xl p-4 sm:p-6">
-      <div className="mx-auto max-w-3xl space-y-5">
-      <h2 className="text-lg font-medium">뉴스·공시를 근거로 질문하기</h2>
-      <form onSubmit={ask} className="flex gap-2">
-        <input aria-label="리서치 질문" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={1000} placeholder="예: 최근 SPY의 위험 요인은?" className={`${input} flex-1`} required />
-        <button disabled={busy || !question.trim()} className={button}>질문하기</button>
-      </form>
-      {message && <p role="status" className="text-sm text-ink-2">{message}</p>}
+    <section className="glass flex h-full min-h-0 flex-col overflow-hidden rounded-2xl" aria-label="에이전트 질문">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="mx-auto max-w-3xl space-y-5 px-4 py-5 sm:px-6 sm:py-7">
+      {!asked ? (
+        <div className="space-y-3 sm:pt-[clamp(1rem,8dvh,5rem)]">
+          <h2 className="text-xl font-medium tracking-tight sm:text-2xl">뉴스·공시에서 무엇을 찾아볼까요?</h2>
+          <p className="text-base leading-relaxed text-ink-2">수집한 뉴스와 공시를 찾아 답하고, 각 답변에 원문 출처를 붙여요.</p>
+          <div className="flex flex-wrap gap-2 pt-2">
+            {suggestions.map((text) => (
+              <button key={text} type="button" onClick={() => { setQuestion(text); composer.current?.focus(); }}
+                className="rounded-full border border-line px-3 py-2 text-left text-sm text-ink-2 hover:bg-tint/[0.06] hover:text-ink">
+                {text}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="flex justify-end">
+          <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-base leading-relaxed text-bg">{asked}</p>
+        </div>
+      )}
+      {message && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-4 py-3 text-sm text-ink-2">
+          {busy && <span aria-hidden className="size-2 shrink-0 animate-pulse rounded-full bg-ink-2 motion-reduce:animate-none" />}
+          <p role="status" className="min-w-[8rem] flex-1">{message}</p>
+          {!busy && <button type="button" onClick={() => { setQuestion(asked); composer.current?.focus(); }}
+            className="shrink-0 underline underline-offset-4 hover:text-ink">질문 다시 쓰기</button>}
+        </div>
+      )}
       {report && (
         <div className="space-y-4">
+          <h2 className="text-lg font-medium">리서치 답변</h2>
           {report.status === "failed" && <p role="status" className="text-sm text-ink-2">질문에 답할 만큼 검증된 출처를 찾지 못했어요.</p>}
           {report.result_kind === "evidence_excerpt" && <p className="text-sm text-ink-2">검색한 원문에서 발췌한 근거예요.</p>}
           <ul className="space-y-3">
             {report.claims.map((claim, i) => (
-              <li key={i} className="border-t border-line pt-3 text-sm leading-relaxed">
-                <p>{claim.text}</p>
+              <li key={i} className="space-y-2 rounded-xl border border-line px-4 py-3 text-base leading-relaxed">
+                <p className="break-words text-ink-2">{claim.text}</p>
                 <div className="mt-1 flex flex-wrap gap-2">
                   {claim.citations.map((citation, index) => (
                     <button key={citation.doc_id} type="button" onClick={() => openCitation(citation)} className="break-all text-xs text-ink-2 underline underline-offset-4" title={citation.url}>
@@ -175,6 +208,24 @@ function ResearchQuestion({ openCitation }: { openCitation: (citation: Citation)
         </div>
       )}
       </div>
+      </div>
+      <div className="shrink-0 border-t border-line px-3 py-2.5 sm:px-5">
+        <form onSubmit={ask} className="mx-auto flex max-w-3xl items-end gap-2">
+          <textarea ref={composer} aria-label="리서치 질문" rows={1} value={question} maxLength={1000}
+            onChange={(event) => setQuestion(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            placeholder="뉴스나 공시에 관해 질문해 주세요"
+            className="max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-line bg-transparent px-3 py-2.5 text-base placeholder:text-ink-3" />
+          <button type="submit" disabled={busy || !question.trim()} className="min-h-11 shrink-0 rounded-xl bg-ink px-4 text-sm font-medium text-bg hover:bg-ink-hover disabled:opacity-40">
+            질문하기
+          </button>
+        </form>
+      </div>
     </section>
   );
 }
@@ -186,6 +237,7 @@ export function ResearchWorkspace() {
   const [search, setSearch] = useState({ q: "", asset: "" });
   const [page, setPage] = useState<Page | null>(null);
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [picked, setPicked] = useState<Document | null>(null);
   const [external, setExternal] = useState<Citation | null>(null);
   const [pending, setPending] = useState(true);
@@ -194,18 +246,34 @@ export function ResearchWorkspace() {
   const listRequest = useRef<AbortController | null>(null);
   const citationRequest = useRef<AbortController | null>(null);
   const detail = useRef<HTMLElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = list.current;
+    if (!container || view !== "documents") return;
+    const measure = () => {
+      if (!container.clientHeight) return;
+      const size = Math.max(1, Math.min(20, Math.floor(container.clientHeight / ROW_HEIGHT)));
+      setPageSize(size);
+      setOffset((previous) => Math.floor(previous / size) * size);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    measure();
+    return () => observer.disconnect();
+  }, [view, mobileDetail]);
 
   useEffect(() => {
     const controller = new AbortController();
     listRequest.current = controller;
-    void getDocuments(filters, offset, controller.signal).then((result) => {
+    void getDocuments(filters, offset, pageSize, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
       if (result.ok) setPage(result.value);
       else setError("문서 목록을 불러오지 못했어요.");
       setPending(false);
     });
     return () => controller.abort();
-  }, [filters, offset, reload]);
+  }, [filters, offset, pageSize, reload]);
   useEffect(() => () => citationRequest.current?.abort(), []);
 
   function resetSelection() {
@@ -249,15 +317,15 @@ export function ResearchWorkspace() {
       select(loaded, null);
       return;
     }
-    const result = await getDocuments({ doc_id: citation.doc_id }, 0, controller.signal);
+    const result = await getDocuments({ doc_id: citation.doc_id }, 0, 1, controller.signal);
     if (controller.signal.aborted) return;
     const doc = result.ok ? result.value.items[0] ?? null : null;
     select(doc, doc ? null : citation);
   }
 
-  const listed = pending || error ? [] : page?.items ?? [];
+  const loading = pending || (!error && (page?.offset !== offset || page?.limit !== pageSize));
+  const listed = loading || error ? [] : page?.items ?? [];
   const selected = external ? null : picked ?? listed[0];
-  const docs = picked && !listed.some((doc) => doc.doc_id === picked.doc_id) ? [picked, ...listed] : listed;
   const count = (source: Source) => (page?.counts[source] ?? 0).toLocaleString("ko-KR");
 
   return (
@@ -285,34 +353,37 @@ export function ResearchWorkspace() {
               <input aria-label="관련 자산" placeholder="자산 티커" maxLength={32} value={search.asset} onChange={(event) => setSearch({ ...search, asset: event.target.value })} className={`${input} w-[6.75rem]`} />
               <button className={button}>검색</button>
             </form>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <ul className="divide-y divide-line">
-                {docs.map((doc) => (
-                  <li key={doc.doc_id}>
-                    <button type="button" aria-current={doc.doc_id === selected?.doc_id ? "true" : undefined} onClick={() => { citationRequest.current?.abort(); select(doc, null); }} className="block w-full rounded-lg px-3 py-2.5 text-left hover:bg-tint/[0.04] aria-current:bg-tint/[0.08]">
+                {listed.map((doc) => (
+                  <li key={doc.doc_id} style={{ height: ROW_HEIGHT }}>
+                    <button type="button" aria-current={doc.doc_id === selected?.doc_id ? "true" : undefined} onClick={() => { citationRequest.current?.abort(); select(doc, null); }} className="block h-full w-full rounded-lg px-3 py-2 text-left hover:bg-tint/[0.04] aria-current:bg-tint/[0.08]">
                       <span className="block text-xs text-ink-3">{sources[doc.source]} · {dateOnly.format(new Date(doc.published_at))}</span>
                       <span className="mt-1 line-clamp-2 break-words text-[15px] leading-snug">{doc.title}</span>
                     </button>
                   </li>
                 ))}
               </ul>
-              {pending && <p role="status" className="my-3 text-sm text-ink-3">문서를 불러오는 중이에요.</p>}
+              {loading && <p role="status" className="my-3 text-sm text-ink-3">문서를 불러오는 중이에요.</p>}
               {error && <p role="alert" className="my-3 text-sm text-ink-2">{error}</p>}
               {error && <button className={button} onClick={() => { setError(""); setPending(true); setReload((value) => value + 1); }}>다시 시도</button>}
-              {!pending && !error && page?.total === 0 && <p className="py-3 text-sm text-ink-3">검색 조건에 맞는 문서가 없어요.</p>}
+              {!loading && !error && page?.total === 0 && <p className="py-3 text-sm text-ink-3">검색 조건에 맞는 문서가 없어요.</p>}
             </div>
-            {page && (
               <footer aria-label="문서 페이지" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                <p className="text-xs tabular-nums text-ink-2">{page.total > 0 && `${(page.offset + 1).toLocaleString("ko-KR")}–${(page.offset + page.items.length).toLocaleString("ko-KR")} / `}{page.total.toLocaleString("ko-KR")}건</p>
+                <p className="text-xs tabular-nums text-ink-2">{page && (page.total > 0
+                  ? `${(page.offset + 1).toLocaleString("ko-KR")}–${(page.offset + page.items.length).toLocaleString("ko-KR")} / ${page.total.toLocaleString("ko-KR")}건`
+                  : "0건")}</p>
                 <div className="flex gap-1.5">
-                  <button type="button" className={button} disabled={pending || offset === 0} onClick={() => changePage(offset - PAGE_SIZE)}>이전</button>
-                  <button type="button" className={button} disabled={pending || offset + PAGE_SIZE >= page.total} onClick={() => changePage(offset + PAGE_SIZE)}>다음</button>
+                  <button type="button" className={button} disabled={loading || !!error || offset === 0} onClick={() => changePage(offset - pageSize)}>이전</button>
+                  <button type="button" className={button} disabled={loading || !!error || offset + pageSize >= (page?.total ?? 0)} onClick={() => changePage(offset + pageSize)}>다음</button>
                 </div>
               </footer>
-            )}
           </section>
           <article ref={detail} tabIndex={-1} aria-label="문서 상세" className={`glass min-h-0 min-w-0 overflow-y-auto overscroll-contain rounded-2xl p-4 outline-none sm:p-6 ${mobileDetail ? "block" : "hidden lg:block"}`}>
             <button type="button" onClick={() => setMobileDetail(false)} className={`${button} mb-4 lg:hidden`}>← 문서 목록</button>
+            {picked && !listed.some((doc) => doc.doc_id === picked.doc_id) && (
+              <p className="mb-3 text-sm font-medium">인용 문서</p>
+            )}
             {selected ? <Detail doc={selected} filterAsset={(asset) => {
               setSearch({ ...search, asset });
               selectFilters({ ...filters, asset });

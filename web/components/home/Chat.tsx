@@ -4,9 +4,14 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { FormEvent, Fragment, ReactNode, useEffect, useRef, useState } from "react";
 
+import { ChatVisual } from "@/components/home/ChatVisual";
 import { HoldingsAssistant } from "@/components/home/HoldingsAssistant";
 import { EASE } from "@/components/motion/primitives";
+import { type ChatVisual as Visual, chatVisual } from "@/lib/chat-visual";
+import type { DashboardData } from "@/lib/dashboard";
 import { type ChatTurn, chatApi } from "@/lib/source";
+
+type DisplayTurn = ChatTurn & { chart?: Visual };
 
 const MAX_TURNS = 20; // API 제한과 같다.
 const SUGGESTIONS = [
@@ -50,7 +55,7 @@ const ERRORS: Record<string, string> = {
   network_error: "네트워크에 연결할 수 없어요.",
 };
 
-/** 로보어드바이저 대화. 근거는 서버가 붙이고(보유 비중·엔진 제안), 여기서는 질문과 가이드 답만 보낸다. */
+/** 로보어드바이저 채팅. 근거는 서버가 붙이고(보유 비중·엔진 제안), 여기서는 질문과 가이드 답만 보낸다. */
 export function Chat({
   enabled,
   loggedIn,
@@ -58,6 +63,7 @@ export function Chat({
   userId,
   embedded = false,
   openHoldings = false,
+  data = null,
 }: {
   enabled: boolean;
   loggedIn: boolean;
@@ -66,15 +72,19 @@ export function Chat({
   /** 떠 있는 패널(ChatFab) 안에서 쓸 때 카드 테두리 없이 남은 높이를 채운다. */
   embedded?: boolean;
   openHoldings?: boolean;
+  data?: DashboardData | null;
 }) {
   const storage = `ra-chat:${userId}`;
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [turns, setTurns] = useState<DisplayTurn[]>([]);
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [holdingEntry, setHoldingEntry] = useState<"closed" | "open" | "saved">(openHoldings ? "open" : "closed");
   const [error, setError] = useState<string | null>(null);
   const log = useRef<HTMLDivElement>(null);
+  const currentData = useRef(data);
+
+  useEffect(() => { currentData.current = data; }, [data]);
 
   useEffect(() => {
     try {
@@ -107,9 +117,15 @@ export function Chat({
     setDraft("");
     setPending(true);
     const answers = Object.fromEntries(Object.entries(guide).filter(([, v]) => !v.startsWith("__")));
-    const result = await chatApi.send(next, answers);
+    const result = await chatApi.send(next.map(({ role, content }) => ({ role, content })), answers);
     setPending(false);
-    if (result.ok) setTurns([...next, { role: "assistant" as const, content: result.value.reply }].slice(-MAX_TURNS));
+    if (result.ok) {
+      setTurns([...next, {
+        role: "assistant" as const,
+        content: result.value.reply,
+        chart: chatVisual(content, result.value, currentData.current),
+      }].slice(-MAX_TURNS));
+    }
     else {
       setTurns(turns);
       setDraft(content);
@@ -125,7 +141,7 @@ export function Chat({
   if (!enabled) {
     return (
       <section className={embedded ? "p-5" : "glass rounded-2xl p-6"}>
-        <p className="text-[16px] font-medium">로보어드바이저와 대화</p>
+        <p className="text-[16px] font-medium">로보어드바이저와 채팅</p>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
           로그인하면 내 자산과 엔진 제안을 근거로 궁금한 점에 답해 드려요.
         </p>
@@ -141,9 +157,9 @@ export function Chat({
   return (
     <section
       className={embedded ? "flex min-h-0 flex-1 flex-col" : "glass flex max-h-[min(720px,calc(100dvh-140px))] flex-col rounded-2xl"}
-      aria-label="로보어드바이저와 대화"
+      aria-label="로보어드바이저와 채팅"
     >
-      <div ref={log} role="log" aria-label="대화 기록" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={log} role="log" aria-label="채팅 기록" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-5 sm:px-6 sm:py-7">
         {turns.length === 0 && holdingEntry === "closed" && (
           <div className="space-y-2 py-3 sm:pb-8 sm:pt-[clamp(2rem,12dvh,9rem)]">
@@ -182,6 +198,7 @@ export function Chat({
               >
                 {turn.role === "user" ? turn.content : render(turn.content)}
               </div>
+              {turn.chart && <ChatVisual chart={turn.chart} />}
             </motion.div>
           ))}
         </AnimatePresence>

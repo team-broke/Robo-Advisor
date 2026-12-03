@@ -43,10 +43,8 @@ const ENGINE = "PPO 자산배분 엔진";
 const STALE_DAYS = 45; // 월말 리밸런싱 기준으로 한 달 반이 지나면 오래된 자료로 본다.
 
 const views = [
-  { id: "summary", label: "요약" },
-  { id: "proposal", label: "비중 제안" },
-  { id: "performance", label: "성과" },
-  { id: "evidence", label: "근거와 위험" },
+  { id: "portfolio", label: "포트폴리오" },
+  { id: "analysis", label: "성과·위험" },
 ] as const;
 type View = (typeof views)[number]["id"];
 const performanceViews = [
@@ -58,7 +56,7 @@ type Profile = { answers?: Record<string, number>; risk_type?: string } | null;
 
 export function Home({ profile, holdings, userId }: { profile: Profile; holdings: Holdings | null; userId: string }) {
   const source = apiSource;
-  const [view, setView] = useState<View>("summary");
+  const [view, setView] = useState<View>("portfolio");
   const [performanceView, setPerformanceView] = useState<"returns" | "strategies">("returns");
   const [data, setData] = useState<DashboardData | null>(null);
   const storageKey = "ra-guide:api";
@@ -108,14 +106,9 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
     : null;
 
   const openCompare = useCallback(() => {
-    setView("summary");
+    setView("portfolio");
     setShowCompare(true);
     setKept(false);
-    requestAnimationFrame(() =>
-      document
-        .getElementById("compare")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-    );
   }, []);
   const keep = useCallback(() => {
     setKept(true);
@@ -144,16 +137,35 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
     setLast(null);
   }, []);
 
+  const comparisonRows = view === "portfolio" && showCompare ? rows : null;
+
   const tag = (asOf: string | null) => (asOf ? <Tag>기준 {asOf.slice(0, 10)}</Tag> : null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+      <header className="flex shrink-0 flex-col items-start gap-2.5">
         <h1 className="text-xl font-medium tracking-tight sm:text-2xl">개요</h1>
         <ViewTabs label="개요 보기" views={views} selected={view} select={setView} />
       </header>
-      <div key={view} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-0.5">
-      {view === "summary" && <>
+      <AnimatePresence initial={false} mode="wait">
+      <motion.div
+        key={comparisonRows ? "comparison" : view}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.16 }}
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-0.5"
+      >
+      {comparisonRows ? (
+        <Comparison
+          rows={comparisonRows}
+          answers={answers}
+          focus={answers.drift === "look" ? (drifted?.asset ?? null) : null}
+          onKeep={keep}
+          onClose={() => setShowCompare(false)}
+        />
+      ) : <>
+      {view === "portfolio" && <>
       <Onboarding data={data} profile={profile} />
 
       {rows && drifted && !showCompare && (
@@ -165,8 +177,8 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
         <Skeleton />
       ) : (
         <>
-          {view === "summary" && <>
-          <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+          {view === "portfolio" && <>
+          <div className="grid gap-4">
             <VerdictCard
               data={data}
               rows={rows}
@@ -209,25 +221,8 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
             onUndo={undo}
           />
 
-          <div id="compare" className="scroll-mt-6">
-            <AnimatePresence mode="popLayout">
-              {showCompare && rows && (
-                <Comparison
-                  key="compare"
-                  rows={rows}
-                  answers={answers}
-                  focus={
-                    answers.drift === "look" ? (drifted?.asset ?? null) : null
-                  }
-                  onKeep={keep}
-                  onClose={() => setShowCompare(false)}
-                />
-              )}
-            </AnimatePresence>
-          </div>
-
           </>}
-          {view !== "summary" && (!data.proposal &&
+          {!data.proposal &&
           !data.cumulative &&
           !data.strategies &&
           !data.signals &&
@@ -235,7 +230,7 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
             <EngineEmpty />
           ) : (
             <>
-              {view === "proposal" && <DashboardGroup id="overview-proposal" title="제안 살펴보기" note="엔진이 제안한 비중과 지금 비중의 차이" className="md:grid-cols-2 xl:grid-cols-3">
+              {view === "portfolio" && <DashboardGroup id="overview-proposal" title="비중 제안" note="내 보유 비중과 엔진 제안 비교" className="md:grid-cols-2 xl:grid-cols-3">
               <Expandable
                 id="allocation"
                 onOpen={detail.show}
@@ -281,7 +276,7 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
                 />
               </Expandable>
               </DashboardGroup>}
-              {view === "performance" && <DashboardGroup id="overview-performance" title="성과" note="같은 기간 다른 전략과 견준 결과" className="lg:grid-cols-[minmax(0,1.7fr)_minmax(240px,1fr)] lg:[&>div>div]:h-full">
+              {view === "analysis" && <DashboardGroup id="overview-performance" title="성과" note="같은 기간 다른 전략과 견준 결과" className="lg:grid-cols-[minmax(0,1.7fr)_minmax(240px,1fr)] lg:[&>div>div]:h-full">
               <ViewTabs label="성과 보기" views={performanceViews} selected={performanceView} select={setPerformanceView} className="lg:hidden" />
               <div className={performanceView === "returns" ? "min-w-0" : "hidden min-w-0 lg:block"}>
               <Expandable
@@ -305,7 +300,7 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
               </Expandable>
               </div>
               </DashboardGroup>}
-              {view === "evidence" && <DashboardGroup id="overview-risk" title="근거와 위험" note="왜 이렇게 제안했는지, 얼마나 흔들릴 수 있는지" className="md:grid-cols-2 xl:grid-cols-3">
+              {view === "analysis" && <DashboardGroup id="overview-risk" title="근거와 위험" note="왜 이렇게 제안했는지, 얼마나 흔들릴 수 있는지" className="md:grid-cols-2 xl:grid-cols-3">
               <Expandable
                 id="signals"
                 onOpen={detail.show}
@@ -334,9 +329,9 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
               )}
               </DashboardGroup>}
             </>
-          ))}
+          )}
 
-          {view === "summary" && <p className="text-[12px] leading-relaxed text-ink-4">
+          {view === "portfolio" && <p className="text-[12px] leading-relaxed text-ink-4">
             근거 {ENGINE}
             {data.modelId
               ? ` · 모델 ${data.modelId.slice(0, 12)}`
@@ -347,7 +342,9 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
         </>
       )}
 
-      </div>
+      </>}
+      </motion.div>
+      </AnimatePresence>
       {data && (
         <DetailOverlay
           open={detail.open}
@@ -358,6 +355,7 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
         />
       )}
       <ChatFab
+        data={data}
         userId={userId}
         enabled
         loggedIn

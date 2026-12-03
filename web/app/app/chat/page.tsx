@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ChatWorkspace } from "@/components/home/ChatWorkspace";
 import { currentHoldings, currentUser } from "@/lib/server-api";
 
-export const metadata: Metadata = { title: "대화 · Robo-Advisor" };
+export const metadata: Metadata = { title: "채팅 · Robo-Advisor" };
 
 export default async function ChatPage({ searchParams }: { searchParams: Promise<{ holdings?: string }> }) {
   const user = await currentUser();

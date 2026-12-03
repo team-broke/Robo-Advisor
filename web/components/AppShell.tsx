@@ -10,12 +10,12 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 const pages = [
   { href: "/app", label: "개요" },
   { href: "/app/research", label: "뉴스·공시" },
-  { href: "/app/chat", label: "대화" },
+  { href: "/app/chat", label: "채팅" },
   { href: "/app/portfolio", label: "내 자산" },
   { href: "/app/account", label: "내 정보" },
 ];
 
-const navItem = "rounded-lg text-ink-2 transition-colors hover:bg-tint/[0.05] hover:text-ink aria-[current=page]:bg-tint/[0.09] aria-[current=page]:font-medium aria-[current=page]:text-ink";
+const navItem = "app-nav-item rounded-lg text-ink-2 transition-colors hover:bg-tint/[0.05] hover:text-ink aria-[current=page]:bg-tint/[0.09] aria-[current=page]:font-medium aria-[current=page]:text-ink";
 
 export function AppShell({ name, children }: { name: string; children: ReactNode }) {
   const path = usePathname();

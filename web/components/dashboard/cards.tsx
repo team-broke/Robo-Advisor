@@ -271,7 +271,7 @@ function Dot({ active = false }: { active?: boolean }) {
 }
 
 /** 누적 수익 스파크라인 */
-export function TrendCard({ points, tag, delay = 0 }: { points: Point[] | null; tag?: ReactNode; delay?: number }) {
+export function TrendCard({ points, tag, delay = 0, compact = false }: { points: Point[] | null; tag?: ReactNode; delay?: number; compact?: boolean }) {
   if (!points?.length) {
     return (
       <Card title="PPO 백테스트 누적 수익" tag={tag}>
@@ -287,14 +287,14 @@ export function TrendCard({ points, tag, delay = 0 }: { points: Point[] | null; 
           value={last}
           format={(v) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)}%`}
           delay={delay}
-          className="text-4xl font-light sm:text-5xl"
+          className={compact ? "text-3xl font-light" : "text-4xl font-light sm:text-5xl"}
         />
         <span className="text-xs text-ink-2">
           {points[0].timestamp.slice(0, 10)} – {points[points.length - 1].timestamp.slice(0, 10)}
         </span>
       </p>
-      <div className="mt-5 pb-5">
-        <Sparkline values={points.map((p) => p.value)} stretch className="block h-[clamp(9rem,33dvh,18rem)] w-full lg:h-[clamp(16rem,48dvh,30rem)]" delay={delay} />
+      <div className={compact ? "mt-3" : "mt-5 pb-5"}>
+        <Sparkline values={points.map((p) => p.value)} stretch className={compact ? "block h-20 w-full" : "block h-[clamp(9rem,33dvh,18rem)] w-full lg:h-[clamp(16rem,48dvh,30rem)]"} delay={delay} />
       </div>
     </Card>
   );
@@ -387,7 +387,7 @@ export function DigestCard({ rows, tag, action }: { rows: Row[] | null; tag?: Re
 }
 
 /** 전략별 누적 수익 막대 */
-export function StrategyCard({ strategies, tag }: { strategies: StrategyRow[] | null; tag?: ReactNode }) {
+export function StrategyCard({ strategies, tag, compact = false }: { strategies: StrategyRow[] | null; tag?: ReactNode; compact?: boolean }) {
   const rows = strategies?.flatMap(({ name, cumulative }) => cumulative === null ? [] : [{ name, value: cumulative }]) ?? [];
   if (!rows.length) {
     return (
@@ -407,7 +407,7 @@ export function StrategyCard({ strategies, tag }: { strategies: StrategyRow[] | 
         <div className="flex gap-2 sm:gap-3">
           {rows.map(({ name, value }) => (
             <div key={name} className="min-w-0 flex-1 text-center">
-              <div className="relative mx-auto h-[clamp(9rem,27dvh,16rem)] w-4/5 max-w-[84px] lg:h-[clamp(12rem,38dvh,25rem)]">
+              <div className={`relative mx-auto w-4/5 max-w-[84px] ${compact ? "h-24" : "h-[clamp(9rem,27dvh,16rem)] lg:h-[clamp(12rem,38dvh,25rem)]"}`}>
                 <span
                   aria-hidden
                   className={`absolute inset-x-0 min-h-0.5 rounded-md ${name.toUpperCase() === "PPO" ? "bg-ink/85" : "hatch"}`}
