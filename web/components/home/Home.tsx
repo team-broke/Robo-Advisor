@@ -223,7 +223,7 @@ export function Home({ profile, holdings, userId, view = "portfolio" }: { profil
             <EngineEmpty />
           ) : (
             <>
-              {view === "portfolio" && <DashboardGroup id="overview-proposal" title="비중 제안" note="내 보유 비중과 엔진 제안 비교" className="md:grid-cols-3 md:[&>div>section]:p-4">
+              {view === "portfolio" && <DashboardGroup id="overview-proposal" title="비중 제안" note="내 보유 비중과 엔진 제안 비교" className="md:grid-cols-3 md:[&>div>section]:p-4 md:[&>div>section>div]:mt-2 md:[&_ol]:space-y-2.5">
               <Expandable
                 id="allocation"
                 onOpen={detail.show}
@@ -300,6 +300,7 @@ export function Home({ profile, holdings, userId, view = "portfolio" }: { profil
                 hidden={detail.open === "signals"} returning={detail.returning === "signals"} onSettled={detail.settled}
               >
                 <SignalsCard
+                  limit={4}
                   signals={data.signals}
                   output={data.signalOutput}
                 />
@@ -736,7 +737,7 @@ function AnovaCard({ anova }: { anova: NonNullable<DashboardData["anova"]> }) {
                 <span className="mr-1.5 text-[11px] text-ink-4">검정 {r.test}</span>
                 {r.label}
               </span>
-              <span className="flex items-center gap-2">
+              <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
                 <span className="tabular text-[12px] text-ink-3">
                   p={r.p !== null ? r.p.toFixed(3) : "–"}
                 </span>
