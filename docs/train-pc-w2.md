@@ -155,7 +155,8 @@ ANOVA와 그림은 `PYTHONPATH=. python scripts/report_w2_anova.py --runs artifa
 18개 학습·비교는 `scripts/run_2018_sweep.sh`(로그 `~/ra-runs/sweep-2018.log`)로 돌린다.
 
 - 실행 이름: `w1-2018-<보상>-seed<seed>-v1`, `w2-2018-<보상>-seed<seed>-v1`
-- 서빙 모델: W2에서 선택 보상(`sharpe`) 중 Validation 최고 seed(`w2-2018-sharpe-seed2024-v1`). SHAP과
+- 이전 서빙 모델(2026-12-03까지): W2에서 선택 보상(`sharpe`) 중 Validation 최고 seed(`w2-2018-sharpe-seed2024-v1`).
+  현재 서비스 모델과 묶음 생성 절차는 [상대 추세 PPO 보고서](report/w2-relative-trend-100k.md) 8절을 따른다. SHAP과
   `derived_serving`은 6절과 같은 명령을 이 실행에 쓴다. 긴 Train은 Safe-Guard에 걸리므로 SHAP 배경 재생은
   관찰 모드로 돈다(#190).
 

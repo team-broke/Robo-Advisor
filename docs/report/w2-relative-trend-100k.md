@@ -189,3 +189,30 @@
 - **MVO 의존**: 정책이 MVO 모드를 자주 골라, 성과의 상당 부분이 MVO 배분과 Safe-Guard에서 나왔다. 같은 기간 Safe-Guard 없는 MVO는 Sharpe 0.752였다.
 - **표본 부족**: seed는 3개다. 공식 rolling 평가와 seed 5개 기준과는 다르다.
 - **원천 승인**: 가격 기준 수익률이고, 원천 승인 범위(training_approved=false)는 기존과 같다.
+
+## 10. 재현 (학습 PC)
+
+```bash
+cd ~/ra-trend && export PYTHONPATH=$PWD/src:$PWD
+PY=~/Robo-Advisor/.venv/bin/python
+R=~/ra-regime-20261203
+
+# 1) 단일 10만 스텝 학습 (4개 창 × seed 3개)
+$PY -m scripts.run_walk_forward_recovery ~/w2-mix-196 ~/w2long-inputs/benchmark-returns.csv \
+    $R/run-trend-final100k --trend-modes --workers 4 --checkpoints 100000
+
+# 2) 2026 보류 구간 평가 (동결 설정: 2026-freeze-final100k.json)
+$PY -m scripts.evaluate_frozen_2026 $R/2026-freeze-final100k.json \
+    $R/run-trend-final100k/2025-replay/seed-42.zip ~/w2-mix-196/2025-replay/preflight.json \
+    $R/run-trend-final100k/2025-replay/daily.parquet $R/2026-sources ~/w2long-inputs/raw \
+    $R/holdout-2026-final100k
+
+# 3) 서빙 묶음 생성
+$PY -m scripts.export_trend_serving $R/2026-freeze-final100k.json \
+    $R/run-trend-final100k/2025-replay/seed-42.zip ~/w2-mix-196/2025-replay/preflight.json \
+    $R/run-trend-final100k/2025-replay/daily.parquet $R/2026-sources ~/w2long-inputs/raw \
+    $R/run-trend-final100k ~/ra-runs/served/w2-trend-final100k-seed42 \
+    --anova-bundle <기존 서빙 묶음> --risk-tags <기존 risk_monitor.json>
+```
+
+진행도 확인은 `bash ~/ra-runs/progress.sh <로그> 12 4`를 쓴다.
