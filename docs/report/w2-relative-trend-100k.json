@@ -676,5 +676,26 @@
     "trend_126d__KODEX_200": 0.0638,
     "market_trend_63d": 0.0561,
     "trend_63d__KODEX_200": 0.0497
+  },
+  "two_window_2025_2026": {
+    "protocol": "docs/evaluation-protocol.md 5절: 두 테스트 윈도우를 이어 붙인 2년 수익률",
+    "observations": 448,
+    "ppo": {
+      "sharpe": 2.0,
+      "cumulative_return": 1.02
+    },
+    "equal": {
+      "sharpe": 0.684,
+      "cumulative_return": 0.185
+    },
+    "market": {
+      "sharpe": 1.128,
+      "cumulative_return": 0.586
+    },
+    "sharpe_delta_vs_equal": 1.315,
+    "sharpe_delta_vs_market": 0.871,
+    "return_delta_vs_market": 0.434,
+    "achieved": true,
+    "note": "Validation으로 고른 seed 42 하나 기준. 프로토콜의 seed 5개 평균은 아님"
   }
 }
