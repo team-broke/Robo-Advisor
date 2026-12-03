@@ -8,11 +8,10 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ClassLegend, Donut } from "@/components/dashboard/cards";
 import { EASE } from "@/components/motion/primitives";
 import { CASH, type Weights, displayName, percent } from "@/lib/advisor";
-import { formatWon, parseAmount, readableWon } from "@/lib/amount";
+import { MAX_AMOUNT, formatWon, parseAmount, readableWon } from "@/lib/amount";
 import { ASSETS, type AssetClass, CLASSES, assetClass } from "@/lib/dashboard";
 import { type Holdings, holdingsApi } from "@/lib/source";
 
-const MAX_AMOUNT = 1e13;
 const PICKABLE = [...ASSETS, CASH];
 const QUICK = ["SPY", "KODEX_200TR", "IEF", CASH];
 
@@ -117,6 +116,9 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
           <div>
             <h1 className="text-[clamp(22px,2.2vw,28px)] font-medium tracking-tight">내 보유 자산</h1>
             <p className="mt-1.5 text-[13px] text-ink-2">가진 자산만 추가하고 현재 평가금액을 적어 주세요.</p>
+            <Link href="/app/chat?holdings=1" className="mt-3 inline-block rounded-full border border-line px-3 py-1.5 text-xs text-ink-2 hover:bg-tint/[0.08] hover:text-ink">
+              대화로 보유 자산 입력
+            </Link>
           </div>
           {lines.length > 0 && (
             <p className="text-[12px] text-ink-3">{lines.length}개 자산</p>
@@ -283,7 +285,7 @@ export function HoldingsForm({ initial }: { initial: Holdings | null }) {
         )}
       </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/85 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-[calc(var(--app-mobile-nav-height)+env(safe-area-inset-bottom))] z-40 border-t border-line bg-bg/85 backdrop-blur-md lg:bottom-0 lg:left-60">
         <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0 flex-1">
             {status ? (

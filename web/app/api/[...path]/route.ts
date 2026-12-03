@@ -8,6 +8,7 @@ import {
   errorBody,
   expectedOrigin,
   isAllowed,
+  isResearchPath,
   issuesSession,
   sameOrigin,
   sessionCookie,
@@ -49,6 +50,23 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
 
   let upstream: Response;
   try {
+    if (isResearchPath(path)) {
+      const session = token
+        ? await fetch(`${API_BASE_URL}/me`, {
+            headers: upstreamHeaders(request.headers, token),
+            cache: "no-store",
+            signal: AbortSignal.timeout(5000),
+          })
+        : null;
+      if (!session || session.status === 401) {
+        return NextResponse.json(errorBody("unauthorized", "Sign in to use research", correlationId), {
+          status: 401,
+          headers: { "cache-control": "no-store" },
+        });
+      }
+      if (!session.ok) throw new Error("Research session could not be verified");
+    }
+
     upstream = await fetch(`${API_BASE_URL}/${path}${request.nextUrl.search}`, {
       method,
       headers: upstreamHeaders(request.headers, token),

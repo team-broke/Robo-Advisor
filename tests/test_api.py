@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from robo_advisor.api.app import create_app
 from robo_advisor.api.services import NotFoundError, ServiceUnavailableError, Services
 from robo_advisor.research.contracts import ResearchResult
+from robo_advisor.research.ingestion import ResearchDocument
 from robo_advisor.schemas.common import AssetWeight, PortfolioWeights
 
 AS_OF = "2024-03-04T06:30:00Z"
@@ -70,7 +71,8 @@ def research_result(question="SPY 위험 요인"):
 
 
 class FakeResearch:
-    def __init__(self, cached=None):
+    def __init__(self, cached=None, documents=()):
+        self.documents = documents
         self.cache = cached
         self.submitted = []
 
@@ -199,6 +201,67 @@ def test_explain_rejects_out_of_range_top_k(top_k):
     assert response.status_code == 422
 
 
+def test_research_documents_filters_visible_corpus_and_paginates():
+    def document(doc_id, source, title, summary, date, assets, available_at=None):
+        return ResearchDocument(
+            doc_id=doc_id,
+            source=source,
+            source_name=source.upper(),
+            title=title,
+            summary=summary,
+            url=f"https://example.org/{doc_id}",
+            canonical_url=f"https://example.org/{doc_id}",
+            content_hash=doc_id,
+            published_at=date,
+            available_at=available_at or date,
+            fetched_at=date,
+            availability_basis="official_publication",
+            related_assets=assets,
+        )
+
+    documents = (
+        document("a", "dart", "공시", "RSI 변경", "2024-01-01T00:00:00Z", ("SPY",)),
+        document("b", "rss", "Morning news", "Rsi and bonds", "2024-01-02T00:00:00Z", ("IEF",)),
+        document("c", "naver_news", "RSI News", "요약", "2024-01-02T00:00:00Z", ("SPY",)),
+        document(
+            "hidden",
+            "dart",
+            "아직 이용 불가",
+            "RSI",
+            "2024-01-01T00:00:00Z",
+            ("SPY",),
+            "2099-01-01T00:00:00Z",
+        ),
+    )
+    api = client(research=FakeResearch(documents=documents))
+
+    first = api.get("/research/documents", params={"q": "rsi", "limit": 1}).json()
+    assert [item["doc_id"] for item in first["items"]] == ["c"]
+    assert (first["total"], first["offset"], first["limit"]) == (3, 0, 1)
+    assert first["counts"] == {"dart": 1, "rss": 1, "naver_news": 1}
+    second = api.get("/research/documents", params={"limit": 1, "offset": 1}).json()
+    assert [item["doc_id"] for item in second["items"]] == ["b"]
+
+    filtered = api.get(
+        "/research/documents", params={"source": "dart", "q": "rSi", "asset": "SPY"}
+    ).json()
+    assert filtered["total"] == 1
+    assert filtered["items"][0]["related_assets"] == ["SPY"]
+    assert filtered["items"][0]["url"] == "https://example.org/a"
+    assert api.get("/research/documents", params={"doc_id": "c"}).json()["total"] == 1
+    assert api.get("/research/documents", params={"doc_id": "hidden"}).json()["total"] == 0
+
+
+@pytest.mark.parametrize("params", [{"source": "unknown"}, {"offset": -1}, {"limit": 101}])
+def test_research_documents_rejects_invalid_filters(params):
+    response = client(research=FakeResearch()).get("/research/documents", params=params)
+    assert response.status_code == 422
+
+
+def test_research_documents_reports_unavailable_corpus():
+    assert client().get("/research/documents").status_code == 503
+
+
 def test_research_cache_hit_returns_result_synchronously():
     research = FakeResearch(cached=research_result())
     response = client(research=research).post(
@@ -275,6 +338,7 @@ def test_openapi_documents_examples_for_every_endpoint():
         "/research",
         "/backtest",
         "/research/jobs/{job_id}",
+        "/research/documents",
         "/dashboard/{section}",
         "/dashboard/{section}/plots/{plot_id}",
         "/auth/signup",

@@ -4,10 +4,10 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { FormEvent, Fragment, ReactNode, useEffect, useRef, useState } from "react";
 
+import { HoldingsAssistant } from "@/components/home/HoldingsAssistant";
 import { EASE } from "@/components/motion/primitives";
 import { type ChatTurn, chatApi } from "@/lib/source";
 
-const STORAGE = "ra-chat";
 const MAX_TURNS = 20; // API 제한과 같다.
 const SUGGESTIONS = [
   "왜 이렇게 조정하라고 하나요?",
@@ -53,42 +53,54 @@ export function Chat({
   enabled,
   loggedIn,
   guide,
+  userId,
   embedded = false,
+  openHoldings = false,
 }: {
   enabled: boolean;
   loggedIn: boolean;
   guide: Record<string, string>;
+  userId: string;
   /** 떠 있는 패널(ChatFab) 안에서 쓸 때 카드 테두리 없이 남은 높이를 채운다. */
   embedded?: boolean;
+  openHoldings?: boolean;
 }) {
+  const storage = `ra-chat:${userId}`;
   const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
+  const [holdingEntry, setHoldingEntry] = useState<"closed" | "open" | "saved">(openHoldings ? "open" : "closed");
   const [error, setError] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
-      const saved = sessionStorage.getItem(STORAGE);
+      const saved = sessionStorage.getItem(storage);
       if (saved) setTurns(JSON.parse(saved));
     } catch {
       /* 무시 */
     }
-  }, []);
+    setReady(true);
+  }, [storage]);
   useEffect(() => {
+    if (!ready) return;
     try {
-      sessionStorage.setItem(STORAGE, JSON.stringify(turns));
+      sessionStorage.setItem(storage, JSON.stringify(turns));
     } catch {
       /* 무시 */
     }
     end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [turns, pending]);
+  }, [turns, pending, ready, storage]);
+  useEffect(() => {
+    if (holdingEntry !== "closed") end.current?.scrollIntoView({ block: "nearest" });
+  }, [holdingEntry]);
 
   async function send(text: string) {
     const content = text.trim().slice(0, 2000);
-    if (!content || pending) return;
+    if (!content || pending || !ready) return;
     setError(null);
-    const next = [...turns, { role: "user" as const, content }].slice(-MAX_TURNS);
+    const next = [...turns, { role: "user" as const, content }].slice(-(MAX_TURNS - 1));
     setTurns(next);
     setDraft("");
     setPending(true);
@@ -96,7 +108,11 @@ export function Chat({
     const result = await chatApi.send(next, answers);
     setPending(false);
     if (result.ok) setTurns([...next, { role: "assistant" as const, content: result.value.reply }].slice(-MAX_TURNS));
-    else setError(ERRORS[result.code] ?? ERRORS.service_unavailable);
+    else {
+      setTurns(turns);
+      setDraft(content);
+      setError(ERRORS[result.code] ?? ERRORS.service_unavailable);
+    }
   }
 
   function submit(event: FormEvent) {
@@ -130,7 +146,7 @@ export function Chat({
           <div>
             <p className="text-[15px] font-medium">무엇이든 물어보세요</p>
             <p className="mt-1.5 text-[12px] leading-relaxed text-ink-3">
-              내 보유 비중과 엔진 제안만 근거로 답해요. 비중을 바꾸거나 매매하지 않고, 투자 권유가 아니에요.
+              내 보유 비중과 엔진 제안만 근거로 답해요. 투자 판단을 돕는 교육용 서비스예요.
             </p>
             <div className="mt-4 flex flex-col items-start gap-2">
               {SUGGESTIONS.map((s) => (
@@ -184,9 +200,24 @@ export function Chat({
             {error}
           </p>
         )}
+        {holdingEntry === "open" && <HoldingsAssistant onClose={() => setHoldingEntry("closed")} onSaved={() => setHoldingEntry("saved")} />}
+        {holdingEntry === "saved" && (
+          <div className="rounded-xl border border-line p-3 text-sm">
+            <p role="status">보유 자산을 저장했어요. 업데이트된 내역으로 포트폴리오를 살펴볼게요.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={() => void send("방금 저장한 내 자산 비중과 가장 큰 위험을 알려줘.")} disabled={pending} className="rounded-full border border-line px-3 py-1.5 text-xs text-ink-2 hover:text-ink disabled:opacity-50">내 포트폴리오 분석</button>
+              <Link href="/app/portfolio" className="rounded-full border border-line px-3 py-1.5 text-xs text-ink-2 hover:text-ink">저장한 내역 보기</Link>
+            </div>
+          </div>
+        )}
         <div ref={end} />
       </div>
-      <form onSubmit={submit} className="flex gap-2 border-t border-line p-3">
+      <div className="border-t border-line px-3 pt-3">
+        <button type="button" onClick={() => setHoldingEntry("open")} disabled={holdingEntry === "open"} className="rounded-full border border-line px-3 py-1.5 text-xs text-ink-2 hover:bg-tint/[0.08] hover:text-ink disabled:opacity-50">
+          보유 자산 입력
+        </button>
+      </div>
+      <form onSubmit={submit} className="flex gap-2 p-3">
         <label htmlFor="chat-input" className="sr-only">
           질문
         </label>

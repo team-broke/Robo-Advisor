@@ -7,7 +7,7 @@ import { Chat } from "@/components/home/Chat";
 import { EASE } from "@/components/motion/primitives";
 
 /** 오른쪽 아래 떠 있는 버튼으로 여는 로보어드바이저 대화. 모바일은 전체 화면, 데스크톱은 패널. */
-export function ChatFab({ enabled, loggedIn, guide }: { enabled: boolean; loggedIn: boolean; guide: Record<string, string> }) {
+export function ChatFab({ enabled, loggedIn, guide, userId }: { enabled: boolean; loggedIn: boolean; guide: Record<string, string>; userId: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   // 내려 읽는 동안에는 아이콘만 남겨 카드 내용을 덜 가린다.
@@ -62,7 +62,7 @@ export function ChatFab({ enabled, loggedIn, guide }: { enabled: boolean; logged
                 </svg>
               </button>
             </header>
-            <Chat enabled={enabled} loggedIn={loggedIn} guide={guide} embedded />
+            <Chat userId={userId} enabled={enabled} loggedIn={loggedIn} guide={guide} embedded />
           </motion.div>
         )}
       </AnimatePresence>
@@ -75,7 +75,7 @@ export function ChatFab({ enabled, loggedIn, guide }: { enabled: boolean; logged
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.6, ease: EASE }}
-        className={`fixed bottom-6 right-6 z-50 items-center gap-2 rounded-full bg-ink text-[14px] font-medium text-bg shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] transition-colors hover:bg-ink-hover ${
+        className={`fixed bottom-[calc(var(--app-mobile-nav-height)+env(safe-area-inset-bottom)+0.75rem)] right-6 lg:bottom-6 z-50 items-center gap-2 rounded-full bg-ink text-[14px] font-medium text-bg shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] transition-colors hover:bg-ink-hover ${
           open ? "hidden sm:flex" : "flex"
         } ${compact && !open ? "p-3.5" : "px-5 py-3.5"}`}
       >

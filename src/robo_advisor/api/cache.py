@@ -186,6 +186,7 @@ class ResearchJobs:
         max_workers=2,
         max_jobs=128,
         detailed_runner=None,
+        documents=(),
     ):
         for value in (max_workers, max_jobs):
             if type(value) is not int or value < 1:
@@ -195,6 +196,8 @@ class ResearchJobs:
         self.detailed_runner = detailed_runner or runner
         self.model_id, self.artifact_version = model_id, artifact_version
         self.max_jobs = max_jobs
+        # 뉴스·공시 목록 화면에 그대로 보여 줄 색인 문서(#220).
+        self.documents = tuple(documents)
         self._jobs, self._by_key = OrderedDict(), {}
         self._lock, self._closed = RLock(), False
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="research")

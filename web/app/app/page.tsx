@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { AppHeader } from "@/components/AppHeader";
 import { Home } from "@/components/home/Home";
 import { currentHoldings, currentUser } from "@/lib/server-api";
 
@@ -14,10 +13,5 @@ export default async function AppHome() {
   if (!user) redirect("/login");
   const holdings = await currentHoldings();
 
-  return (
-    <div className="mx-auto min-h-dvh max-w-[1200px] px-4 pb-20 sm:px-6">
-      <AppHeader user={user} active="home" />
-      <Home profile={user.profile ?? null} holdings={holdings} />
-    </div>
-  );
+  return <Home userId={user.id} profile={user.profile ?? null} holdings={holdings} />;
 }
