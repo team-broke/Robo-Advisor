@@ -23,6 +23,8 @@ def resolve_korean_chart_font():
         Path('/usr/share/fonts/truetype/nanum/NanumGothic.ttf'),
         Path('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'),
         Path('/System/Library/Fonts/AppleSDGothicNeo.ttc'),
+        Path.home()/'.fonts'/'NotoSansKR.ttf',
+        Path('/mnt/c/Windows/Fonts/malgun.ttf'),
         Path('C:/Windows/Fonts/malgun.ttf'),
         Path('C:/Windows/Fonts/malgunbd.ttf'),
     ]
@@ -539,7 +541,7 @@ page('APPENDIX','PDF 시각 검수·최종 면책','표·그림·인용·잘림 
 
 css='''
 @page {size:A4; margin: 15mm 17mm 16mm; @bottom-left {content: 'TEAM BROKE  /  RESEARCH REPORT  /  2026-12-03'; color:#81919B; font-family:'Noto Sans CJK KR';font-size:7pt;} @bottom-right {content: counter(page); color:#48646D; font-family:'Noto Sans CJK KR';font-size:9pt;font-weight:bold;}}
-*{box-sizing:border-box}body{font-family:'Noto Sans CJK KR','Apple SD Gothic Neo','NanumSquare',sans-serif;color:#18313E;margin:0;line-height:1.65;letter-spacing:-.18px;font-size:9pt}
+*{box-sizing:border-box}body{font-family:'Noto Sans CJK KR','Noto Sans KR','Apple SD Gothic Neo','NanumSquare','Malgun Gothic',sans-serif;color:#18313E;margin:0;line-height:1.65;letter-spacing:-.18px;font-size:9pt}
 .page{page-break-after:always;position:relative;min-height:247mm;overflow:visible}.page:last-child{page-break-after:auto}
 .page-head{border-bottom:1.4px solid #99ADB6;margin-bottom:18px;padding:4px 0 12px}.numline{font-weight:750;font-size:7.6pt;letter-spacing:1.7px;color:#147D85}.page-head h1{font-size:23pt;line-height:1.29;letter-spacing:-.9px;margin:6px 0 5px;color:#102B39}.deck{font-size:10pt;color:#73848D;margin:0}.page-body{padding:0 1px}
 h2{font-size:11pt;line-height:1.5;color:#1B6575;margin:17px 0 7px;font-weight:740}h3{font-size:9.6pt;color:#224A5C;margin:12px 0 5px}p{margin:9px 0 11px;orphans:3;widows:3}ul{padding-left:18px;margin:8px 0 14px}li{margin:0 0 8px;padding-left:2px}strong,b{font-weight:740} .note{font-size:8pt;color:#6B7C87}.source{border-top:1px solid #DCE6EB;padding-top:7px;margin-top:20px;color:#8499A2;font-size:7pt}
