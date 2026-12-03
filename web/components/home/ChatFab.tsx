@@ -10,6 +10,15 @@ import { EASE } from "@/components/motion/primitives";
 export function ChatFab({ enabled, loggedIn, guide }: { enabled: boolean; loggedIn: boolean; guide: Record<string, string> }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  // 내려 읽는 동안에는 아이콘만 남겨 카드 내용을 덜 가린다.
+  const [compact, setCompact] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 240);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -66,9 +75,9 @@ export function ChatFab({ enabled, loggedIn, guide }: { enabled: boolean; logged
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.6, ease: EASE }}
-        className={`fixed bottom-6 right-6 z-50 items-center gap-2 rounded-full bg-ink px-5 py-3.5 text-[14px] font-medium text-bg shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] transition-colors hover:bg-ink-hover ${
+        className={`fixed bottom-6 right-6 z-50 items-center gap-2 rounded-full bg-ink text-[14px] font-medium text-bg shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] transition-colors hover:bg-ink-hover ${
           open ? "hidden sm:flex" : "flex"
-        }`}
+        } ${compact && !open ? "p-3.5" : "px-5 py-3.5"}`}
       >
         <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
           <path
@@ -79,7 +88,7 @@ export function ChatFab({ enabled, loggedIn, guide }: { enabled: boolean; logged
             strokeLinejoin="round"
           />
         </svg>
-        {open ? "닫기" : "물어보기"}
+        <span className={compact && !open ? "sr-only" : undefined}>{open ? "닫기" : "물어보기"}</span>
       </motion.button>
     </>
   );

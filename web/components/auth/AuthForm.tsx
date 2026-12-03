@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { FormEvent, useState } from "react";
 
 import { Mark } from "@/components/Mark";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { EASE } from "@/components/motion/primitives";
 
 const ERRORS: Record<string, string> = {
@@ -78,7 +77,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <Mark className="size-5" />
             Robo-Advisor
           </Link>
-          <ThemeToggle />
         </div>
         <h1 className="mt-8 text-[26px] font-medium tracking-tight">{signup ? "회원가입" : "로그인"}</h1>
         <p className="mt-2 text-[13px] text-ink-2">

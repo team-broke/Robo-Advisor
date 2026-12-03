@@ -132,21 +132,11 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
 
   return (
     <div className="space-y-5 pb-24">
-      {data && (
-        <Onboarding data={data} profile={profile} />
-      )}
+      <Onboarding data={data} profile={profile} />
 
       {rows && drifted && !showCompare && (
         <DriftAlert row={drifted} onOpen={openCompare} />
       )}
-
-      <Guide
-        question={question}
-        answers={answers}
-        last={last}
-        onAnswer={record}
-        onUndo={undo}
-      />
 
       {data === null ? (
         <Skeleton />
@@ -187,6 +177,14 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
             </Expandable>
           </div>
 
+          <Guide
+            question={question}
+            answers={answers}
+            last={last}
+            onAnswer={record}
+            onUndo={undo}
+          />
+
           <div id="compare" className="scroll-mt-6">
             <AnimatePresence mode="popLayout">
               {showCompare && rows && (
@@ -211,10 +209,8 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
           !data.risk ? (
             <EngineEmpty />
           ) : (
-            <section
-              aria-label="대시보드"
-              className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-            >
+            <div className="space-y-8">
+              <DashboardGroup title="제안 살펴보기" note="엔진이 제안한 비중과 지금 비중의 차이" className="md:grid-cols-2 xl:grid-cols-3">
               <Expandable
                 id="allocation"
                 onOpen={detail.show}
@@ -225,16 +221,6 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
                   rows={rows}
                   asOf={data.proposalAsOf}
                   tag={data.proposalKind === "historical_research" ? <Tag>연구용 기록</Tag> : tag(data.proposalAsOf)}
-                />
-              </Expandable>
-              <Expandable
-                id="trend"
-                onOpen={detail.show}
-                hidden={detail.open === "trend"} returning={detail.returning === "trend"} onSettled={detail.settled}
-              >
-                <TrendCard
-                  points={data.cumulative}
-                  tag={tag(data.cumulativeAsOf)}
                 />
               </Expandable>
               <Expandable
@@ -269,6 +255,18 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
                   }
                 />
               </Expandable>
+              </DashboardGroup>
+              <DashboardGroup title="성과" note="같은 기간 다른 전략과 견준 결과" className="lg:grid-cols-[1.35fr_1fr]">
+              <Expandable
+                id="trend"
+                onOpen={detail.show}
+                hidden={detail.open === "trend"} returning={detail.returning === "trend"} onSettled={detail.settled}
+              >
+                <TrendCard
+                  points={data.cumulative}
+                  tag={tag(data.cumulativeAsOf)}
+                />
+              </Expandable>
               <Expandable
                 id="strategy"
                 onOpen={detail.show}
@@ -276,6 +274,8 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
               >
                 <StrategyCard strategies={data.strategies} />
               </Expandable>
+              </DashboardGroup>
+              <DashboardGroup title="근거와 위험" note="왜 이렇게 제안했는지, 얼마나 흔들릴 수 있는지" className="md:grid-cols-2 xl:grid-cols-3">
               <Expandable
                 id="signals"
                 onOpen={detail.show}
@@ -302,7 +302,8 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
                   <AnovaCard anova={data.anova} />
                 </Expandable>
               )}
-            </section>
+              </DashboardGroup>
+            </div>
           )}
 
           <p className="text-[12px] leading-relaxed text-ink-4">
@@ -537,65 +538,157 @@ function DriftAlert({ row, onOpen }: { row: Row; onOpen: () => void }) {
   );
 }
 
-/** 처음 쓰는 사용자를 위한 세 단계. 모두 끝나면 사라진다. */
-function Onboarding({
-  data,
-  profile,
-}: {
-  data: DashboardData;
-  profile: Profile;
-}) {
-  const steps = [
-    {
-      done: data.currentSource === "mine",
-      label: "내 자산 입력",
-      href: "/app/portfolio",
-    },
-    {
-      done: !!profile?.risk_type,
-      label: "투자 성향 진단",
-      href: "/app/account",
-    },
-    { done: !!data.proposal, label: "엔진 제안 연결", href: null },
-  ];
-  if (steps.every((s) => s.done)) return null;
+const ONBOARDING_KEY = "ra-onboarding";
+
+/**
+ * 처음 쓰는 사용자를 위한 두 단계(내 자산 입력·투자 성향 진단).
+ * 남은 단계가 있으면 다음 할 일 하나를 앞세워 보여 주고, 다 끝나면 '준비 끝' 상태를 잠깐 보여 준 뒤 접히며 사라진다.
+ * 이미 끝난 사용자에게는 처음부터 보이지 않는다.
+ */
+function Onboarding({ data, profile }: { data: DashboardData | null; profile: Profile }) {
+  const [phase, setPhase] = useState<"pending" | "celebrate" | "hidden">("hidden");
+
+  const steps = data
+    ? [
+        { done: data.currentSource === "mine", label: "내 자산 입력", href: "/app/portfolio" },
+        { done: !!profile?.risk_type, label: "투자 성향 진단", href: "/app/account" },
+      ]
+    : null;
+  const remaining = steps?.filter((s) => !s.done).length ?? null;
+
+  useEffect(() => {
+    if (remaining === null) return;
+    let seen: string | null = null;
+    try {
+      seen = localStorage.getItem(ONBOARDING_KEY);
+    } catch {
+      /* 저장소를 못 쓰면 매번 상태만 보고 판단한다. */
+    }
+    const remember = (value: string) => {
+      try {
+        localStorage.setItem(ONBOARDING_KEY, value);
+      } catch {
+        /* 무시 */
+      }
+    };
+    if (remaining > 0) {
+      setPhase(seen === "dismissed" ? "hidden" : "pending");
+      if (seen !== "dismissed") remember("pending");
+      return;
+    }
+    remember("done");
+    if (seen === "pending") {
+      setPhase("celebrate");
+      const timer = window.setTimeout(() => setPhase("hidden"), 2200);
+      return () => window.clearTimeout(timer);
+    }
+    setPhase("hidden");
+  }, [remaining]);
+
+  const dismiss = () => {
+    try {
+      localStorage.setItem(ONBOARDING_KEY, "dismissed");
+    } catch {
+      /* 무시 */
+    }
+    setPhase("hidden");
+  };
+
+  const next = steps?.find((s) => !s.done) ?? null;
+  const doneCount = steps ? steps.length - (remaining ?? 0) : 0;
+
   return (
-    <section
-      aria-label="시작하기"
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-line px-4 py-3 text-[13px]"
-    >
-      <span className="text-ink-3">시작하기</span>
-      {steps.map((s, i) => {
-        const body = (
-          <span
-            className={`flex items-center gap-2 ${s.done ? "text-ink-3" : "text-ink"}`}
-          >
-            <span
-              aria-hidden
-              className={`grid size-5 place-items-center rounded-full border text-[11px] ${
-                s.done ? "border-ink-3 bg-ink-3 text-bg" : "border-line-strong"
-              }`}
-            >
-              {s.done ? "✓" : i + 1}
-            </span>
-            {s.label}
-            {!s.done && !s.href && (
-              <span className="text-[11px] text-ink-3">준비 중</span>
+    <AnimatePresence initial={false}>
+      {phase !== "hidden" && steps && (
+        <motion.section
+          key="onboarding"
+          aria-label="시작하기"
+          initial={{ opacity: 0, height: 0, marginBottom: -20 }}
+          animate={{ opacity: 1, height: "auto", marginBottom: 0 }}
+          exit={{ opacity: 0, height: 0, marginBottom: -20, filter: "blur(4px)" }}
+          transition={{ duration: 0.6, ease: EASE }}
+          className="overflow-hidden"
+        >
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line px-4 py-2.5 text-[13px]">
+            {phase === "celebrate" ? (
+              <p role="status" className="flex items-center gap-2 text-ink-2">
+                <span aria-hidden className="grid size-5 place-items-center rounded-full bg-ink text-[11px] text-bg">
+                  ✓
+                </span>
+                준비가 끝났어요. 이제 내 기준으로 비교해 드릴게요.
+              </p>
+            ) : (
+              <>
+                <span className="flex items-center gap-2 text-ink-3">
+                  시작하기
+                  <span className="tabular text-[12px]">
+                    {doneCount}/{steps.length}
+                  </span>
+                </span>
+                <ol className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {steps.map((s, i) => (
+                    <li key={s.label} className={`flex items-center gap-2 ${s.done ? "text-ink-3" : "text-ink"}`}>
+                      <span
+                        aria-hidden
+                        className={`grid size-5 place-items-center rounded-full border text-[11px] ${
+                          s.done ? "border-ink-3 bg-ink-3 text-bg" : "border-line-strong"
+                        }`}
+                      >
+                        {s.done ? "✓" : i + 1}
+                      </span>
+                      <span className={s.done ? "line-through decoration-ink-4" : undefined}>{s.label}</span>
+                      <span className="sr-only">{s.done ? "완료" : "남음"}</span>
+                    </li>
+                  ))}
+                </ol>
+                <span className="ml-auto flex items-center gap-3">
+                  {next && (
+                    <Link
+                      href={next.href}
+                      className="rounded-md bg-ink px-3 py-1.5 text-[12px] font-medium text-bg hover:bg-ink-hover"
+                    >
+                      {next.label} 하러 가기
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={dismiss}
+                    aria-label="시작하기 안내 닫기"
+                    className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-tint/5 hover:text-ink"
+                  >
+                    <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+                      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" />
+                    </svg>
+                  </button>
+                </span>
+              </>
             )}
-          </span>
-        );
-        return s.href && !s.done ? (
-          <Link
-            key={s.label}
-            href={s.href}
-            className="underline-offset-4 hover:underline"
-          >
-            {body}
-          </Link>
-        ) : (
-          <span key={s.label}>{body}</span>
-        );
-      })}
+          </div>
+        </motion.section>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** 대시보드 카드를 목적별로 묶고 짧은 제목을 붙여 훑어보기 쉽게 한다. */
+function DashboardGroup({
+  title,
+  note,
+  className,
+  children,
+}: {
+  title: string;
+  note: string;
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-label={title}>
+      <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1">
+        <h2 className="text-[15px] font-medium">{title}</h2>
+        <p className="text-[12px] text-ink-3">{note}</p>
+      </header>
+      <div className={`grid gap-3 ${className}`}>{children}</div>
     </section>
   );
 }

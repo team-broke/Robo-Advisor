@@ -14,7 +14,6 @@ import {
   TrendCard,
 } from "@/components/landing/cards";
 import { Mark } from "@/components/Mark";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { BlurIn, MaskReveal, Marquee, Rise } from "@/components/motion/primitives";
 import { useReducedMotionSafe } from "@/lib/motion";
 import type { EngineSnapshot } from "@/lib/server-api";
@@ -50,7 +49,6 @@ function Nav() {
         </Link>
       </nav>
       <div className="flex items-center gap-3">
-        <ThemeToggle className="hidden sm:flex" />
         <Link
           href="/app"
           className="rounded-md bg-ink px-3.5 py-2 text-[13px] font-medium text-bg transition-colors hover:bg-ink-hover"
