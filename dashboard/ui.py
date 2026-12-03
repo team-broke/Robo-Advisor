@@ -723,12 +723,14 @@ def research_progress():
                     refining = job.get("stage") == "refining"
                     st.progress(0.25 if status == "queued" else 0.8 if refining else 0.55)
                     st.info(
-                        "대기 중"
-                        if status == "queued"
-                        else (
-                            "더 나은 답변을 생각하고 있어요. 근거를 다시 찾고 검증하는 중이에요."
-                            if refining
-                            else "관련 뉴스와 공시에서 근거를 찾고 있어요."
+                        (
+                            "대기 중"
+                            if status == "queued"
+                            else (
+                                "더 나은 답변을 생각하고 있어요. 근거를 다시 찾고 검증하는 중이에요."
+                                if refining
+                                else "관련 뉴스와 공시에서 근거를 찾고 있어요."
+                            )
                         ),
                         icon=":material/hourglass_top:",
                     )

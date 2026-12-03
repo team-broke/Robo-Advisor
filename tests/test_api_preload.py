@@ -548,9 +548,7 @@ def test_research_retries_careful_path_when_quick_answer_fails(
     settings = policy_artifacts.model_copy(
         update={"research_manifest": tmp_path / "research.json", "research_manifest_sha256": pin}
     )
-    fake = FakeLLM(
-        {"review_and_draft": lambda payload: compact_report(payload, relevant=False)}
-    )
+    fake = FakeLLM({"review_and_draft": lambda payload: compact_report(payload, relevant=False)})
     monkeypatch.setattr(
         lifecycle, "get_settings", lambda: Settings(_env_file=None, llm_api_key="fake-config-key")
     )
