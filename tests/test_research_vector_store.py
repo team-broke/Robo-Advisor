@@ -179,3 +179,16 @@ def test_normalized_document_metadata_roundtrip(store):
     metadata = store.collection.get(ids=[document.doc_id], include=["metadatas"])["metadatas"][0]
     assert metadata["available_at"] == document.available_at.isoformat()
     assert "source_id" not in metadata
+
+
+@pytest.mark.leakage
+def test_asset_search_preserves_availability_cutoff(store):
+    docs = documents()
+    store.index([docs[0].model_copy(update={"related_assets": ("SPY",)}), *docs[1:]])
+    cutoff = datetime(2026, 1, 6, tzinfo=KST)
+    results = store.search("외국인 환율 급등", as_of=cutoff, asset="SPY")
+    assert {hit.doc_id for hit in results} == {docs[0].doc_id}
+    assert store.search("반도체", as_of=cutoff, asset="IEF") == ()
+    assert docs[1].doc_id not in {
+        hit.doc_id for hit in store.search("반도체", as_of=cutoff, asset="KODEX200")
+    }
