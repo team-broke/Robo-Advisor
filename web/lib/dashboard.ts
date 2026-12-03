@@ -31,6 +31,7 @@ const CLASS_OF: Record<string, AssetClass> = {
   EFA: "주식",
   EEM: "주식",
   KODEX_200TR: "주식",
+  KODEX_200: "주식",
   IEF: "채권",
   TIP: "채권",
   LQD: "채권",
@@ -114,6 +115,7 @@ export type DashboardData = {
   holdingsTotal: number | null;
   proposal: Weights | null;
   proposalAsOf: string | null;
+  proposalKind?: "historical_research";
   modelId: string | null;
   cumulative: Point[] | null;
   cumulativeAsOf: string | null;
@@ -183,6 +185,7 @@ export async function loadDashboard(source: Source, holdings: Holdings | null): 
   if (optimized.ok) {
     data.proposal = weightsDict(optimized.value.weights);
     data.proposalAsOf = optimized.value.as_of;
+    data.proposalKind = optimized.value.decision_kind;
     data.modelId = optimized.value.model_id;
   } else failures.push(optimized);
 

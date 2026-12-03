@@ -165,3 +165,68 @@ Colima의 새 Linux 환경에서 API·Next.js·Streamlit 이미지를 빌드하�
 현재 확장 W2 seed 2024 묶음에서 일간 VaR·CVaR 95%는 각각 1.00%와 1.61%다. 같은 Test 구간 월간 동일가중의 1.11%와 1.73%를 게이지 비교 한도로 사용했다. 이 경로에서는 낙폭 경보가 0건이었다. 15% 한도 근접(13.5%), 도달, 초과 및 회복 뒤 재발동은 별도 테스트로 확인한다. 태그 가용 시각은 백테스트 위험 지표 기준일과 따로 표시한다.
 
 [#213](https://github.com/team-broke/Robo-Advisor/pull/213)의 실측에서는 문서 1,600건으로 자산 질의 12건이 출처와 함께 완료됐다. 접수 2–23ms와 결과 완료 8–16초를 구분해 기록한다. 실제 태그 6개를 새 파생 묶음으로 가져와 `GET /dashboard/risk_monitor`에서 원본 태그와 일치함을 확인했다. 모니터 데이터의 기준은 2026-12-03 KST, 백테스트 위험 지표의 평가일은 2025-12-30 KST다. 내부 리서치 실행 기록은 서빙 응답에 포함하지 않는다.
+
+## 8. 고정 PPO의 2026년 홀드아웃
+
+2024년 검증 결과로 선택한 상대 추세 PPO(seed 42, 256 월간 전이)를 사용했다. 2026년 가격과 환율을 수집하기 전에 [체크포인트 SHA-256과 평가 조건](../../config/experiments/w2-relative-trend-2026-holdout.json)을 고정했다. 2025년의 비용 차감 일별 수익률을 허용오차 `1e-12` 이내로 재현한 후, 모델을 다시 학습하거나 선택하지 않고 2026년 수익률을 평가했다. 기간 종료 후 실행한 연구 홀드아웃이다.
+
+11개 ETF의 다음 정규장 시가로 체결하고 수수료 1.5bp와 슬리피지 5bp를 적용했다. 분배금을 제외한 가격 수익률을 사용했다. 동일가중은 월간 주문과 동일 체결 조건을 적용했다. 시장은 기존 프로토콜의 KOSPI·S&P 500(원화) 50:50 가격지수다. 환율은 ALFRED DEXKOUS의 관측값을 처음 확인한 빈티지로 연결했으며, 해당 날짜 16:15 ET 공개를 가정했다. [ALFRED 빈티지 안내](https://alfred.stlouisfed.org/help/downloaddata) · [KRX 수능일 거래시간 공지](https://kind.krx.co.kr/external/2026/11/05/000141/20261105000216/99303.htm) · [NYSE 거래 일정](https://www.nyse.com/trade/hours-calendars)
+
+| 평가 구간 | 전이 수 | PPO Sharpe | 동일가중 대비 Sharpe | PPO 누적수익률 | 시장 대비 누적수익률 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2025 재평가 | 232 | 3.643 | +2.115 | +62.20% | +19.66%p |
+| **2026 홀드아웃** | **216** | **1.304** | **+1.233** | **+28.52%** | **+17.28%p** |
+| 2025–2026년 11월 연속 재평가 | 449 | 2.115 | +1.411 | +105.99% | +47.53%p |
+
+2026년 동일가중 Sharpe는 0.071이었다. 시장 Sharpe는 0.542, 누적수익률은 +11.25%였다. PPO의 시장 대비 Sharpe는 **+0.761**이다. PPO 최대낙폭은 15.98%였고 10월 13일에 가드가 발동했다. 2025–2026 연속 평가는 연말에 NAV·보유 비중·가드 상태를 초기화하지 않았다. 2025년은 전략 연구에서 이미 확인했던 구간이므로 연속 결과는 별도 참고 수치로 사용한다. [홀드아웃 집계](w2-relative-trend-2026-holdout.json) · [전략별 12개 지표](w2-relative-trend-frozen-periods.json)
+
+### 월간 MVO 대조와 추정 범위
+
+같은 216개 평가 전이에서 PPO가 월간 결정 11회 모두 MVO 배분을 선택했다. 같은 가드·체결·비용을 적용한 MVO와 Sharpe 1.304, 누적수익률 +28.52%, 최대낙폭 15.98%가 일치했다. 일별 수익률의 최대 절대 차이는 0이다. PPO의 추가 개선 폭은 이 기간에 관측되지 않았다.
+
+동일 날짜를 묶어 1만 번 재표집한 21거래일 블록 부트스트랩의 95% 구간은 동일가중 대비 Sharpe [+0.234, +2.089], 시장 대비 누적수익률 [−20.82, +38.80]%p다. 10·42거래일 민감도와 네 고정 배분 비교를 집계에 포함했다. [2026년 MVO 및 불확실성 집계](w2-relative-trend-2026-audit.json)
+
+세 정책 버전의 4개 과거 평가 창과 체크포인트 선택 기록을 보존했다. v1의 집계에는 현금 고정형 낙폭 가드를 동일가중에 적용했고, v2·v3의 기준 동일가중에는 낙폭 가드를 적용하지 않았다. [세 버전의 집계·선택 기록](w2-relative-trend-research-runs.json)
+
+### 2001년부터 평가 기간을 분류한 근거
+
+| 기간 | 처리 |
+| --- | --- |
+| 2001–2006년 2월 5일 | 동일한 11개 ETF와 두 시장 지수를 함께 관측할 수 없었다. DBC의 설정일은 2006년 2월 3일이고 해당 가격 원천의 첫 일봉은 2월 6일이다. [Invesco DBC](https://www.invesco.com/us/en/financial-products/etfs/invesco-db-commodity-index-tracking-fund.html) |
+| 2006년 2월 6일–2007년 1월 3일 | 동일 자산·지수의 공통 수익 전이는 최대 217개다. 고정 정책의 관측·MVO 문맥에 필요한 252개에 부족했다. |
+| 2007년 1월 4일–2024년 | 2007년부터 학습 입력 문맥을 구성했다. 실제 학습은 2008–2023년이며 2024년은 체크포인트 선택에 사용했다. |
+| 2025년–2026년 11월 | 모델 학습에는 사용하지 않았다. 위 표에 연도별 결과와 연속 평가를 보고한다. |
+
+### 제출 기준과 남은 검증
+
+- 과제의 수익률·Sharpe **수치 기준은 2026년 홀드아웃에서 충족**했다. 저장소의 [공식 프로토콜](../evaluation-protocol.md#5-성능-기준-판정)은 W1·W2 두 창, 4년 rolling 학습, seed 42–46 평균을 요구한다. 이번 2026년 단일 체크포인트 결과에 그 판정을 적용하지 않았다.
+- 기존 세 ANOVA 검정의 효과 크기·사후 검정과 제출 PDF는 기존 보고서 범위를 따른다. 새 정책의 SHAP와 Streamlit 서빙 일치 검증은 별도 범위다.
+- 기존 최적화 API 측정과 리서치 작업 접수는 5초 이내다. 미캐시 실데이터 리서치 결과 완료는 기존 측정에서 5초를 넘었다. [요구사항 추적표](../requirements-traceability.md)
+
+### 학습 전용 로컬 PC에서 재현
+
+체크포인트·사전 등록 학습 입력·일별 원장은 학습 전용 로컬 PC의 비공개 연구 폴더에 보관한다. 저장소에는 집계와 해시를 포함한다. 이미 보존한 원천 자료를 사용하면 동일한 수집 스냅샷에서 재현할 수 있다.
+
+```bash
+export PYTHONPATH="$PWD/src:$PWD"
+umask 077
+FREEZE=config/experiments/w2-relative-trend-2026-holdout.json
+RUN="$HOME/ra-regime-20261203"
+PREFLIGHT="$HOME/w2-mix-196/2025-replay/preflight.json"
+CHECKPOINT="$RUN/run-trend-01/2025-replay/seed-42.zip"
+REPLAY="$RUN/run-trend-01/2025-replay/daily.parquet"
+INDEXES="$HOME/w2long-inputs/raw"
+
+python -m scripts.evaluate_frozen_2026 \
+  "$FREEZE" "$CHECKPOINT" "$PREFLIGHT" "$REPLAY" "$RUN/2026-sources" \
+  "$INDEXES" "$RUN/replay-holdout-2026"
+python -m scripts.report_frozen_ppo_periods \
+  "$FREEZE" "$CHECKPOINT" "$PREFLIGHT" "$REPLAY" "$RUN/replay-holdout-2026/private-daily.parquet" \
+  "$RUN/2026-sources" "$INDEXES" "$RUN/pretrain-sources" "$RUN/replay-period-metrics.json"
+python -m scripts.audit_frozen_2026 \
+  "$FREEZE" "$CHECKPOINT" "$PREFLIGHT" "$RUN/2026-sources" "$INDEXES" \
+  "$RUN/replay-holdout-2026/scorecard.json" "$RUN/replay-holdout-2026/private-daily.parquet" \
+  "$RUN/replay-holdout-2026/audit.json"
+```
+
+새로 수집해야 할 경우 `python -m scripts.collect_frozen_ppo_sources "$FREEZE" <비공개-출력-폴더>`를 실행한다. `--pretraining-coverage`는 2001년 이후 동일 자산으로 평가 가능한 날짜를 점검하기 위한 초기 가격 파일을 별도 폴더에 수집한다.

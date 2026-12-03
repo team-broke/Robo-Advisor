@@ -219,8 +219,11 @@ class APIClient:
             raise APIError("protocol_error", "Expected PNG image", self.correlation_id)
         return response.content
 
-    def research(self, question, as_of):
-        code, data = self._json("POST", "/research", json={"question": question, "as_of": as_of})
+    def research(self, question, as_of, *, detailed=False):
+        body = {"question": question, "as_of": as_of}
+        if detailed:
+            body["detailed"] = True
+        code, data = self._json("POST", "/research", json=body)
         if code == 202 and (
             not isinstance(data.get("job_id"), str)
             or not _ID.fullmatch(data["job_id"])

@@ -71,8 +71,10 @@ export function DetailBody({ id, data, rows, answers, onClose }: { id: DetailId 
         <div>
           <WeightsExplorer weights={data.proposal} centerLabel="제안" centerSub={data.proposalAsOf?.slice(0, 10)} />
           <Note>
-            PPO 자산배분 엔진이 기준일({data.proposalAsOf?.slice(0, 10)})까지의 시장 데이터만으로 계산한 목표 비중이에요.
-            투자 성향이나 가이드 답변은 반영되지 않아요.
+            {data.proposalKind === "historical_research"
+              ? `동결된 연구 평가의 ${data.proposalAsOf?.slice(0, 10)} 기준 목표 비중이에요.`
+              : `PPO 자산배분 엔진이 기준일(${data.proposalAsOf?.slice(0, 10)})까지의 시장 데이터만으로 계산한 목표 비중이에요.`}
+            {" "}투자 성향이나 가이드 답변은 반영되지 않아요.
             {data.modelId ? ` 모델 ${data.modelId.slice(0, 12)}.` : ""}
           </Note>
         </div>

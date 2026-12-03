@@ -24,7 +24,7 @@ EXTRA_CLOSURES = {"XKRX": ["2025-01-27", "2025-06-03"], "XNYS": ["2025-01-09"]}
 MISSED_CSAT = ["2021-11-18", "2022-11-17", "2023-11-16", "2024-11-14", "2025-11-13"]
 
 
-def collect_kodex(session):
+def collect_kodex(session, *, start=START, end=END):
     """Read the daily trading quotes, which carry unadjusted Korean-won OHLC."""
     columns = {
         "openPrice": "Open",
@@ -36,17 +36,17 @@ def collect_kodex(session):
     rows = {}
     previous = "9999-12-31"
     page = 1
-    while previous > START:
+    while previous > start:
         response = session.get(NAVER_PRICE_URL, params={"pageSize": 50, "page": page}, timeout=25)
         response.raise_for_status()
         quotes = response.json()
         if not quotes:
-            raise ValueError("Naver prices ended before the required 2007 coverage")
+            raise ValueError(f"Naver prices ended before the required {start} coverage")
         for quote in quotes:
             day = date.fromisoformat(quote["localTradedAt"]).isoformat()
             if day >= previous:
                 raise ValueError(f"overlapping or unordered Naver pages at {day}")
-            if START <= day < END:
+            if start <= day < end:
                 rows[day] = {
                     name: int(str(quote[key]).replace(",", "")) for key, name in columns.items()
                 }

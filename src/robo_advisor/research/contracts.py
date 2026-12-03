@@ -99,6 +99,7 @@ class ResearchResult(ResearchModel):
     question: NonEmptyString
     as_of: UTCDateTime
     status: Literal["completed", "failed"]
+    result_kind: Literal["agent_report", "evidence_excerpt"] = "agent_report"
     claims: tuple[ResearchClaim, ...] = ()
     reasons: tuple[NonEmptyString, ...] = ()
     retries: int = Field(ge=0)

@@ -6,6 +6,9 @@ services:
       context: .
       dockerfile: Dockerfile.api
     environment:
+      API_REQUIRE_FROZEN_SERVING: ${API_REQUIRE_FROZEN_SERVING:-false}
+      API_RESEARCH_ISSUER_ROUTING: ${API_RESEARCH_ISSUER_ROUTING:-false}
+      API_REQUIRE_RESEARCH: ${API_REQUIRE_RESEARCH:-false}
       API_CHECKPOINT_PATH: ${API_CHECKPOINT_PATH:-}
       API_CHECKPOINT_SHA256: ${API_CHECKPOINT_SHA256:-}
       API_POLICY_MANIFEST: ${API_POLICY_MANIFEST:-}
@@ -30,12 +33,12 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
     volumes:
-      - ./artifacts:/app/artifacts:ro
+      - ${ROBO_ARTIFACTS_DIR:-./artifacts}:/app/artifacts:ro
       - ./models:/app/models:ro
       - ./data:/app/data:ro
       - state:/app/state
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "${ROBO_BIND_ADDRESS:-0.0.0.0}:${API_PORT:-8000}:8000"
     networks: [robo]
     restart: unless-stopped
 
@@ -49,7 +52,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "${DASHBOARD_PORT:-8501}:8501"
+      - "${ROBO_BIND_ADDRESS:-0.0.0.0}:${DASHBOARD_PORT:-8501}:8501"
     networks: [robo]
     restart: unless-stopped
 
@@ -64,7 +67,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "${WEB_PORT:-3000}:3000"
+      - "${ROBO_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-3000}:3000"
     networks: [robo]
     restart: unless-stopped
 

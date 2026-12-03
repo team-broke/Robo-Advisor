@@ -40,10 +40,12 @@ class Explainer(Protocol):
 
 
 class ResearchService(Protocol):
-    def cached(self, question: str, as_of: datetime) -> ResearchResult | None:
+    def cached(
+        self, question: str, as_of: datetime, *, detailed: bool = False
+    ) -> ResearchResult | None:
         """캐시에 있으면 결과를, 없으면 None을 반환한다. 새로 실행하지 않는다."""
 
-    def submit(self, question: str, as_of: datetime) -> str:
+    def submit(self, question: str, as_of: datetime, *, detailed: bool = False) -> str:
         """리서치 실행을 비동기 job으로 등록하고 job_id를 반환한다."""
 
 

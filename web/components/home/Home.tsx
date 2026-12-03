@@ -81,7 +81,10 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
   }, [answers, storageKey]);
 
   const rows: Row[] | null = useMemo(
-    () => (data?.proposal ? compare(data.current ?? {}, data.proposal) : null),
+    () =>
+      data?.proposal && data.proposalKind !== "historical_research"
+        ? compare(data.current ?? {}, data.proposal)
+        : null,
     [data],
   );
   const drifted = rows ? drift(rows) : null;
@@ -167,7 +170,7 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
                 title={
                   data.currentSource === "mine"
                     ? "내 포트폴리오"
-                    : "현재 포트폴리오"
+                    : data.proposalKind === "historical_research" ? "과거 평가 보유 비중" : "현재 포트폴리오"
                 }
                 weights={data.current}
                 total={data.holdingsTotal}
@@ -221,7 +224,7 @@ export function Home({ profile, holdings }: { profile: Profile; holdings: Holdin
                   proposal={data.proposal}
                   rows={rows}
                   asOf={data.proposalAsOf}
-                  tag={tag(data.proposalAsOf)}
+                  tag={data.proposalKind === "historical_research" ? <Tag>연구용 기록</Tag> : tag(data.proposalAsOf)}
                 />
               </Expandable>
               <Expandable
@@ -385,7 +388,10 @@ function VerdictCard({
   let title: string;
   let detail: string;
   let cta: React.ReactNode = null;
-  if (!rows) {
+  if (data.proposalKind === "historical_research") {
+    title = "연구용 과거 자산배분";
+    detail = "동결된 평가 기간의 목표 비중과 성과를 보여드려요. 개인 포트폴리오 조정 기능은 이 모드에서 제공하지 않아요.";
+  } else if (!rows) {
     title = data.current
       ? "엔진 제안을 준비하고 있어요"
       : "지금 비중을 판단할 데이터를 준비하고 있어요";

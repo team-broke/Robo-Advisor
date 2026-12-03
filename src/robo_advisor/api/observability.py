@@ -175,6 +175,7 @@ def log_research_result(result, *, job_id=None, model_id=None):
             | {source_id for step in result.trace for source_id in step.source_ids}
         ),
         status=result.status,
+        result_kind=result.result_kind,
     )
 
 

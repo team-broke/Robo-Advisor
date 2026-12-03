@@ -329,6 +329,8 @@ def optimize_form(client):
     result = st.session_state.get("optimize_result")
     if result:
         frame = weights_frame(result["weights"])
+        if result.get("decision_kind") == "historical_research":
+            st.info("연구용 과거 자산배분 · 동결된 평가 시각의 목표 비중")
         st.markdown(
             basis_html(
                 [
@@ -661,6 +663,8 @@ def shap_body(client):
 
 
 def research_result(result):
+    if result.get("result_kind") == "evidence_excerpt":
+        st.info("공시·뉴스 원문 근거 · 투자 의견 생성은 완료되지 않았어요.")
     if result.get("status") != "completed":
         st.warning(
             "근거 검증을 통과하지 못했어요. 검증된 리서치 결과가 없습니다.",
@@ -786,6 +790,7 @@ def render_research(client):
                 max_chars=1000,
             )
             as_of = as_of_inputs("research", label="기준 시각")
+            detailed = st.checkbox("상세 리포트 · 더 오래 걸릴 수 있어요", disabled=busy)
             submitted = st.form_submit_button(
                 "리서치 요청",
                 type="primary",
@@ -805,7 +810,10 @@ def render_research(client):
         if not question.strip():
             st.warning("질문을 입력해 주세요.", icon=":material/edit_note:")
         else:
-            response = client.research(question.strip(), as_of)
+            if detailed:
+                response = client.research(question.strip(), as_of, detailed=True)
+            else:
+                response = client.research(question.strip(), as_of)
             st.session_state.pop("research_result", None)
             st.session_state.pop("research_job_failed", None)
             st.session_state.research_last_job = response.data.get("job_id")

@@ -79,20 +79,27 @@ class HttpResearchLLM:
             headers = {"Authorization": f"Bearer {self._key.get_secret_value()}"}
             body["messages"] = [{"role": "system", "content": instructions}, *messages]
             body["response_format"] = {"type": "json_object"}
+            if stage == "issuer_synthesize":
+                body["max_tokens"] = 512
         else:
             endpoint = "/messages"
             headers = {"x-api-key": self._key.get_secret_value(), "anthropic-version": "2023-06-01"}
-            body.update(system=instructions, max_tokens=2048)
+            body.update(
+                system=instructions, max_tokens=512 if stage == "issuer_synthesize" else 2048
+            )
+        timeout = 3.5 if stage == "issuer_synthesize" else 30
         try:
             if self._client is None:
-                with httpx.Client(timeout=30, follow_redirects=False, trust_env=False) as client:
+                with httpx.Client(
+                    timeout=timeout, follow_redirects=False, trust_env=False
+                ) as client:
                     response = client.post(self._base_url + endpoint, headers=headers, json=body)
             else:
                 response = self._client.post(
                     self._base_url + endpoint,
                     headers=headers,
                     json=body,
-                    timeout=30,
+                    timeout=timeout,
                     follow_redirects=False,
                 )
             if not 200 <= response.status_code < 300:
