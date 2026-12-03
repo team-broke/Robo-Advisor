@@ -507,7 +507,12 @@ def _load_research(settings):
         tickers = re.findall(r"(?<![A-Z0-9_])[A-Z][A-Z0-9_]{1,15}(?![A-Z0-9_])", question.upper())
         matches = tagged_assets.intersection(tickers)
         return run_research(
-            question, as_of, store=store, llm=llm, options=compact_options, compact=True,
+            question,
+            as_of,
+            store=store,
+            llm=llm,
+            options=compact_options,
+            compact=True,
             asset=next(iter(matches)) if len(matches) == 1 else None,
             issuer_documents=issuer_index.find(question, as_of),
         )

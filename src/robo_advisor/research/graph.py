@@ -202,8 +202,14 @@ def run_research(
             if issuer_documents:
                 found = tuple(
                     SearchHit(
-                        doc.doc_id, 0.0, str(doc.url), doc.title, doc.summary, doc.source.value,
-                        doc.published_at.isoformat(), doc.available_at.isoformat(),
+                        doc.doc_id,
+                        0.0,
+                        str(doc.url),
+                        doc.title,
+                        doc.summary,
+                        doc.source.value,
+                        doc.published_at.isoformat(),
+                        doc.available_at.isoformat(),
                     )
                     for doc in issuer_documents
                 )
@@ -259,7 +265,11 @@ def run_research(
             "rewrite_query": None,
             "problems": problems,
             "trace": record(
-                state, "retrieve", started, (*problems, *dict.fromkeys(rejected)), hits=hits,
+                state,
+                "retrieve",
+                started,
+                (*problems, *dict.fromkeys(rejected)),
+                hits=hits,
                 tool="issuer_index" if issuer_documents else "vector_store",
             ),
         }
