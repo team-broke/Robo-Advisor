@@ -530,8 +530,9 @@ def _load_research(settings):
         max_entries=settings.research_cache_entries,
         secrets=(llm_settings.llm_api_key.get_secret_value(),),
     )
+    routing = settings.research_issuer_routing
     artifact_version = hashlib.sha256(
-        f"{settings.research_manifest_sha256}:compact-v2:issuer-{settings.research_issuer_routing}".encode()
+        f"{settings.research_manifest_sha256}:compact-v2:issuer-{routing}".encode()
     ).hexdigest()
     return ResearchJobs(
         run,

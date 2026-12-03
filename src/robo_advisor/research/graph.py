@@ -69,6 +69,9 @@ def _json_response(text, schema):
     return schema.model_validate(data)
 
 
+ISSUER_REQUIREMENT = "Cite both a DART filing and financial news."
+
+
 def _review_hits(expected, review):
     ids = [item.doc_id for item in review.evidence]
     if len(ids) != len(set(ids)) or set(ids) != expected:
@@ -360,9 +363,10 @@ def run_research(
                                 "rewrite_query. "
                                 "Otherwise give two short claims in the question's language, each "
                                 "at most 90 characters, supported by relevant source IDs. "
-                                "Related-asset articles can describe its underlying market without "
-                                "naming the ticker. Don't imply that they directly discuss the ETF. "
-                                + ("Cite both a DART filing and financial news." if issuer_documents else "")
+                                "Related-asset articles can describe its underlying market "
+                                "without naming the ticker. Don't imply that they directly "
+                                "discuss the ETF. "
+                                + (ISSUER_REQUIREMENT if issuer_documents else "")
                             ),
                             "sources": [
                                 {

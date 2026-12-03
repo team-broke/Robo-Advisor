@@ -189,6 +189,8 @@ def test_asset_search_preserves_availability_cutoff(store):
     results = store.search("외국인 환율 급등", as_of=cutoff, asset="SPY")
     assert {hit.doc_id for hit in results} == {docs[0].doc_id}
     assert store.search("반도체", as_of=cutoff, asset="IEF") == ()
-    assert docs[1].doc_id not in {
+    future = next(doc for doc in docs if doc.title == "반도체 수출 호조")
+    assert future.available_at > cutoff
+    assert future.doc_id not in {
         hit.doc_id for hit in store.search("반도체", as_of=cutoff, asset="KODEX200")
     }
