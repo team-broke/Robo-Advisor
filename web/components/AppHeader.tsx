@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Mark } from "@/components/Mark";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import type { User } from "@/lib/server-api";
 
 /** 로그인 후 화면 공통 머리글. */
@@ -30,7 +29,6 @@ export function AppHeader({ user, active }: { user: User | null; active: "home" 
         </nav>
       </div>
       <div className="flex items-center gap-4 text-[13px] text-ink-2">
-        <ThemeToggle className="hidden sm:flex" />
         {user ? (
           <>
             <span className="hidden sm:inline">{user.name}님</span>
