@@ -520,9 +520,11 @@ def performance_body(client):
         if compare is not None:
             st.caption("비교선은 API가 제공하는 전략만 표시해요.")
     with tabs[2]:
+        curve = data.get("learning_curve", [])
+        validation = any(str(p.get("series", "")).startswith("validation") for p in curve)
         series_chart(
-            data.get("learning_curve", []),
-            title="에피소드 보상",
+            curve,
+            title="학습 곡선 · 1만 스텝마다 Validation 점수" if validation else "에피소드 보상",
             index="step",
             percent=False,
             empty="저장된 학습 곡선이 없습니다.",

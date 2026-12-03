@@ -6,7 +6,7 @@
 - 검정 1: 학습 일정 3종(256–1,024 / 1만 간격 격자 / 단일 10만) × seed 3개 × 창 4개 Test Sharpe
 - 검정 2: PPO·MVO·동일가중 21거래일 블록 Sharpe(5개 창). PPO는 단일 10만 일정의 seed 평균
 - 검정 3: 전략 × 국면(직전 60거래일 시장 복리수익률 ±5%)
-- 학습 곡선: 1만 간격 격자 실행의 seed별 2024 Validation 점수
+- 학습 곡선: 1만 간격 격자 실행의 seed별 Validation 점수(창마다 직전 1년)
 - SHAP: 서빙 묶음의 기여도로 특성 그룹 요약과 최근 결정 Force 그림
 
 원천 가격·체결 테이프·일별 수익률은 출력하지 않고 집계 지표·블록 Sharpe·그림만 쓴다.
@@ -253,6 +253,8 @@ def main(argv=None):
             shutil.rmtree(target)
         save_anova(result, target)
 
+    dashboard_anova(out_dir, test3 is not None, regime)
+
     # 5) 학습 곡선(1만 간격 격자 실행의 Validation 점수)
     curves = {}
     for fold, label in FOLDS.items():
@@ -313,6 +315,52 @@ def main(argv=None):
         encoding="utf-8",
     )
     print("TREND_METRICS_DONE", target)
+
+
+def dashboard_anova(out_dir, with_test3, regime):
+    """서빙 묶음의 ANOVA 섹션(anova.json + 그림). derived_serving._anova_section과 같은 형식이다."""
+    target = out_dir / "dashboard"
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True)
+    down = int((regime.samples.drop_duplicates(["window", "block_id"]).regime == "down").sum())
+    data = {
+        "results": [],
+        "diagnostics": [],
+        "tukey": [],
+        "metric": "sharpe",
+        "alpha": 0.05,
+        "note": (
+            "서비스 모델(상대 추세 PPO) 기준입니다. 검정 1은 학습 일정 3종 × seed 3개 × 창 4개, "
+            "검정 2·3은 2018–19·2020–21·2022–23·2025·2026 보류 구간의 21거래일 블록이며 "
+            f"검정 3의 하락 국면은 {down}블록입니다."
+        ),
+    }
+    tests = [(1, "test1-schedule", "학습 일정별 Sharpe", "box_factor_0.png")]
+    tests.append((2, "test2-strategy", "전략별 블록 Sharpe", "box_factor_0.png"))
+    if with_test3:
+        tests.append((3, "test3-strategy-regime", "전략 × 국면 블록 Sharpe", "box_interaction.png"))
+    plots = {}
+    for test, folder, title, plot in tests:
+        source = out_dir / folder
+        for key in ("results", "diagnostics", "tukey"):
+            frame = pd.read_csv(source / f"{key}.csv")
+            if key == "results":
+                frame = frame.loc[frame["effect_id"] != "residual"]
+                frame["effect"] = frame["effect"].replace({"reward": "schedule"})
+            if key == "tukey" and "effect" in frame:
+                frame["effect"] = frame["effect"].replace({"reward": "schedule"})
+            frame.insert(0, "test_id", str(test))
+            data[key].extend(frame.astype(object).where(frame.notna(), None).to_dict("records"))
+        name = f"anova-test-{test}.png"
+        shutil.copyfile(source / "plots" / plot, target / name)
+        plots[f"anova-test-{test}"] = {"path": name, "title": title, "role": "summary"}
+    (target / "anova.json").write_text(
+        json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+    )
+    (target / "plots.json").write_text(
+        json.dumps(plots, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def figures(out, samples1, blocks, regimes, curves, bundle):
@@ -392,10 +440,10 @@ def figures(out, samples1, blocks, regimes, curves, bundle):
         ax.axhline(0, color=INK_2, linewidth=0.8)
         ax.set_title(window, fontsize=11)
         ax.set_xlabel("학습 스텝(천)")
-    axes[0].set_ylabel("2024 Validation 점수")
+    axes[0].set_ylabel("Validation 점수")
     axes[-1].legend(frameon=False, fontsize=8)
     fig.suptitle(
-        "상대 추세 PPO 학습 곡선 · 1만 스텝마다 2024 Validation 평가",
+        "상대 추세 PPO 학습 곡선 · 1만 스텝마다 창별 Validation 평가",
         x=0.02,
         ha="left",
         fontsize=12,
