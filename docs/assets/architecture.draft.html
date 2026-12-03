@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ko"><!-- set lang to the label language, e.g. "ja" for Japanese labels -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Robo-Advisor 시스템 아키텍처</title>
+<style>
+/* engineered-paper theme (cool near-white, one accent, mono labels)
+ * All colors/fonts flow through the :root tokens — tweak tokens, not scattered values. */
+:root {
+  color-scheme: light;
+  --color-paper:   oklch(98.5% 0.004 250);
+  --color-paper-2: oklch(96.5% 0.005 252);
+  --color-rule:    oklch(93% 0.007 255);    /* graph-paper grid */
+  --color-rule-2:  oklch(83% 0.011 255);    /* hairline borders */
+  --color-muted:   oklch(56% 0.013 255);
+  --color-neutral: oklch(46% 0.015 255);    /* neutral edges */
+  --color-ink-2:   oklch(34% 0.018 257);
+  --color-ink:     oklch(24% 0.020 258);
+  --color-accent:  oklch(58% 0.20 256);     /* primary-flow edges, one signal color */
+  --color-graphite:oklch(24% 0.018 260);    /* dark tile for white/light logos */
+  /* group palette A — warm vendor (e.g. Cloudflare/AWS orange). Retune hue per vendor. */
+  --color-g1:      oklch(68% 0.15 55);
+  --color-g1-soft: oklch(78% 0.12 55);
+  --color-g1-ink:  oklch(52% 0.14 50);
+  --color-g1-tint: oklch(96.5% 0.015 60 / .5);
+  /* group palette B — accent-family (repo/tooling groups) */
+  --color-accent-soft: oklch(58% 0.20 256 / .45);
+  --color-accent-tint: oklch(97% 0.012 256 / .5);
+  /* JP glyphs: name JP faces explicitly — bare sans-serif fallback on Linux picks Chinese-variant CJK */
+  --font-display: "Geist", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
+  --radius-card: 10px; --radius-tile: 12px;
+  /* translucent veil behind node label text: matches paper on plain canvas, blends into
+     group tints instead of punching an off-color rectangle through them */
+  --color-veil: oklch(98.5% 0.004 250 / .78);
+}
+/* Dark variant: set data-theme="dark" on <html>. Tiles stay white — brand logos are drawn
+   for light grounds. Everything (arrowheads via context-stroke, legend via border-color)
+   follows the tokens, so toggling the attribute is all it takes. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper:   oklch(18% 0.012 255);
+  --color-paper-2: oklch(22% 0.014 255);
+  --color-rule:    oklch(24% 0.013 255);
+  --color-rule-2:  oklch(38% 0.018 255);
+  --color-muted:   oklch(65% 0.014 255);
+  --color-neutral: oklch(72% 0.012 255);
+  --color-ink-2:   oklch(85% 0.010 255);
+  --color-ink:     oklch(94% 0.008 255);
+  --color-accent:  oklch(70% 0.16 256);
+  --color-graphite:oklch(31% 0.020 260);
+  --color-g1:      oklch(70% 0.14 55);
+  --color-g1-soft: oklch(58% 0.11 55);
+  --color-g1-ink:  oklch(78% 0.12 55);
+  --color-g1-tint: oklch(26% 0.030 60 / .40);
+  --color-accent-soft: oklch(70% 0.16 256 / .5);
+  --color-accent-tint: oklch(28% 0.045 256 / .35);
+  --color-veil: oklch(18% 0.012 255 / .78);
+}
+@font-face { font-family:"Geist"; font-style:normal; font-weight:100 900; font-display:swap;
+  src:url(data:font/woff2;base64,%%FONT_DISPLAY%%) format("woff2"); }
+@font-face { font-family:"JetBrains Mono"; font-style:normal; font-weight:100 800; font-display:swap;
+  src:url(data:font/woff2;base64,%%FONT_JBM%%) format("woff2"); }
+/* JetBrains Mono reads cramped at 9.5–11px; open every mono label slightly */
+.kicker, .node .role, .el, .legend, .foot { letter-spacing: 0.04em; }
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { overflow-x: clip; }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); padding: var(--space-xl) var(--space-lg) var(--space-2xl); }
+.page { width: fit-content; max-width: 100%; margin: 0 auto; }
+
+.head { display:grid; grid-template-columns: 1fr auto; gap: var(--space-lg); align-items:end;
+  padding-bottom: var(--space-md); border-bottom: 1px solid var(--color-rule-2); margin-bottom: var(--space-lg); }
+.kicker { font-family: var(--font-mono); font-size: 11px;
+  color: var(--color-accent); margin-bottom: var(--space-sm); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 4vw, 30px);
+  letter-spacing: -0.005em; line-height: 1.2; }
+.lede { max-width: 300px; font-size: 12px; line-height: 1.7; color: var(--color-neutral); padding-bottom: 2px; }
+@media (max-width: 680px) { .head { grid-template-columns: 1fr; align-items:start; } .lede { max-width:none; } }
+
+.scroller { overflow-x: auto; border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); }
+/* CANVAS SIZE: set width/height here AND on svg.edges AND its viewBox — keep the three in sync */
+.canvas { position: relative; width: 1300px; height: 780px; background: var(--color-paper);
+  background-image:
+    linear-gradient(var(--color-rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-rule) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: -1px -1px; }
+
+.group { position:absolute; border-radius: var(--radius-tile); }
+/* group labels are names like node names (display font), written in the brand's own case.
+   They sit inside the top-left corner, so the border stays unbroken and needs no mask */
+.g-label { position:absolute; top:12px; left:12px; display:flex; align-items:center; gap:6px;
+  font-family: var(--font-display); font-size: 12px; font-weight: 600;
+  color: var(--color-neutral); white-space: nowrap; }
+.g-label img { width: 14px; height: 14px; }
+/* group labels sit on the group's tint, not on a white tile: in the dark theme swap in the brand's own
+   dark-theme logo (lt/dk pair), or give a mark with black parts a white plate */
+.g-label img.dk, .tile img.dk { display:none; }
+[data-theme="dark"] .g-label img.lt, [data-theme="dark"] .tile img.lt { display:none; }
+[data-theme="dark"] .g-label img.dk, [data-theme="dark"] .tile img.dk { display:block; }
+[data-theme="dark"] .g-label img.plate { background:#fff; border-radius:3px; padding:2px; width:18px; height:18px; }
+.group.ga { border:1.5px solid var(--color-g1); background: var(--color-g1-tint); }
+.group.ga-nested { border:1.5px dashed var(--color-g1-soft); }
+.group.gb { border:1.5px solid var(--color-accent-soft); background: var(--color-accent-tint); }
+.group.ga > .g-label, .group.ga-nested > .g-label { color: var(--color-g1-ink); }
+.group.gb > .g-label { color: var(--color-accent); }
+.group.gn { border:1.5px dashed var(--color-rule-2); background: var(--color-paper-2); }
+.group.gn > .g-label { color: var(--color-ink-2); }
+.group.aws { border:1.5px solid var(--color-ink); border-radius:0; }
+.group.aws > .g-label { top:-1.5px; left:-1.5px; gap:8px; color: var(--color-ink); }
+.group.aws > .g-label img { width:30px; height:30px; }
+.group.aws.az > .g-label { top:8px; left:12px; }
+.group.aws.region, .group.aws.az { border-color:#00A4A6; border-style:dashed; }
+.group.aws.vpc { border-color:#8C4FFF; }
+.group.aws.private { border-color:#00A4A6; }
+.group.aws.public { border-color:#7AA116; }
+.group.gcp { border:1.5px solid #4285F4; border-radius:6px; }
+.group.azure { border:1.5px solid #0078D4; border-radius:6px; }
+.group.gcp > .g-label, .group.azure > .g-label { gap:8px; color: var(--color-ink); }
+.group.gcp > .g-label img, .group.azure > .g-label img { width:20px; height:20px; }
+.group.gcp.region, .group.azure.region { border-color: var(--color-rule-2); background: var(--color-paper-2); }
+.group.gcp.vpc { border:1.5px dashed var(--color-ink-2); }
+.group.gcp.subnet { border:1px dashed var(--color-neutral); }
+.group.gcp.zone { border-color:#34A853; }
+.group.azure.rg { border:1.5px dashed #0096D7; }
+.group.azure.vnet { border:1.5px solid #A4CBFB; }
+.group.azure.subnet { border:1px solid #A4CBFB; }
+.group.azure.zone { border-color:#FFD965; }
+
+.node { position:absolute; width:132px; text-align:center; }
+.tile { width:60px; height:60px; margin:0 auto; border-radius: var(--radius-tile);
+  background:#fff; border:1px solid var(--color-rule-2); display:grid; place-items:center;
+  box-shadow: 0 1px 2px oklch(24% 0.02 258 / 0.05); transition: border-color .15s cubic-bezier(0.16,1,0.3,1); }
+.node:hover .tile { border-color: var(--color-accent); }
+.tile img { width:34px; height:34px; object-fit:contain; }
+.tile.wide img { width:44px; }                       /* wide-aspect logos */
+.tile.dark { background: var(--color-graphite); border-color: var(--color-graphite); }  /* white/light logos */
+.tile.bare { background:none; border:none; box-shadow:none; }
+.tile.bare img { width:60px; height:60px; }
+.tile.bare.res img { width:44px; height:44px; }
+.node .name { font-family: var(--font-display); font-weight:600; font-size:13px; margin-top: var(--space-sm); letter-spacing:0; }
+.node .role { font-family: var(--font-mono); font-size:9.5px; color: var(--color-muted); margin-top:2px; }
+/* veil behind label spans: crossing edges/grid fade behind text; translucent so it
+   blends into group tints (a solid paper rectangle looks pasted-on inside tinted groups) */
+.node .name span, .node .role span { background: var(--color-veil); backdrop-filter: blur(1.5px);
+  padding: 0 var(--space-xs); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+svg.edges { position:absolute; inset:0; width:1300px; height:780px; pointer-events:none; }
+.e  { stroke: var(--color-accent); stroke-width:1.6; fill:none; }   /* primary flow */
+.n  { stroke: var(--color-neutral); stroke-width:1.4; fill:none; }  /* internal */
+path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
+.dash { stroke-dasharray:4 5; }                                     /* dev / deploy */
+.el { font-family: var(--font-mono); font-size:10.5px; fill: var(--color-neutral);
+  paint-order: stroke; stroke: var(--color-paper); stroke-width:4px; stroke-linejoin:round; }  /* halo */
+.el.a { fill: var(--color-accent); }
+
+.legend { display:flex; gap: var(--space-lg); align-items:center; margin-top: var(--space-md);
+  font-family: var(--font-mono); font-size:10px; color: var(--color-muted); flex-wrap:wrap; }
+.legend .sw { display:inline-block; width:30px; vertical-align:middle; margin-right:6px;
+  border-top:1.6px solid var(--color-accent); }
+.legend .sw.n { border-color: var(--color-neutral); border-top-width:1.4px; }
+.legend .sw.dash { border-top-style: dashed; }
+
+.foot { margin-top: var(--space-xl); padding-top: var(--space-md); border-top: 1px solid var(--color-rule-2);
+  display:flex; justify-content:space-between; gap: var(--space-md); flex-wrap:wrap;
+  font-family: var(--font-mono); font-size:10px; color: var(--color-muted); }
+.foot a { color: inherit; text-decoration-color: var(--color-rule-2); text-underline-offset: 2px; }
+.foot a:hover { color: var(--color-accent); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="head">
+    <div>
+      <div class="kicker">team-broke / robo-advisor / 2026-12</div>
+      <h1>Robo-Advisor 시스템 아키텍처</h1>
+    </div>
+    <p class="lede">학습 PC에서 만든 PPO 서빙 묶음을 Railway의 FastAPI가 읽고, Next.js 웹과 Streamlit 분석 화면이 같은 API를 씁니다.</p>
+  </header>
+
+  <div class="scroller">
+  <div class="canvas">
+
+    <!-- GROUPS -->
+    <div class="group ga" style="left:210px; top:80px; width:520px; height:420px;">
+      <div class="g-label"><img class="lt" src="%%ICON_railway%%" alt=""><img class="dk" src="%%ICON_railway_dark%%" alt="">Railway</div>
+    </div>
+    <div class="group gn" style="left:810px; top:80px; width:180px; height:205px;">
+      <div class="g-label"><img class="lt" src="%%ICON_anthropic%%" alt=""><img class="dk" src="%%ICON_anthropic_dark%%" alt="">COPA gateway</div>
+    </div>
+    <div class="group gn" style="left:810px; top:295px; width:460px; height:205px;">
+      <div class="g-label"><img src="%%ICON_rss%%" alt="">리서치 원천</div>
+    </div>
+    <div class="group gb" style="left:240px; top:530px; width:460px; height:210px;">
+      <div class="g-label"><img class="lt" src="%%ICON_nvidia%%" alt=""><img class="dk" src="%%ICON_nvidia_dark%%" alt="">학습 PC · WSL2</div>
+    </div>
+    <div class="group gn" style="left:810px; top:530px; width:320px; height:210px;">
+      <div class="g-label"><img src="%%ICON_githubactions%%" alt="">GitHub</div>
+    </div>
+
+    <!-- EDGES ============================================================= -->
+    <svg class="edges" viewBox="0 0 1300 780" aria-hidden="true">
+      <defs>
+        <!-- context-stroke inherits the line's color, so theme switches (incl. dark)
+             recolor arrowheads automatically. #open is for AWS diagrams -->
+        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="context-stroke"/>
+        </marker>
+        <marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M1 1 L9 5 L1 9" fill="none" stroke="context-stroke" stroke-width="1.5"/>
+        </marker>
+      </defs>
+      <path class="e" d="M126 170 H264" marker-end="url(#ar)"/>
+      <text class="el a" x="195" y="162" text-anchor="middle">HTTPS</text>
+      <path class="e" d="M336 170 H434" marker-end="url(#ar)"/>
+      <text class="el a" x="385" y="162" text-anchor="middle">BFF</text>
+      <path class="n" d="M506 170 H604" marker-end="url(#ar)"/>
+      <text class="el" x="555" y="162" text-anchor="middle">SQL</text>
+      <path class="n" d="M490 134 V104 H780 V170 H864" marker-end="url(#ar)"/>
+      <text class="el" x="640" y="96" text-anchor="middle">research · chat</text>
+      <path class="n" d="M90 246 V380 H264" marker-end="url(#ar)"/>
+      <text class="el" x="180" y="372" text-anchor="middle">HTTPS</text>
+      <path class="n" d="M300 344 V300 H412 V246" marker-end="url(#ar)"/>
+      <text class="el" x="356" y="292" text-anchor="middle">REST</text>
+      <path class="e" d="M470 246 V344" marker-end="url(#ar)"/>
+      <text class="el a" x="480" y="282">preload</text>
+      <path class="n" d="M530 246 V315 H640 V344" marker-end="url(#ar)"/>
+      <text class="el" x="585" y="308" text-anchor="middle">retrieve</text>
+      <path class="n dash" d="M864 380 H676" marker-end="url(#ar)"/>
+      <text class="el" x="770" y="372" text-anchor="middle">ingest</text>
+      <path class="n dash" d="M470 584 V456" marker-end="url(#ar)"/>
+      <text class="el" x="480" y="520">export</text>
+      <path class="n" d="M366 620 H434" marker-end="url(#ar)"/>
+      <path class="n" d="M506 620 H574" marker-end="url(#ar)"/>
+      <path class="n" d="M936 620 H1004" marker-end="url(#ar)"/>
+      <text class="el" x="970" y="612" text-anchor="middle">build</text>
+    </svg>
+
+    <!-- NODES -->
+    <div class="node" style="left:24px;top:140px">
+      <div class="tile"><img src="%%ICON_user%%" alt=""></div>
+      <div class="name"><span>사용자</span></div><div class="role"><span>browser</span></div>
+    </div>
+    <div class="node" style="left:234px;top:140px">
+      <div class="tile"><img src="%%ICON_nextjs%%" alt=""></div>
+      <div class="name"><span>Next.js</span></div><div class="role"><span>web · BFF</span></div>
+    </div>
+    <div class="node" style="left:404px;top:140px">
+      <div class="tile"><img src="%%ICON_fastapi%%" alt=""></div>
+      <div class="name"><span>FastAPI</span></div><div class="role"><span>api · 결정·리서치</span></div>
+    </div>
+    <div class="node" style="left:574px;top:140px">
+      <div class="tile"><img src="%%ICON_postgresql%%" alt=""></div>
+      <div class="name"><span>PostgreSQL</span></div><div class="role"><span>계정·보유 자산</span></div>
+    </div>
+    <div class="node" style="left:234px;top:350px">
+      <div class="tile"><img src="%%ICON_streamlit%%" alt=""></div>
+      <div class="name"><span>Streamlit</span></div><div class="role"><span>분석 대시보드</span></div>
+    </div>
+    <div class="node" style="left:404px;top:350px">
+      <div class="tile"><img src="%%ICON_bundle%%" alt=""></div>
+      <div class="name"><span>서빙 묶음</span></div><div class="role"><span>결정·SHAP·지표</span></div>
+    </div>
+    <div class="node" style="left:574px;top:350px">
+      <div class="tile"><img src="%%ICON_chroma%%" alt=""></div>
+      <div class="name"><span>ChromaDB</span></div><div class="role"><span>in-memory 벡터</span></div>
+    </div>
+    <div class="node" style="left:834px;top:140px">
+      <div class="tile"><img src="%%ICON_claude%%" alt=""></div>
+      <div class="name"><span>Claude Haiku</span></div><div class="role"><span>LLM</span></div>
+    </div>
+    <div class="node" style="left:834px;top:350px">
+      <div class="tile"><img src="%%ICON_dart%%" alt=""></div>
+      <div class="name"><span>DART</span></div><div class="role"><span>공시 API</span></div>
+    </div>
+    <div class="node" style="left:974px;top:350px">
+      <div class="tile"><img src="%%ICON_naver%%" alt=""></div>
+      <div class="name"><span>NAVER 뉴스</span></div><div class="role"><span>검색 API</span></div>
+    </div>
+    <div class="node" style="left:1114px;top:350px">
+      <div class="tile"><img src="%%ICON_rss%%" alt=""></div>
+      <div class="name"><span>한국경제 RSS</span></div><div class="role"><span>news feed</span></div>
+    </div>
+    <div class="node" style="left:264px;top:590px">
+      <div class="tile"><img src="%%ICON_pytorch%%" alt=""></div>
+      <div class="name"><span>PyTorch</span></div><div class="role"><span>CUDA</span></div>
+    </div>
+    <div class="node" style="left:404px;top:590px">
+      <div class="tile"><img src="%%ICON_ppo%%" alt=""></div>
+      <div class="name"><span>SB3 PPO</span></div><div class="role"><span>상대 추세 · 10만 스텝</span></div>
+    </div>
+    <div class="node" style="left:544px;top:590px">
+      <div class="tile"><img src="%%ICON_shap%%" alt=""></div>
+      <div class="name"><span>SHAP</span></div><div class="role"><span>KernelSHAP</span></div>
+    </div>
+    <div class="node" style="left:834px;top:590px">
+      <div class="tile"><img src="%%ICON_githubactions%%" alt=""></div>
+      <div class="name"><span>GitHub Actions</span></div><div class="role"><span>lint · test</span></div>
+    </div>
+    <div class="node" style="left:974px;top:590px">
+      <div class="tile"><img src="%%ICON_docker%%" alt=""></div>
+      <div class="name"><span>Docker</span></div><div class="role"><span>api·dashboard·web</span></div>
+    </div>
+
+  </div>
+  </div>
+
+  <div class="legend">
+    <span><span class="sw"></span>요청 · 결정 경로</span>
+    <span><span class="sw n"></span>내부 호출</span>
+    <span><span class="sw n dash"></span>배치 · 배포</span>
+  </div>
+
+  <div class="foot">
+    <span>team-broke · 강화학습 기반 로보어드바이저</span>
+    <span>icons: svgl / devicon / gilbarbara / Lucide · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
+  </div>
+
+</div>
+</body>
+</html>

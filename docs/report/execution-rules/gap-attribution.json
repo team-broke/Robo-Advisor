@@ -1,0 +1,866 @@
+{
+  "w2-derived-return-seed42-v1": {
+    "reward": "return",
+    "seed": 42,
+    "validation": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.3037087803337544,
+          "cumulative_return": 0.12185946181185336,
+          "volatility": 0.0982987435931171,
+          "turnover": 7.642114512384163,
+          "cost": 0.005270144237106157
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.3116804671637177,
+          "cumulative_return": 0.13453262374144193,
+          "volatility": 0.10761913800918746,
+          "turnover": 7.775438426282899,
+          "cost": 0.005388693602420622
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.3503900382737926,
+          "cumulative_return": 0.1379946251782238,
+          "volatility": 0.10689808146300969,
+          "turnover": 1.6387043871869553,
+          "cost": 0.0010972034039526076
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.017822263348922673,
+          "cash_effect": -0.007971686829963298,
+          "rebalancing_cost_effect": -0.03870957111007489,
+          "tilt_effect": 0.028858994591115517
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.01512584506157233,
+          "cash_effect": -0.012673161929588561,
+          "rebalancing_cost_effect": -0.0034620014367818808,
+          "tilt_effect": 0.0010093183047981125
+        }
+      }
+    },
+    "test": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.4248954144609933,
+          "cumulative_return": 0.14775464054021548,
+          "volatility": 0.10923936154054424,
+          "turnover": 7.750569398387853,
+          "cost": 0.0052337839509517675
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.4160862323894583,
+          "cumulative_return": 0.15968248866636858,
+          "volatility": 0.11860257164823534,
+          "turnover": 7.930397592239519,
+          "cost": 0.005363859129717961
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.4437029099078809,
+          "cumulative_return": 0.16029577179432075,
+          "volatility": 0.11657156459220365,
+          "turnover": 1.6370641437336388,
+          "cost": 0.0010816262298236942
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.5196990618407573,
+          "cumulative_return": 0.17234107164401924,
+          "volatility": 0.118257938902858,
+          "turnover": 1.2370148098066986,
+          "cost": 0.0008133578946082985
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.09480364737976399,
+          "cash_effect": 0.008809182071535027,
+          "rebalancing_cost_effect": -0.02761667751842256,
+          "tilt_effect": -0.07599615193287645
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.024586431103803763,
+          "cash_effect": -0.011927848126153107,
+          "rebalancing_cost_effect": -0.0006132831279521689,
+          "tilt_effect": -0.012045299849698488
+        }
+      }
+    }
+  },
+  "w2-derived-return-seed123-v1": {
+    "reward": "return",
+    "seed": 123,
+    "validation": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.2777344590870294,
+          "cumulative_return": 0.12269657774006615,
+          "volatility": 0.10114526370206156,
+          "turnover": 6.830360608903791,
+          "cost": 0.004710556765859388
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.2948249519937916,
+          "cumulative_return": 0.13402115130474312,
+          "volatility": 0.10874040571483633,
+          "turnover": 6.939831749007189,
+          "cost": 0.00480851989976743
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.3272891301568739,
+          "cumulative_return": 0.13727893967252403,
+          "volatility": 0.1083688580178384,
+          "turnover": 1.68756152926876,
+          "cost": 0.0011289612091218712
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.043796584595647614,
+          "cash_effect": -0.017090492906762123,
+          "rebalancing_cost_effect": -0.032464178163082336,
+          "tilt_effect": 0.005758086474196844
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.014288729133359546,
+          "cash_effect": -0.011324573564676976,
+          "rebalancing_cost_effect": -0.0032577883677809005,
+          "tilt_effect": 0.0002936327990983312
+        }
+      }
+    },
+    "test": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.5281662538134515,
+          "cumulative_return": 0.16263974730495923,
+          "volatility": 0.11116045690168659,
+          "turnover": 6.929874661272905,
+          "cost": 0.004699984471205813
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.53244196887044,
+          "cumulative_return": 0.17615545710976188,
+          "volatility": 0.11968492823774701,
+          "turnover": 7.049657602870548,
+          "cost": 0.0047965164824458695
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.539147411002341,
+          "cumulative_return": 0.17380719518021737,
+          "volatility": 0.11759607426812806,
+          "turnover": 1.6521907363467452,
+          "cost": 0.0010924971109635177
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.5196990618407573,
+          "cumulative_return": 0.17234107164401924,
+          "volatility": 0.118257938902858,
+          "turnover": 1.2370148098066986,
+          "cost": 0.0008133578946082985
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": 0.008467191972694188,
+          "cash_effect": -0.004275715056988538,
+          "rebalancing_cost_effect": -0.0067054421319010515,
+          "tilt_effect": 0.019448349161583778
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.009701324339060013,
+          "cash_effect": -0.013515709804802656,
+          "rebalancing_cost_effect": 0.002348261929544515,
+          "tilt_effect": 0.0014661235361981273
+        }
+      }
+    }
+  },
+  "w2-derived-return-seed2024-v1": {
+    "reward": "return",
+    "seed": 2024,
+    "validation": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.2935917317591732,
+          "cumulative_return": 0.12398240252692738,
+          "volatility": 0.10082992778006547,
+          "turnover": 6.340290483693139,
+          "cost": 0.004373091615137405
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.2866052458728423,
+          "cumulative_return": 0.13233693930831758,
+          "volatility": 0.10814564902569718,
+          "turnover": 6.14052504456207,
+          "cost": 0.00424252663786626
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.2828571912677718,
+          "cumulative_return": 0.1312934827540957,
+          "volatility": 0.10764892343841918,
+          "turnover": 1.5798885834980618,
+          "cost": 0.0010515877738011593
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.02793931192350385,
+          "cash_effect": 0.006986485886330884,
+          "rebalancing_cost_effect": 0.00374805460507055,
+          "tilt_effect": -0.038673852414905285
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.013002904346498312,
+          "cash_effect": -0.008354536781390198,
+          "rebalancing_cost_effect": 0.0010434565542218888,
+          "tilt_effect": -0.005691824119330002
+        }
+      }
+    },
+    "test": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.5562626616424295,
+          "cumulative_return": 0.1683732117726051,
+          "volatility": 0.11269983210271887,
+          "turnover": 6.761653827567752,
+          "cost": 0.004597172994659428
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.5605885535089958,
+          "cumulative_return": 0.18012613502027386,
+          "volatility": 0.11989032903341364,
+          "turnover": 6.477397949575289,
+          "cost": 0.004410992693074219
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.5579035740471057,
+          "cumulative_return": 0.1771543146803396,
+          "volatility": 0.11821302652047,
+          "turnover": 1.5939817279856066,
+          "cost": 0.001053940005671237
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.5196990618407573,
+          "cumulative_return": 0.17234107164401924,
+          "volatility": 0.118257938902858,
+          "turnover": 1.2370148098066986,
+          "cost": 0.0008133578946082985
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": 0.03656359980167223,
+          "cash_effect": -0.004325891866566289,
+          "rebalancing_cost_effect": 0.002684979461890169,
+          "tilt_effect": 0.03820451220634835
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.0039678598714141255,
+          "cash_effect": -0.011752923247668745,
+          "rebalancing_cost_effect": 0.0029718203399342613,
+          "tilt_effect": 0.004813243036320358
+        }
+      }
+    }
+  },
+  "w2-derived-sharpe-seed42-v1": {
+    "reward": "sharpe",
+    "seed": 42,
+    "validation": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.270463614574284,
+          "cumulative_return": 0.120152127574076,
+          "volatility": 0.09969349353624517,
+          "turnover": 5.139219521314993,
+          "cost": 0.0035383787148011068
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.27082408728022,
+          "cumulative_return": 0.12950624893749652,
+          "volatility": 0.10730421951976524,
+          "turnover": 5.082118914446474,
+          "cost": 0.0035102092031682746
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.2936722480793956,
+          "cumulative_return": 0.13153436259935458,
+          "volatility": 0.10686006485534895,
+          "turnover": 1.5243860103489077,
+          "cost": 0.0010159331897582747
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.051067429108393014,
+          "cash_effect": -0.0003604727059358659,
+          "rebalancing_cost_effect": -0.022848160799175732,
+          "tilt_effect": -0.027858795603281417
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.016833179299349688,
+          "cash_effect": -0.009354121363420509,
+          "rebalancing_cost_effect": -0.0020281136618580664,
+          "tilt_effect": -0.005450944274071112
+        }
+      }
+    },
+    "test": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.5377543924681227,
+          "cumulative_return": 0.16029789726165888,
+          "volatility": 0.10888183719373833,
+          "turnover": 5.358889110879254,
+          "cost": 0.003625759840524286
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.5376090138070468,
+          "cumulative_return": 0.1725984010152708,
+          "volatility": 0.1169335517694294,
+          "turnover": 5.337855472114381,
+          "cost": 0.003618967164835997
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.5547841063837575,
+          "cumulative_return": 0.17333595016556913,
+          "volatility": 0.11601496679001072,
+          "turnover": 1.6066749709807395,
+          "cost": 0.0010619436038744785
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.5196990618407573,
+          "cumulative_return": 0.17234107164401924,
+          "volatility": 0.118257938902858,
+          "turnover": 1.2370148098066986,
+          "cost": 0.0008133578946082985
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": 0.018055330627365418,
+          "cash_effect": 0.00014537866107589004,
+          "rebalancing_cost_effect": -0.017175092576710682,
+          "tilt_effect": 0.03508504454300021
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.012043174382360355,
+          "cash_effect": -0.012300503753611913,
+          "rebalancing_cost_effect": -0.0007375491502983333,
+          "tilt_effect": 0.0009948785215498912
+        }
+      }
+    }
+  },
+  "w2-derived-sharpe-seed123-v1": {
+    "reward": "sharpe",
+    "seed": 123,
+    "validation": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.3206216092717238,
+          "cumulative_return": 0.12974397210036726,
+          "volatility": 0.10309460093498142,
+          "turnover": 4.308847566482081,
+          "cost": 0.002964810306534504
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.3336893846567688,
+          "cumulative_return": 0.1412916432104525,
+          "volatility": 0.11088942623080608,
+          "turnover": 4.243605898006533,
+          "cost": 0.0029297104141649995
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.3624979580076388,
+          "cumulative_return": 0.14430740739723458,
+          "volatility": 0.11059910069085574,
+          "turnover": 1.4827323848489522,
+          "cost": 0.000987506782935689
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.0009094344109532582,
+          "cash_effect": -0.013067775385045,
+          "rebalancing_cost_effect": -0.02880857335087006,
+          "tilt_effect": 0.0409669143249618
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.007241334773058439,
+          "cash_effect": -0.011547671110085256,
+          "rebalancing_cost_effect": -0.003015764186782066,
+          "tilt_effect": 0.007322100523808883
+        }
+      }
+    },
+    "test": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.5473620577263718,
+          "cumulative_return": 0.16741614494724377,
+          "volatility": 0.11277926643101856,
+          "turnover": 4.50256228067386,
+          "cost": 0.003045016927703248
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.5628177247790014,
+          "cumulative_return": 0.18209826732211254,
+          "volatility": 0.12096337991994727,
+          "turnover": 4.509829821876467,
+          "cost": 0.0030581743580526412
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.578317339065779,
+          "cumulative_return": 0.18275129205812446,
+          "volatility": 0.12009138511833874,
+          "turnover": 1.4695513474812059,
+          "cost": 0.0009720543289213675
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.5196990618407573,
+          "cumulative_return": 0.17234107164401924,
+          "volatility": 0.118257938902858,
+          "turnover": 1.2370148098066986,
+          "cost": 0.0008133578946082985
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": 0.027662995885614494,
+          "cash_effect": -0.015455667052629574,
+          "rebalancing_cost_effect": -0.015499614286777597,
+          "tilt_effect": 0.058618277225021664
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.004924926696775467,
+          "cash_effect": -0.014682122374868767,
+          "rebalancing_cost_effect": -0.0006530247360119201,
+          "tilt_effect": 0.01041022041410522
+        }
+      }
+    }
+  },
+  "w2-derived-sharpe-seed2024-v1": {
+    "reward": "sharpe",
+    "seed": 2024,
+    "validation": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.268328257424729,
+          "cumulative_return": 0.120931209119991,
+          "volatility": 0.10051482744670288,
+          "turnover": 4.64967420025229,
+          "cost": 0.0031892300882561788
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.2789213360852019,
+          "cumulative_return": 0.13175181718405304,
+          "volatility": 0.10838239968792131,
+          "turnover": 4.648998838739054,
+          "cost": 0.0031987970454283752
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.2842229613597467,
+          "cumulative_return": 0.13216683656385841,
+          "volatility": 0.10822795372885448,
+          "turnover": 1.440804819654482,
+          "cost": 0.0009566437858738162
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.053202786257948054,
+          "cash_effect": -0.010593078660472877,
+          "rebalancing_cost_effect": -0.005301625274544808,
+          "tilt_effect": -0.03730808232293037
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.016054097753434693,
+          "cash_effect": -0.010820608064062043,
+          "rebalancing_cost_effect": -0.0004150193798053703,
+          "tilt_effect": -0.00481847030956728
+        }
+      }
+    },
+    "test": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.465669542527335,
+          "cumulative_return": 0.15600541653972178,
+          "volatility": 0.11169654049326673,
+          "turnover": 4.917421151552449,
+          "cost": 0.003320756853267157
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.4610405513931777,
+          "cumulative_return": 0.16744632206402144,
+          "volatility": 0.12003277017477051,
+          "turnover": 4.8938349941619155,
+          "cost": 0.003312276650229966
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.4593287696040282,
+          "cumulative_return": 0.16553133251165986,
+          "volatility": 0.1188588316912411,
+          "turnover": 1.4719963433085783,
+          "cost": 0.0009689545347105094
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.5196990618407573,
+          "cumulative_return": 0.17234107164401924,
+          "volatility": 0.118257938902858,
+          "turnover": 1.2370148098066986,
+          "cost": 0.0008133578946082985
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.05402951931342237,
+          "cash_effect": 0.004628991134157268,
+          "rebalancing_cost_effect": 0.0017117817891494358,
+          "tilt_effect": -0.06037029223672907
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.016335655104297464,
+          "cash_effect": -0.01144090552429966,
+          "rebalancing_cost_effect": 0.001914989552361579,
+          "tilt_effect": -0.0068097391323593826
+        }
+      }
+    }
+  },
+  "w2-derived-mdd_penalty-seed42-v1": {
+    "reward": "mdd_penalty",
+    "seed": 42,
+    "validation": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.242211027295893,
+          "cumulative_return": 0.12014928389797164,
+          "volatility": 0.10215876834177838,
+          "turnover": 5.881698588511789,
+          "cost": 0.0040472413916776105
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.2557490323062497,
+          "cumulative_return": 0.12946690106856829,
+          "volatility": 0.10868111073627176,
+          "turnover": 5.779108156198035,
+          "cost": 0.003986728729800134
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.2761326183274444,
+          "cumulative_return": 0.13103871453150706,
+          "volatility": 0.10806173439655246,
+          "turnover": 1.555182118202784,
+          "cost": 0.001037141382553098
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.07932001638678399,
+          "cash_effect": -0.013538005010356624,
+          "rebalancing_cost_effect": -0.020383586021194722,
+          "tilt_effect": -0.04539842535523264
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.016836022975454057,
+          "cash_effect": -0.009317617170596648,
+          "rebalancing_cost_effect": -0.0015718134629387759,
+          "tilt_effect": -0.005946592341918633
+        }
+      }
+    },
+    "test": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.5279482158402917,
+          "cumulative_return": 0.1636947824327455,
+          "volatility": 0.11187600567099688,
+          "turnover": 6.218727997316547,
+          "cost": 0.004211900220620865
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.5193373650501278,
+          "cumulative_return": 0.1733070614753165,
+          "volatility": 0.11892584459938596,
+          "turnover": 6.035541121986679,
+          "cost": 0.004093106593073794
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.5382979093045797,
+          "cumulative_return": 0.17540468529985054,
+          "volatility": 0.11870599991250305,
+          "turnover": 1.5739128192027037,
+          "cost": 0.0010392502397550574
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.5196990618407573,
+          "cumulative_return": 0.17234107164401924,
+          "volatility": 0.118257938902858,
+          "turnover": 1.2370148098066986,
+          "cost": 0.0008133578946082985
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": 0.008249153999534409,
+          "cash_effect": 0.008610850790163882,
+          "rebalancing_cost_effect": -0.018960544254451817,
+          "tilt_effect": 0.018598847463822343
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.00864628921127375,
+          "cash_effect": -0.009612279042571004,
+          "rebalancing_cost_effect": -0.002097623824534045,
+          "tilt_effect": 0.0030636136558312987
+        }
+      }
+    }
+  },
+  "w2-derived-mdd_penalty-seed123-v1": {
+    "reward": "mdd_penalty",
+    "seed": 123,
+    "validation": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.2470797293423355,
+          "cumulative_return": 0.11849492830856123,
+          "volatility": 0.10034107514091421,
+          "turnover": 5.405648777762151,
+          "cost": 0.003716605978449674
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.257435411847222,
+          "cumulative_return": 0.12929828160660817,
+          "volatility": 0.10838196926887392,
+          "turnover": 5.359622314778857,
+          "cost": 0.003700836820417652
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.2933746791441143,
+          "cumulative_return": 0.13347596682969165,
+          "volatility": 0.1084373946459775,
+          "turnover": 1.6116879837400562,
+          "cost": 0.0010774835633805323
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.07445131434034158,
+          "cash_effect": -0.010355682504886499,
+          "rebalancing_cost_effect": -0.03593926729689234,
+          "tilt_effect": -0.02815636453856274
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.018490378564864463,
+          "cash_effect": -0.010803353298046936,
+          "rebalancing_cost_effect": -0.004177685223083483,
+          "tilt_effect": -0.003509340043734044
+        }
+      }
+    },
+    "test": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.5346262768432806,
+          "cumulative_return": 0.1602810379025139,
+          "volatility": 0.10910969085695017,
+          "turnover": 5.66440915111558,
+          "cost": 0.0038316256720062575
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.5475423388536933,
+          "cumulative_return": 0.17510928061900155,
+          "volatility": 0.11774663588972475,
+          "turnover": 5.675303012902258,
+          "cost": 0.003851621075499227
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.567681350072082,
+          "cumulative_return": 0.17698780607428333,
+          "volatility": 0.11731029062345678,
+          "turnover": 1.5759190063003365,
+          "cost": 0.001042541164093129
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.5196990618407573,
+          "cumulative_return": 0.17234107164401924,
+          "volatility": 0.118257938902858,
+          "turnover": 1.2370148098066986,
+          "cost": 0.0008133578946082985
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": 0.014927215002523253,
+          "cash_effect": -0.012916062010412732,
+          "rebalancing_cost_effect": -0.02013901121838879,
+          "tilt_effect": 0.04798228823132478
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.012060033741505327,
+          "cash_effect": -0.014828242716487638,
+          "rebalancing_cost_effect": -0.0018785254552817765,
+          "tilt_effect": 0.004646734430264088
+        }
+      }
+    }
+  },
+  "w2-derived-mdd_penalty-seed2024-v1": {
+    "reward": "mdd_penalty",
+    "seed": 2024,
+    "validation": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.3072601550488245,
+          "cumulative_return": 0.12712212029437664,
+          "volatility": 0.1021693362250895,
+          "turnover": 5.593546057341541,
+          "cost": 0.0038504033090431683
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.3201951902869966,
+          "cumulative_return": 0.13737696144739586,
+          "volatility": 0.10908072467757074,
+          "turnover": 5.407061637529559,
+          "cost": 0.003734621852976002
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.3275688105719659,
+          "cumulative_return": 0.13756984129076022,
+          "volatility": 0.10857008231624332,
+          "turnover": 1.5095476137050508,
+          "cost": 0.001006086230767899
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": -0.014270888633852508,
+          "cash_effect": -0.012935035238172077,
+          "rebalancing_cost_effect": -0.00737362028496924,
+          "tilt_effect": 0.006037766889288809
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.009863186579049055,
+          "cash_effect": -0.010254841153019223,
+          "rebalancing_cost_effect": -0.00019287984336435748,
+          "tilt_effect": 0.0005845344173345257
+        }
+      }
+    },
+    "test": {
+      "metrics": {
+        "ppo": {
+          "sharpe": 1.5855625934686435,
+          "cumulative_return": 0.16961501246543165,
+          "volatility": 0.11124386073842576,
+          "turnover": 5.892935753472725,
+          "cost": 0.004001939481166557
+        },
+        "ppo_no_cash_daily": {
+          "sharpe": 1.5860404936515016,
+          "cumulative_return": 0.18184153834184702,
+          "volatility": 0.11888713174788092,
+          "turnover": 5.785099538390247,
+          "cost": 0.003935383252277286
+        },
+        "ppo_no_cash_monthly": {
+          "sharpe": 1.5849565459041748,
+          "cumulative_return": 0.18059217158479335,
+          "volatility": 0.11819320230024792,
+          "turnover": 1.6156624645686466,
+          "cost": 0.0010687697633713776
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.5196990618407573,
+          "cumulative_return": 0.17234107164401924,
+          "volatility": 0.118257938902858,
+          "turnover": 1.2370148098066986,
+          "cost": 0.0008133578946082985
+        }
+      },
+      "decomposition": {
+        "sharpe": {
+          "ppo_minus_equal_weight": 0.06586353162788616,
+          "cash_effect": -0.0004779001828580931,
+          "rebalancing_cost_effect": 0.0010839477473267856,
+          "tilt_effect": 0.06525748406341747
+        },
+        "cumulative_return": {
+          "ppo_minus_equal_weight": -0.002726059178587592,
+          "cash_effect": -0.012226525876415373,
+          "rebalancing_cost_effect": 0.0012493667570536715,
+          "tilt_effect": 0.00825109994077411
+        }
+      }
+    }
+  }
+}

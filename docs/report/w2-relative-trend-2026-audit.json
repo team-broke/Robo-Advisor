@@ -1,0 +1,180 @@
+{
+  "fixed_baselines": {
+    "balanced": {
+      "cumulative_return": 0.23701163232223776,
+      "mdd": 0.2516085037400765,
+      "sharpe": 0.9949594604839563,
+      "volatility": 0.2924870251638146
+    },
+    "fast_trend": {
+      "cumulative_return": 0.2417117130534847,
+      "mdd": 0.2428090389488966,
+      "sharpe": 0.8645524112150074,
+      "volatility": 0.37294606387853774
+    },
+    "mvo": {
+      "cumulative_return": 0.2852429219542172,
+      "mdd": 0.15982132071984134,
+      "sharpe": 1.3035963957480299,
+      "volatility": 0.2483372441445044
+    },
+    "slow_trend": {
+      "cumulative_return": 0.08748200840461773,
+      "mdd": 0.27253685862144705,
+      "sharpe": 0.44801833167723104,
+      "volatility": 0.38061135984441186
+    }
+  },
+  "freeze_sha256": "e342985a699ec76e7ae11a69894c6101a65f370b6527b4373e0729cdfcaeb62b",
+  "guard_events": {
+    "balanced": [
+      [
+        "exit",
+        "2026-07-20T06:30:00+00:00"
+      ],
+      [
+        "reentry",
+        "2026-09-01T06:30:00+00:00"
+      ],
+      [
+        "exit",
+        "2026-10-23T06:30:00+00:00"
+      ]
+    ],
+    "fast_trend": [
+      [
+        "exit",
+        "2026-03-09T06:30:00+00:00"
+      ],
+      [
+        "reentry",
+        "2026-05-04T06:30:00+00:00"
+      ],
+      [
+        "exit",
+        "2026-07-08T06:30:00+00:00"
+      ],
+      [
+        "reentry",
+        "2026-09-01T06:30:00+00:00"
+      ],
+      [
+        "exit",
+        "2026-10-15T06:30:00+00:00"
+      ]
+    ],
+    "mvo": [
+      [
+        "exit",
+        "2026-10-13T06:30:00+00:00"
+      ]
+    ],
+    "ppo": [
+      [
+        "exit",
+        "2026-10-13T06:30:00+00:00"
+      ]
+    ],
+    "slow_trend": [
+      [
+        "exit",
+        "2026-03-30T06:30:00+00:00"
+      ],
+      [
+        "reentry",
+        "2026-05-04T06:30:00+00:00"
+      ],
+      [
+        "exit",
+        "2026-07-08T06:30:00+00:00"
+      ],
+      [
+        "reentry",
+        "2026-09-01T06:30:00+00:00"
+      ],
+      [
+        "exit",
+        "2026-11-20T06:30:00+00:00"
+      ]
+    ]
+  },
+  "holdout_scorecard_sha256": "398815ba6e90cb25609ba73843b61de521553cd0a2a2382187fbb2153940dc1d",
+  "max_abs_daily_return_difference_ppo_mvo": 0.0,
+  "model_sha256": "6fc637545faa1a1b791ca650b8d29c833bba475976159c0713f866a357cb79ce",
+  "observations": 216,
+  "paired_moving_block_bootstrap": {
+    "confidence_level": 0.95,
+    "draws": 10000,
+    "intervals": {
+      "10": {
+        "return_ppo_minus_market": [
+          -0.16728878197901398,
+          0.4940758815788261
+        ],
+        "return_ppo_minus_mvo": [
+          0.0,
+          0.0
+        ],
+        "sharpe_ppo_minus_equal": [
+          0.2905175877233326,
+          2.4640443403921175
+        ],
+        "sharpe_ppo_minus_mvo": [
+          0.0,
+          0.0
+        ]
+      },
+      "21": {
+        "return_ppo_minus_market": [
+          -0.20823870913227152,
+          0.3880475646414141
+        ],
+        "return_ppo_minus_mvo": [
+          0.0,
+          0.0
+        ],
+        "sharpe_ppo_minus_equal": [
+          0.23445271666609424,
+          2.089276225879592
+        ],
+        "sharpe_ppo_minus_mvo": [
+          0.0,
+          0.0
+        ]
+      },
+      "42": {
+        "return_ppo_minus_market": [
+          -0.2939567641553825,
+          0.29284436203752845
+        ],
+        "return_ppo_minus_mvo": [
+          0.0,
+          0.0
+        ],
+        "sharpe_ppo_minus_equal": [
+          0.24499666977347165,
+          1.7944715654203671
+        ],
+        "sharpe_ppo_minus_mvo": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "seed": 1782
+  },
+  "ppo_delta_vs_mvo": {
+    "cumulative_return": 0.0,
+    "mdd": 0.0,
+    "sharpe": 0.0
+  },
+  "ppo_metrics": {
+    "cumulative_return": 0.2852429219542172,
+    "mdd": 0.15982132071984134,
+    "sharpe": 1.3035963957480299,
+    "volatility": 0.2483372441445044
+  },
+  "ppo_monthly_actions": {
+    "diversified": 11
+  }
+}

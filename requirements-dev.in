@@ -1,0 +1,7 @@
+-c requirements.txt
+pytest
+pytest-cov
+pytest-xdist
+black
+flake8
+pip-tools

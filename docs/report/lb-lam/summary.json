@@ -1,0 +1,72 @@
+{
+  "lb20": {
+    "val_sharpe_mean": 1.2917,
+    "val_cum_mean": 0.1228,
+    "val_mdd_mean": 0.0502,
+    "test_sharpe_mean": 1.5031,
+    "test_cum_mean": 0.1596,
+    "test_mdd_mean": 0.079,
+    "val_sharpe_std": 0.0131,
+    "test_sharpe_std": 0.0692
+  },
+  "lb40": {
+    "val_sharpe_mean": 1.2452,
+    "val_cum_mean": 0.1184,
+    "val_mdd_mean": 0.0502,
+    "test_sharpe_mean": 1.4572,
+    "test_cum_mean": 0.1537,
+    "test_mdd_mean": 0.0782,
+    "val_sharpe_std": 0.0104,
+    "test_sharpe_std": 0.0381
+  },
+  "lb60": {
+    "val_sharpe_mean": 1.223,
+    "val_cum_mean": 0.118,
+    "val_mdd_mean": 0.0501,
+    "test_sharpe_mean": 1.3832,
+    "test_cum_mean": 0.1483,
+    "test_mdd_mean": 0.0797,
+    "val_sharpe_std": 0.0246,
+    "test_sharpe_std": 0.0796
+  },
+  "lam05": {
+    "val_sharpe_mean": 1.2539,
+    "val_cum_mean": 0.1199,
+    "val_mdd_mean": 0.0496,
+    "test_sharpe_mean": 1.5215,
+    "test_cum_mean": 0.1614,
+    "test_mdd_mean": 0.0784,
+    "val_sharpe_std": 0.0213,
+    "test_sharpe_std": 0.0232
+  },
+  "lam10": {
+    "val_sharpe_mean": 1.2655,
+    "val_cum_mean": 0.1219,
+    "val_mdd_mean": 0.0508,
+    "test_sharpe_mean": 1.5494,
+    "test_cum_mean": 0.1645,
+    "test_mdd_mean": 0.0785,
+    "val_sharpe_std": 0.0362,
+    "test_sharpe_std": 0.0315
+  },
+  "lam20": {
+    "val_sharpe_mean": 1.2724,
+    "val_cum_mean": 0.1229,
+    "val_mdd_mean": 0.0503,
+    "test_sharpe_mean": 1.5166,
+    "test_cum_mean": 0.1621,
+    "test_mdd_mean": 0.0792,
+    "val_sharpe_std": 0.0498,
+    "test_sharpe_std": 0.1066
+  },
+  "lam50": {
+    "val_sharpe_mean": 1.2928,
+    "val_cum_mean": 0.1241,
+    "val_mdd_mean": 0.049,
+    "test_sharpe_mean": 1.4435,
+    "test_cum_mean": 0.1516,
+    "test_mdd_mean": 0.0775,
+    "val_sharpe_std": 0.0253,
+    "test_sharpe_std": 0.007
+  }
+}

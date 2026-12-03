@@ -1,0 +1,5 @@
+effect_id,effect,df,sum_sq,F,p,eta_squared,eta_squared_label,partial_eta_squared,partial_eta_squared_label,tukey_performed,tukey_reason
+factor_0,strategy,2.0,14.682122996433362,0.7907346388200357,0.45663649562531416,0.015149358053557502,small,0.01726844185962621,small,False,effect_not_significant
+factor_1,regime,2.0,106.13007463250447,5.715844108707112,0.004603609732902181,0.10950749433506067,medium,0.11270332199254063,medium,True,performed
+interaction,strategy:regime,4.0,12.799429372394345,0.34466923360952023,0.8470882275635443,0.013206750719274482,small,0.01508751254329549,small,False,effect_not_significant
+residual,Residual,90.0,835.5464683138408,,,,,,,False,residual_not_tested

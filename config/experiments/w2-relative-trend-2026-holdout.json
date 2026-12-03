@@ -1,0 +1,20 @@
+{
+  "experiment": "w2-monthly-relative-trend-v3-2026-holdout",
+  "freeze_date": "2026-12-03",
+  "test_start_inclusive_seoul": "2026-01-01",
+  "test_end_exclusive_seoul": "2026-12-01",
+  "history_start_for_observations": "2024-01-01",
+  "model_selection": "2024 Validation",
+  "model_seed": 42,
+  "model_steps": 256,
+  "model_sha256": "6fc637545faa1a1b791ca650b8d29c833bba475976159c0713f866a357cb79ce",
+  "protocol": "w2-monthly-relative-trend-v3",
+  "commission_rate": 0.00015,
+  "slippage_rate": 0.0005,
+  "equal_weight": "monthly, unguarded, matched next-open execution",
+  "market_benchmark": "50% KOSPI and 50% S&P 500 in KRW, price indices, ALFRED DEXKOUS available by valuation",
+  "sharpe_annualization": 252,
+  "sharpe_delta_threshold": 0.2,
+  "cumulative_return_delta_threshold": 0.1,
+  "policy": "Use the frozen checkpoint without retraining, tuning, or substitution. Publish the full interval result, including failure or blocked input coverage."
+}

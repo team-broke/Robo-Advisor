@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "input_sha256": "0d856136dc7a868accafa15aeb38eb9fc213613ac2484ffa2fef81d6238b7928",
+  "input_hash_format": "anova-input-v1; full ordered DataFrame via snapshot fingerprint",
+  "metric": "sharpe",
+  "factors": [
+    "strategy",
+    "regime"
+  ],
+  "alpha": 0.05,
+  "statsmodels_version": "0.15.0",
+  "ss_type": 2,
+  "interaction_included": true,
+  "diagnostic_specification": {
+    "shapiro": "OLS residuals",
+    "levene_center": "median",
+    "levene_grouping": "cells"
+  },
+  "total_sum_sq": 969.1580953151728,
+  "eta_squared_formula": "effect SS / corrected total SS",
+  "partial_eta_squared_formula": "effect SS / (effect SS + residual SS)",
+  "effect_size_thresholds": {
+    "small": 0.01,
+    "medium": 0.06,
+    "large": 0.14
+  },
+  "cell_label_encoding": "JSON array of factor labels in factor order",
+  "sample_unit": "one independent sample per row; independence and exclusions supplied by caller",
+  "group_counts": [
+    {
+      "group": "[\"ppo\", \"up\"]",
+      "n": 15
+    },
+    {
+      "group": "[\"ppo\", \"sideways\"]",
+      "n": 12
+    },
+    {
+      "group": "[\"ppo\", \"down\"]",
+      "n": 6
+    },
+    {
+      "group": "[\"mvo\", \"up\"]",
+      "n": 15
+    },
+    {
+      "group": "[\"mvo\", \"sideways\"]",
+      "n": 12
+    },
+    {
+      "group": "[\"mvo\", \"down\"]",
+      "n": 6
+    },
+    {
+      "group": "[\"equal_weight\", \"up\"]",
+      "n": 15
+    },
+    {
+      "group": "[\"equal_weight\", \"sideways\"]",
+      "n": 12
+    },
+    {
+      "group": "[\"equal_weight\", \"down\"]",
+      "n": 6
+    }
+  ],
+  "files": {
+    "diagnostics.csv": "e888988c0bb15eda2de758a3a31b6be4b64e85c014dcda045086f9e0f9c6bc8f",
+    "group_counts.csv": "1ff8bfcf037f4724709eef03534932c6b98cd6a175b0c7610cf2709858904804",
+    "plots/box_factor_0.png": "f8c169dc03bd92acce5dd945778e0b115d7ceb527449003f58fef1eb08418cf9",
+    "plots/box_factor_1.png": "5e2c9d92eace43e54fdd6e5bb24b709a8eee3ab3bc4a7d61db72b012247ab10d",
+    "plots/box_interaction.png": "d93a4975adc65cd0b78d00573e39be7c7c86fba679af4d35909e2369887c6095",
+    "plots/tukey_factor_1.png": "cbcc85296e55359dc696895577efef695827cdca0b10a1d3095e54e149d4d70a",
+    "results.csv": "4c862c6833d7c7800c130b5501c35a272aabfc1f2a25054553d3287ac7fa652c",
+    "tukey.csv": "879b3c947cfbc70a5d6287f8d98122d63c028e10a3ba280abbe92c2417e3a5bb"
+  }
+}

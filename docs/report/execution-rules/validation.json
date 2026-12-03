@@ -1,0 +1,2458 @@
+{
+  "candidates": [
+    "cash-keep_trade-monthly_x1",
+    "cash-keep_trade-monthly_x2",
+    "cash-keep_trade-monthly_x4",
+    "cash-keep_trade-band5_x1",
+    "cash-keep_trade-band5_x2",
+    "cash-keep_trade-band5_x4",
+    "cash-keep_trade-band2_x1",
+    "cash-keep_trade-band2_x2",
+    "cash-keep_trade-band2_x4",
+    "cash-keep_trade-band1_x1",
+    "cash-keep_trade-band1_x2",
+    "cash-keep_trade-band1_x4",
+    "cash-keep_trade-daily_x1",
+    "cash-keep_trade-daily_x2",
+    "cash-keep_trade-daily_x4",
+    "cash-drop_trade-monthly_x1",
+    "cash-drop_trade-monthly_x2",
+    "cash-drop_trade-monthly_x4",
+    "cash-drop_trade-band5_x1",
+    "cash-drop_trade-band5_x2",
+    "cash-drop_trade-band5_x4",
+    "cash-drop_trade-band2_x1",
+    "cash-drop_trade-band2_x2",
+    "cash-drop_trade-band2_x4",
+    "cash-drop_trade-band1_x1",
+    "cash-drop_trade-band1_x2",
+    "cash-drop_trade-band1_x4",
+    "cash-drop_trade-daily_x1",
+    "cash-drop_trade-daily_x2",
+    "cash-drop_trade-daily_x4"
+  ],
+  "selection_rule": "return seed 평균 Validation Sharpe 최대, 0.005 이내 동률은 거래·배율이 작은 규칙",
+  "selected": "cash-keep_trade-band5_x1",
+  "tied_within": [
+    "cash-keep_trade-band5_x1",
+    "cash-drop_trade-band5_x1",
+    "cash-keep_trade-band5_x2",
+    "cash-drop_trade-band2_x1",
+    "cash-drop_trade-band1_x1"
+  ],
+  "scores": {
+    "cash-keep_trade-monthly_x1": 1.318142496640635,
+    "cash-keep_trade-monthly_x2": 1.3158382088206144,
+    "cash-keep_trade-monthly_x4": 1.3040913046285347,
+    "cash-keep_trade-band5_x1": 1.3415818418974943,
+    "cash-keep_trade-band5_x2": 1.3415345581715041,
+    "cash-keep_trade-band5_x4": 1.286182390963251,
+    "cash-keep_trade-band2_x1": 1.32841216603198,
+    "cash-keep_trade-band2_x2": 1.3198690068965344,
+    "cash-keep_trade-band2_x4": 1.2230967710141532,
+    "cash-keep_trade-band1_x1": 1.3248762056368875,
+    "cash-keep_trade-band1_x2": 1.2826160964219884,
+    "cash-keep_trade-band1_x4": 1.1772877427414836,
+    "cash-keep_trade-daily_x1": 1.2916783237266525,
+    "cash-keep_trade-daily_x2": 1.2592246443612118,
+    "cash-keep_trade-daily_x4": 1.1737652361553734,
+    "cash-drop_trade-monthly_x1": 1.320178786566146,
+    "cash-drop_trade-monthly_x2": 1.3169447108523664,
+    "cash-drop_trade-monthly_x4": 1.3062387743009856,
+    "cash-drop_trade-band5_x1": 1.3434467231837637,
+    "cash-drop_trade-band5_x2": 1.3268919813508595,
+    "cash-drop_trade-band5_x4": 1.2787126828643014,
+    "cash-drop_trade-band2_x1": 1.3389575304125527,
+    "cash-drop_trade-band2_x2": 1.3266077202961923,
+    "cash-drop_trade-band2_x4": 1.2247871669211607,
+    "cash-drop_trade-band1_x1": 1.3407878899972498,
+    "cash-drop_trade-band1_x2": 1.2811649919762482,
+    "cash-drop_trade-band1_x4": 1.1932458106326382,
+    "cash-drop_trade-daily_x1": 1.297703555010117,
+    "cash-drop_trade-daily_x2": 1.2654904243182612,
+    "cash-drop_trade-daily_x4": 1.1872885621173008
+  },
+  "summary": {
+    "cash-keep_trade-monthly_x1": {
+      "sharpe_return_seeds": 1.318142496640635,
+      "sharpe_all9": 1.3078914921957177,
+      "cumulative_return_return_seeds": 0.12467661802105212,
+      "cumulative_return_all9": 0.12486784284587417,
+      "volatility_return_seeds": 0.09935387031010023,
+      "volatility_all9": 0.10032779120589248,
+      "turnover_return_seeds": 1.5242510480287452,
+      "turnover_all9": 1.4596989858031213,
+      "cost_return_seeds": 0.0010169329444232116,
+      "cost_all9": 0.0009725948799714709
+    },
+    "cash-keep_trade-monthly_x2": {
+      "sharpe_return_seeds": 1.3158382088206144,
+      "sharpe_all9": 1.2966297256787769,
+      "cumulative_return_return_seeds": 0.12328398436182779,
+      "cumulative_return_all9": 0.12369426324055459,
+      "volatility_return_seeds": 0.09848786616451562,
+      "volatility_all9": 0.10030789097517134,
+      "turnover_return_seeds": 2.0309805829634624,
+      "turnover_all9": 1.9006771601393955,
+      "cost_return_seeds": 0.0013677454280754371,
+      "cost_all9": 0.0012777413554343532
+    },
+    "cash-keep_trade-monthly_x4": {
+      "sharpe_return_seeds": 1.3040913046285347,
+      "sharpe_all9": 1.2692223345396936,
+      "cumulative_return_return_seeds": 0.12031353937710376,
+      "cumulative_return_all9": 0.12092515736149984,
+      "volatility_return_seeds": 0.09725967630964256,
+      "volatility_all9": 0.10024362066460539,
+      "turnover_return_seeds": 3.051008496153607,
+      "turnover_all9": 2.8206350011965173,
+      "cost_return_seeds": 0.0020756673679619554,
+      "cost_all9": 0.0019143667205448968
+    },
+    "cash-keep_trade-band5_x1": {
+      "sharpe_return_seeds": 1.3415818418974943,
+      "sharpe_all9": 1.3030353602290625,
+      "cumulative_return_return_seeds": 0.12643435900198496,
+      "cumulative_return_all9": 0.12502557205068995,
+      "volatility_return_seeds": 0.0988124356730637,
+      "volatility_all9": 0.10089081443504858,
+      "turnover_return_seeds": 0.9144758201203453,
+      "turnover_all9": 0.9448926703147824,
+      "cost_return_seeds": 0.0005944092830782243,
+      "cost_all9": 0.0006149978040289777
+    },
+    "cash-keep_trade-band5_x2": {
+      "sharpe_return_seeds": 1.3415345581715041,
+      "sharpe_all9": 1.3258948884905437,
+      "cumulative_return_return_seeds": 0.1303492404042129,
+      "cumulative_return_all9": 0.13083444964653923,
+      "volatility_return_seeds": 0.1018682870569414,
+      "volatility_all9": 0.10348609374820543,
+      "turnover_return_seeds": 1.3524064050536502,
+      "turnover_all9": 1.259981956787082,
+      "cost_return_seeds": 0.0008853495782412137,
+      "cost_all9": 0.000824364750720615
+    },
+    "cash-keep_trade-band5_x4": {
+      "sharpe_return_seeds": 1.286182390963251,
+      "sharpe_all9": 1.2651532288083818,
+      "cumulative_return_return_seeds": 0.11967472679316245,
+      "cumulative_return_all9": 0.1213402550140637,
+      "volatility_return_seeds": 0.0980750260896301,
+      "volatility_all9": 0.10093393507565245,
+      "turnover_return_seeds": 6.356593849452383,
+      "turnover_all9": 4.383698942500759,
+      "cost_return_seeds": 0.004341507826386617,
+      "cost_all9": 0.0029883502483809454
+    },
+    "cash-keep_trade-band2_x1": {
+      "sharpe_return_seeds": 1.32841216603198,
+      "sharpe_all9": 1.3117369147426945,
+      "cumulative_return_return_seeds": 0.12688732307751516,
+      "cumulative_return_all9": 0.12617310398082748,
+      "volatility_return_seeds": 0.10024423743485673,
+      "volatility_all9": 0.101034313462218,
+      "turnover_return_seeds": 1.5304404897528643,
+      "turnover_all9": 1.398848407922658,
+      "cost_return_seeds": 0.0010197210262782813,
+      "cost_all9": 0.0009298830255831979
+    },
+    "cash-keep_trade-band2_x2": {
+      "sharpe_return_seeds": 1.3198690068965344,
+      "sharpe_all9": 1.2930597554153411,
+      "cumulative_return_return_seeds": 0.12496922565520811,
+      "cumulative_return_all9": 0.12410574922159961,
+      "volatility_return_seeds": 0.09943124994597574,
+      "volatility_all9": 0.10090257049906465,
+      "turnover_return_seeds": 3.8741172389405194,
+      "turnover_all9": 2.8248482708439315,
+      "cost_return_seeds": 0.002651907616783381,
+      "cost_all9": 0.0019169412737453254
+    },
+    "cash-keep_trade-band2_x4": {
+      "sharpe_return_seeds": 1.2230967710141532,
+      "sharpe_all9": 1.2195514318553462,
+      "cumulative_return_return_seeds": 0.11412500824031468,
+      "cumulative_return_all9": 0.11697016533591666,
+      "volatility_return_seeds": 0.09874051158526814,
+      "volatility_all9": 0.10109898704672375,
+      "turnover_return_seeds": 18.163646653519184,
+      "turnover_all9": 12.686123460560843,
+      "cost_return_seeds": 0.012515595313286143,
+      "cost_all9": 0.008741634859469044
+    },
+    "cash-keep_trade-band1_x1": {
+      "sharpe_return_seeds": 1.3248762056368875,
+      "sharpe_all9": 1.305827580094944,
+      "cumulative_return_return_seeds": 0.12605138236303767,
+      "cumulative_return_all9": 0.12521203721846236,
+      "volatility_return_seeds": 0.09987908625320362,
+      "volatility_all9": 0.10077572082792108,
+      "turnover_return_seeds": 2.614560265213026,
+      "turnover_all9": 2.07129247249336,
+      "cost_return_seeds": 0.001777502028011414,
+      "cost_all9": 0.001396231573679716
+    },
+    "cash-keep_trade-band1_x2": {
+      "sharpe_return_seeds": 1.2826160964219884,
+      "sharpe_all9": 1.2770179842759688,
+      "cumulative_return_return_seeds": 0.12122409502980343,
+      "cumulative_return_all9": 0.12254603821290333,
+      "volatility_return_seeds": 0.0995586744930329,
+      "volatility_all9": 0.10102395016151015,
+      "turnover_return_seeds": 9.22587312374157,
+      "turnover_all9": 6.490950040088835,
+      "cost_return_seeds": 0.006360950760790632,
+      "cost_all9": 0.0044635913644652655
+    },
+    "cash-keep_trade-band1_x4": {
+      "sharpe_return_seeds": 1.1772877427414836,
+      "sharpe_all9": 1.172614004138552,
+      "cumulative_return_return_seeds": 0.10955160235677168,
+      "cumulative_return_all9": 0.11225871692080244,
+      "volatility_return_seeds": 0.09884840679842816,
+      "volatility_all9": 0.10133202125295335,
+      "turnover_return_seeds": 23.493558097727362,
+      "turnover_all9": 17.877110291581307,
+      "cost_return_seeds": 0.01621289915547067,
+      "cost_all9": 0.012337461557222866
+    },
+    "cash-keep_trade-daily_x1": {
+      "sharpe_return_seeds": 1.2916783237266525,
+      "sharpe_all9": 1.2812221515708608,
+      "cumulative_return_return_seeds": 0.12284614735961563,
+      "cumulative_return_all9": 0.1227924537082434,
+      "volatility_return_seeds": 0.10009131169174805,
+      "volatility_all9": 0.10091622630010619,
+      "turnover_return_seeds": 6.937588534993697,
+      "turnover_all9": 5.754600035182882,
+      "cost_return_seeds": 0.00478459753936765,
+      "cost_all9": 0.003962273600762799
+    },
+    "cash-keep_trade-daily_x2": {
+      "sharpe_return_seeds": 1.2592246443612118,
+      "sharpe_all9": 1.2433620821227125,
+      "cumulative_return_return_seeds": 0.11877183229250532,
+      "cumulative_return_all9": 0.11905351170631172,
+      "volatility_return_seeds": 0.09954747246854506,
+      "volatility_all9": 0.1010864477790875,
+      "turnover_return_seeds": 12.558641657159209,
+      "turnover_all9": 10.161223355374254,
+      "cost_return_seeds": 0.008681082042223924,
+      "cost_all9": 0.007018352332937215
+    },
+    "cash-keep_trade-daily_x4": {
+      "sharpe_return_seeds": 1.1737652361553734,
+      "sharpe_all9": 1.1638295485459613,
+      "cumulative_return_return_seeds": 0.1091414964287376,
+      "cumulative_return_all9": 0.11130643232030213,
+      "volatility_return_seeds": 0.09882915719773326,
+      "volatility_all9": 0.10133374861769386,
+      "turnover_return_seeds": 23.904106803542888,
+      "turnover_all9": 19.201548273224823,
+      "cost_return_seeds": 0.016497267192073898,
+      "cost_all9": 0.013258425312808114
+    },
+    "cash-drop_trade-monthly_x1": {
+      "sharpe_return_seeds": 1.320178786566146,
+      "sharpe_all9": 1.3108895150209716,
+      "cumulative_return_return_seeds": 0.13552234920161452,
+      "cumulative_return_all9": 0.13518446409080556,
+      "volatility_return_seeds": 0.10763862097308909,
+      "volatility_all9": 0.10818579928367775,
+      "turnover_return_seeds": 1.6353848333179257,
+      "turnover_all9": 1.558943936717112,
+      "cost_return_seeds": 0.001092584128958546,
+      "cost_all9": 0.0010398385913494386
+    },
+    "cash-drop_trade-monthly_x2": {
+      "sharpe_return_seeds": 1.3169447108523664,
+      "sharpe_all9": 1.2984619690904737,
+      "cumulative_return_return_seeds": 0.13378095985392843,
+      "cumulative_return_all9": 0.1330413479920369,
+      "volatility_return_seeds": 0.10657365810006096,
+      "volatility_all9": 0.10756214599077095,
+      "turnover_return_seeds": 2.1613208097918175,
+      "turnover_all9": 2.002278834307484,
+      "cost_return_seeds": 0.0014580354845816692,
+      "cost_all9": 0.0013475617391717919
+    },
+    "cash-drop_trade-monthly_x4": {
+      "sharpe_return_seeds": 1.3062387743009856,
+      "sharpe_all9": 1.2694089700303026,
+      "cumulative_return_return_seeds": 0.1303373814459341,
+      "cumulative_return_all9": 0.12823943510502758,
+      "volatility_return_seeds": 0.10486186490245457,
+      "volatility_all9": 0.10612577810465426,
+      "turnover_return_seeds": 3.232729059289616,
+      "turnover_all9": 2.9070794129991153,
+      "cost_return_seeds": 0.002203842036496261,
+      "cost_all9": 0.001974754765081983
+    },
+    "cash-drop_trade-band5_x1": {
+      "sharpe_return_seeds": 1.3434467231837637,
+      "sharpe_all9": 1.3086550110130903,
+      "cumulative_return_return_seeds": 0.13777186635403918,
+      "cumulative_return_all9": 0.13544508195648255,
+      "volatility_return_seeds": 0.10731770943052586,
+      "volatility_all9": 0.10861655650884984,
+      "turnover_return_seeds": 1.0667008631845445,
+      "turnover_all9": 1.0658325483243207,
+      "cost_return_seeds": 0.0007004810508251476,
+      "cost_all9": 0.0006983278314178801
+    },
+    "cash-drop_trade-band5_x2": {
+      "sharpe_return_seeds": 1.3268919813508595,
+      "sharpe_all9": 1.2960510886429417,
+      "cumulative_return_return_seeds": 0.1372835899185886,
+      "cumulative_return_all9": 0.13360571168216062,
+      "volatility_return_seeds": 0.10832791874381202,
+      "volatility_all9": 0.1082278505453558,
+      "turnover_return_seeds": 1.6689938250555063,
+      "turnover_all9": 1.4622686963013867,
+      "cost_return_seeds": 0.0011057250205211697,
+      "cost_all9": 0.0009621210645134247
+    },
+    "cash-drop_trade-band5_x4": {
+      "sharpe_return_seeds": 1.2787126828643014,
+      "sharpe_all9": 1.2594394988072983,
+      "cumulative_return_return_seeds": 0.12778024539821767,
+      "cumulative_return_all9": 0.12748586861678676,
+      "volatility_return_seeds": 0.10521531829084686,
+      "volatility_all9": 0.1063206305163682,
+      "turnover_return_seeds": 7.471288340672662,
+      "turnover_all9": 4.953586699942574,
+      "cost_return_seeds": 0.0051712707899731125,
+      "cost_all9": 0.00338845166578494
+    },
+    "cash-drop_trade-band2_x1": {
+      "sharpe_return_seeds": 1.3389575304125527,
+      "sharpe_all9": 1.3107528435486269,
+      "cumulative_return_return_seeds": 0.13775643418103187,
+      "cumulative_return_all9": 0.13547329324958268,
+      "volatility_return_seeds": 0.10769198052413853,
+      "volatility_all9": 0.1084304701670267,
+      "turnover_return_seeds": 1.6707727130841665,
+      "turnover_all9": 1.4834869134620445,
+      "cost_return_seeds": 0.0011163525899040027,
+      "cost_all9": 0.0009861710652373926
+    },
+    "cash-drop_trade-band2_x2": {
+      "sharpe_return_seeds": 1.3266077202961923,
+      "sharpe_all9": 1.2994072975506843,
+      "cumulative_return_return_seeds": 0.13542657607125466,
+      "cumulative_return_all9": 0.13351875021768345,
+      "volatility_return_seeds": 0.10699796394669255,
+      "volatility_all9": 0.10786141015095414,
+      "turnover_return_seeds": 4.83449062295815,
+      "turnover_all9": 3.356847438354368,
+      "cost_return_seeds": 0.0033195523023963306,
+      "cost_all9": 0.002285380984634834
+    },
+    "cash-drop_trade-band2_x4": {
+      "sharpe_return_seeds": 1.2247871669211607,
+      "sharpe_all9": 1.2078332858327978,
+      "cumulative_return_return_seeds": 0.12284445471352627,
+      "cumulative_return_all9": 0.1226679344356217,
+      "volatility_return_seeds": 0.10604336556062754,
+      "volatility_all9": 0.10708154691026893,
+      "turnover_return_seeds": 20.514477944616715,
+      "turnover_all9": 13.481064757972822,
+      "cost_return_seeds": 0.01420012632065415,
+      "cost_all9": 0.009318865930318583
+    },
+    "cash-drop_trade-band1_x1": {
+      "sharpe_return_seeds": 1.3407878899972498,
+      "sharpe_all9": 1.3150499935788558,
+      "cumulative_return_return_seeds": 0.1381519308755951,
+      "cumulative_return_all9": 0.13591666026763483,
+      "volatility_return_seeds": 0.10785527385016103,
+      "volatility_all9": 0.10839228431795479,
+      "turnover_return_seeds": 2.813858506954437,
+      "turnover_all9": 2.2196501421107815,
+      "cost_return_seeds": 0.0019180347032864385,
+      "cost_all9": 0.0015001532375245577
+    },
+    "cash-drop_trade-band1_x2": {
+      "sharpe_return_seeds": 1.2811649919762482,
+      "sharpe_all9": 1.2745984446378174,
+      "cumulative_return_return_seeds": 0.13085175466611312,
+      "cumulative_return_all9": 0.13105867357610848,
+      "volatility_return_seeds": 0.10744766063696759,
+      "volatility_all9": 0.1081323889057876,
+      "turnover_return_seeds": 9.98697099108102,
+      "turnover_all9": 6.802249060245234,
+      "cost_return_seeds": 0.006910666150113398,
+      "cost_all9": 0.004693637495413477
+    },
+    "cash-drop_trade-band1_x4": {
+      "sharpe_return_seeds": 1.1932458106326382,
+      "sharpe_all9": 1.1828880664583306,
+      "cumulative_return_return_seeds": 0.1193094067752507,
+      "cumulative_return_all9": 0.11987491547695917,
+      "volatility_return_seeds": 0.10602227981522933,
+      "volatility_all9": 0.1071265997526307,
+      "turnover_return_seeds": 24.429705937341783,
+      "turnover_all9": 18.02623377630122,
+      "cost_return_seeds": 0.01693077797880619,
+      "cost_all9": 0.012485542146683544
+    },
+    "cash-drop_trade-daily_x1": {
+      "sharpe_return_seeds": 1.297703555010117,
+      "sharpe_all9": 1.2899916786103345,
+      "cumulative_return_return_seeds": 0.13363023811816754,
+      "cumulative_return_all9": 0.13328695197878634,
+      "volatility_return_seeds": 0.10816839758324032,
+      "volatility_all9": 0.10858056031899221,
+      "turnover_return_seeds": 6.951931739950719,
+      "turnover_all9": 5.708478997727852,
+      "cost_return_seeds": 0.004813246713351437,
+      "cost_all9": 0.003944516022889972
+    },
+    "cash-drop_trade-daily_x2": {
+      "sharpe_return_seeds": 1.2654904243182612,
+      "sharpe_all9": 1.2521974016718564,
+      "cumulative_return_return_seeds": 0.12901996642422145,
+      "cumulative_return_all9": 0.12854166324030733,
+      "volatility_return_seeds": 0.10740639243147353,
+      "volatility_all9": 0.10817313852973298,
+      "turnover_return_seeds": 12.72298635977525,
+      "turnover_all9": 10.109328064939838,
+      "cost_return_seeds": 0.008832839537421954,
+      "cost_all9": 0.007010220687006398
+    },
+    "cash-drop_trade-daily_x4": {
+      "sharpe_return_seeds": 1.1872885621173008,
+      "sharpe_all9": 1.1751530313670608,
+      "cumulative_return_return_seeds": 0.1186849312730911,
+      "cumulative_return_all9": 0.11900749817301921,
+      "volatility_return_seeds": 0.10605261174414911,
+      "volatility_all9": 0.10713277430027222,
+      "turnover_return_seeds": 24.77485024441047,
+      "turnover_all9": 19.105873896507845,
+      "cost_return_seeds": 0.01717175011403429,
+      "cost_all9": 0.0132400428301342
+    },
+    "equal_weight_monthly": {
+      "sharpe_return_seeds": 1.321531043682677,
+      "sharpe_all9": 1.321531043682677,
+      "cumulative_return_return_seeds": 0.1369853068734257,
+      "cumulative_return_all9": 0.1369853068734257,
+      "volatility_return_seeds": 0.10865465733783393,
+      "volatility_all9": 0.10865465733783394,
+      "turnover_return_seeds": 1.233754742541277,
+      "turnover_all9": 1.233754742541277,
+      "cost_return_seeds": 0.000815039909116699,
+      "cost_all9": 0.000815039909116699
+    }
+  },
+  "runs": {
+    "w2-derived-return-seed42-v1": {
+      "reward": "return",
+      "seed": 42,
+      "metrics": {
+        "cash-keep_trade-monthly_x1": {
+          "sharpe": 1.338623544815066,
+          "cumulative_return": 0.12439216034456257,
+          "volatility": 0.09748279691608784,
+          "turnover": 1.507648622082631,
+          "cost": 0.0010071129061034036
+        },
+        "cash-keep_trade-monthly_x2": {
+          "sharpe": 1.3575922288610323,
+          "cumulative_return": 0.12273630350097475,
+          "volatility": 0.09476455765147858,
+          "turnover": 1.9926149241326392,
+          "cost": 0.0013429016007783152
+        },
+        "cash-keep_trade-monthly_x4": {
+          "sharpe": 1.392250594807362,
+          "cumulative_return": 0.11987320188636352,
+          "volatility": 0.09013184202840119,
+          "turnover": 2.948056034725756,
+          "cost": 0.0020035406389955646
+        },
+        "cash-keep_trade-band5_x1": {
+          "sharpe": 1.3438754784380853,
+          "cumulative_return": 0.12669220193198316,
+          "volatility": 0.09883232504837339,
+          "turnover": 0.9115772655214818,
+          "cost": 0.0005925252225889631
+        },
+        "cash-keep_trade-band5_x2": {
+          "sharpe": 1.4127943539112136,
+          "cumulative_return": 0.13526372787969154,
+          "volatility": 0.09983619991216834,
+          "turnover": 1.194135124526662,
+          "cost": 0.0007748568887571125
+        },
+        "cash-keep_trade-band5_x4": {
+          "sharpe": 1.3254745430407129,
+          "cumulative_return": 0.1154800303263821,
+          "volatility": 0.09159026244273027,
+          "turnover": 6.394465790393019,
+          "cost": 0.004360431460198133
+        },
+        "cash-keep_trade-band2_x1": {
+          "sharpe": 1.354178908184298,
+          "cumulative_return": 0.12736614601654916,
+          "volatility": 0.09853119683627624,
+          "turnover": 1.5579934908141366,
+          "cost": 0.001036807899927055
+        },
+        "cash-keep_trade-band2_x2": {
+          "sharpe": 1.3165217558049949,
+          "cumulative_return": 0.12054598026685204,
+          "volatility": 0.09623584565972929,
+          "turnover": 3.476560740263661,
+          "cost": 0.002378920321490622
+        },
+        "cash-keep_trade-band2_x4": {
+          "sharpe": 1.2225745531326653,
+          "cumulative_return": 0.10646961825328316,
+          "volatility": 0.09222987835742995,
+          "turnover": 22.704938938229574,
+          "cost": 0.015596590592671765
+        },
+        "cash-keep_trade-band1_x1": {
+          "sharpe": 1.3414421194897495,
+          "cumulative_return": 0.1253526527850739,
+          "volatility": 0.09799777371711153,
+          "turnover": 2.7198217518658225,
+          "cost": 0.001853029520430956
+        },
+        "cash-keep_trade-band1_x2": {
+          "sharpe": 1.295508837767693,
+          "cumulative_return": 0.11828808756738374,
+          "volatility": 0.0961171624811593,
+          "turnover": 11.13118308309009,
+          "cost": 0.007672031793007541
+        },
+        "cash-keep_trade-band1_x4": {
+          "sharpe": 1.1785302680457244,
+          "cumulative_return": 0.10230685074345125,
+          "volatility": 0.0922467761668286,
+          "turnover": 26.023984678690184,
+          "cost": 0.01788106569710627
+        },
+        "cash-keep_trade-daily_x1": {
+          "sharpe": 1.3037087803337544,
+          "cumulative_return": 0.12185946181185336,
+          "volatility": 0.0982987435931171,
+          "turnover": 7.642114512384163,
+          "cost": 0.005270144237106157
+        },
+        "cash-keep_trade-daily_x2": {
+          "sharpe": 1.2763279758220247,
+          "cumulative_return": 0.11626054789081675,
+          "volatility": 0.09602964658298185,
+          "turnover": 13.914416399693806,
+          "cost": 0.00960253117262224
+        },
+        "cash-keep_trade-daily_x4": {
+          "sharpe": 1.18238989133954,
+          "cumulative_return": 0.10265238685268652,
+          "volatility": 0.09222859969183335,
+          "turnover": 26.216891532647956,
+          "cost": 0.018017173831910413
+        },
+        "cash-drop_trade-monthly_x1": {
+          "sharpe": 1.3503900382737926,
+          "cumulative_return": 0.1379946251782238,
+          "volatility": 0.10689808146300969,
+          "turnover": 1.6387043871869553,
+          "cost": 0.0010972034039526076
+        },
+        "cash-drop_trade-monthly_x2": {
+          "sharpe": 1.3782929655706697,
+          "cumulative_return": 0.13883658504185248,
+          "volatility": 0.10517796562111734,
+          "turnover": 2.1862031807412254,
+          "cost": 0.0014790047615494582
+        },
+        "cash-drop_trade-monthly_x4": {
+          "sharpe": 1.4296482159273485,
+          "cumulative_return": 0.14068518739191616,
+          "volatility": 0.10241739924480242,
+          "turnover": 3.25991102518054,
+          "cost": 0.002228198552668122
+        },
+        "cash-drop_trade-band5_x1": {
+          "sharpe": 1.350185926727558,
+          "cumulative_return": 0.1390051274115487,
+          "volatility": 0.10768291292299541,
+          "turnover": 0.9993504222255533,
+          "cost": 0.0006495777744466096
+        },
+        "cash-drop_trade-band5_x2": {
+          "sharpe": 1.417687575255097,
+          "cumulative_return": 0.149436977231592,
+          "volatility": 0.10960127997782021,
+          "turnover": 1.3664422686018545,
+          "cost": 0.0008858865609207713
+        },
+        "cash-drop_trade-band5_x4": {
+          "sharpe": 1.318893200501404,
+          "cumulative_return": 0.13118078322517523,
+          "volatility": 0.10436171396921157,
+          "turnover": 8.932231513308032,
+          "cost": 0.0062191829822233965
+        },
+        "cash-drop_trade-band2_x1": {
+          "sharpe": 1.3763252143977949,
+          "cumulative_return": 0.14225333672970275,
+          "volatility": 0.10787108489464241,
+          "turnover": 1.8109822583713182,
+          "cost": 0.0012106909675789464
+        },
+        "cash-drop_trade-band2_x2": {
+          "sharpe": 1.3244603853690127,
+          "cumulative_return": 0.13415355582188182,
+          "volatility": 0.10619476555270445,
+          "turnover": 5.999646443331739,
+          "cost": 0.004144705804310957
+        },
+        "cash-drop_trade-band2_x4": {
+          "sharpe": 1.2241178628341602,
+          "cumulative_return": 0.1213683460375734,
+          "volatility": 0.10484722296076089,
+          "turnover": 25.930158840162633,
+          "cost": 0.017926633009304794
+        },
+        "cash-drop_trade-band1_x1": {
+          "sharpe": 1.362192199742283,
+          "cumulative_return": 0.13986474179599906,
+          "volatility": 0.1072956684102577,
+          "turnover": 2.910318102856915,
+          "cost": 0.001992065141074473
+        },
+        "cash-drop_trade-band1_x2": {
+          "sharpe": 1.2963925331107287,
+          "cumulative_return": 0.13146246485032087,
+          "volatility": 0.10655805940292913,
+          "turnover": 12.144739546265905,
+          "cost": 0.00841354145520299
+        },
+        "cash-drop_trade-band1_x4": {
+          "sharpe": 1.2151372738022956,
+          "cumulative_return": 0.12028193814521115,
+          "volatility": 0.10475847551496843,
+          "turnover": 28.672359902042977,
+          "cost": 0.019846092259953478
+        },
+        "cash-drop_trade-daily_x1": {
+          "sharpe": 1.3116804671637177,
+          "cumulative_return": 0.13453262374144193,
+          "volatility": 0.10761913800918746,
+          "turnover": 7.775438426282899,
+          "cost": 0.005388693602420622
+        },
+        "cash-drop_trade-daily_x2": {
+          "sharpe": 1.2890185884574468,
+          "cumulative_return": 0.13052228181232817,
+          "volatility": 0.10646806306043557,
+          "turnover": 14.537582607926572,
+          "cost": 0.010093201356507132
+        },
+        "cash-drop_trade-daily_x4": {
+          "sharpe": 1.210127364385521,
+          "cumulative_return": 0.11972704723450844,
+          "volatility": 0.1047524254719528,
+          "turnover": 29.014992218439886,
+          "cost": 0.020086426236934588
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      }
+    },
+    "w2-derived-return-seed123-v1": {
+      "reward": "return",
+      "seed": 123,
+      "metrics": {
+        "cash-keep_trade-monthly_x1": {
+          "sharpe": 1.3208877035946602,
+          "cumulative_return": 0.12678443131147032,
+          "volatility": 0.1007633203131441,
+          "turnover": 1.5772979675380534,
+          "cost": 0.0010535515358589746
+        },
+        "cash-keep_trade-monthly_x2": {
+          "sharpe": 1.325118785783289,
+          "cumulative_return": 0.12770303683754913,
+          "volatility": 0.10112934562309531,
+          "turnover": 2.160196115616019,
+          "cost": 0.0014587052829223173
+        },
+        "cash-keep_trade-monthly_x4": {
+          "sharpe": 1.3369518573455788,
+          "cumulative_return": 0.1296110991978603,
+          "volatility": 0.10162869604069505,
+          "turnover": 3.378207813677865,
+          "cost": 0.002308804968414582
+        },
+        "cash-keep_trade-band5_x1": {
+          "sharpe": 1.3424644897462006,
+          "cumulative_return": 0.13027199484039542,
+          "volatility": 0.10168335412723857,
+          "turnover": 0.9255531080410698,
+          "cost": 0.0006016095202266953
+        },
+        "cash-keep_trade-band5_x2": {
+          "sharpe": 1.3171566156456351,
+          "cumulative_return": 0.1300887213302333,
+          "volatility": 0.10365831445832825,
+          "turnover": 1.6776662059748664,
+          "cost": 0.0011137230846573049
+        },
+        "cash-keep_trade-band5_x4": {
+          "sharpe": 1.3246951251542642,
+          "cumulative_return": 0.1285462942759532,
+          "volatility": 0.10182068251240216,
+          "turnover": 7.0802607110471705,
+          "cost": 0.004825515498231185
+        },
+        "cash-keep_trade-band2_x1": {
+          "sharpe": 1.31787228032547,
+          "cumulative_return": 0.126744965301673,
+          "volatility": 0.10098179729611428,
+          "turnover": 1.4894539052838693,
+          "cost": 0.0009921120900835963
+        },
+        "cash-keep_trade-band2_x2": {
+          "sharpe": 1.299555571958827,
+          "cumulative_return": 0.12564928351024962,
+          "volatility": 0.1016546545036144,
+          "turnover": 3.928377754295032,
+          "cost": 0.00266935175805777
+        },
+        "cash-keep_trade-band2_x4": {
+          "sharpe": 1.1976063982608118,
+          "cumulative_return": 0.11522886603749871,
+          "volatility": 0.10200723776559974,
+          "turnover": 16.983403327003597,
+          "cost": 0.0117096200242834
+        },
+        "cash-keep_trade-band1_x1": {
+          "sharpe": 1.3084706958529353,
+          "cumulative_return": 0.12577368892835472,
+          "volatility": 0.10100207033212669,
+          "turnover": 2.3660126958777226,
+          "cost": 0.001598964828308015
+        },
+        "cash-keep_trade-band1_x2": {
+          "sharpe": 1.2639906527894436,
+          "cumulative_return": 0.12179520625482154,
+          "volatility": 0.10159986150631983,
+          "turnover": 8.311159603005592,
+          "cost": 0.005724856638576862
+        },
+        "cash-keep_trade-band1_x4": {
+          "sharpe": 1.1610726548122663,
+          "cumulative_return": 0.11129264019358098,
+          "volatility": 0.10194431753757921,
+          "turnover": 23.93868260990172,
+          "cost": 0.016536616568872828
+        },
+        "cash-keep_trade-daily_x1": {
+          "sharpe": 1.2777344590870294,
+          "cumulative_return": 0.12269657774006615,
+          "volatility": 0.10114526370206156,
+          "turnover": 6.830360608903791,
+          "cost": 0.004710556765859388
+        },
+        "cash-keep_trade-daily_x2": {
+          "sharpe": 1.238114554352146,
+          "cumulative_return": 0.11891929215397257,
+          "volatility": 0.10148989541800173,
+          "turnover": 12.51369972022696,
+          "cost": 0.008653571522221315
+        },
+        "cash-keep_trade-daily_x4": {
+          "sharpe": 1.1598232763198486,
+          "cumulative_return": 0.11109955526845905,
+          "volatility": 0.10188842555361902,
+          "turnover": 24.527583930504722,
+          "cost": 0.016945063430845737
+        },
+        "cash-drop_trade-monthly_x1": {
+          "sharpe": 1.3272891301568739,
+          "cumulative_return": 0.13727893967252403,
+          "volatility": 0.1083688580178384,
+          "turnover": 1.68756152926876,
+          "cost": 0.0011289612091218712
+        },
+        "cash-drop_trade-monthly_x2": {
+          "sharpe": 1.3335718608616236,
+          "cumulative_return": 0.13724722498693542,
+          "volatility": 0.10778900252233528,
+          "turnover": 2.2648697424578197,
+          "cost": 0.0015313657858123176
+        },
+        "cash-drop_trade-monthly_x4": {
+          "sharpe": 1.346907511619264,
+          "cumulative_return": 0.1367896828729398,
+          "volatility": 0.10628151618546205,
+          "turnover": 3.465174921639581,
+          "cost": 0.002370327475763394
+        },
+        "cash-drop_trade-band5_x1": {
+          "sharpe": 1.3478259115902709,
+          "cumulative_return": 0.1407747078893884,
+          "volatility": 0.10923089375200114,
+          "turnover": 0.9993504222255533,
+          "cost": 0.0006495777744466096
+        },
+        "cash-drop_trade-band5_x2": {
+          "sharpe": 1.3301941073049428,
+          "cumulative_return": 0.13677655762497776,
+          "volatility": 0.10772355660247801,
+          "turnover": 1.7470287562811084,
+          "cost": 0.0011632449711559047
+        },
+        "cash-drop_trade-band5_x4": {
+          "sharpe": 1.2096296550424048,
+          "cumulative_return": 0.12170416344816837,
+          "volatility": 0.10651578461765868,
+          "turnover": 7.02315281758551,
+          "cost": 0.004812305779070337
+        },
+        "cash-drop_trade-band2_x1": {
+          "sharpe": 1.3384860891483676,
+          "cumulative_return": 0.13857207552646367,
+          "volatility": 0.10837371463039061,
+          "turnover": 1.576425220297533,
+          "cost": 0.001053501617883347
+        },
+        "cash-drop_trade-band2_x2": {
+          "sharpe": 1.320190924389619,
+          "cumulative_return": 0.13648303991024235,
+          "volatility": 0.10838430600695431,
+          "turnover": 4.267097473440447,
+          "cost": 0.00291206245044657
+        },
+        "cash-drop_trade-band2_x4": {
+          "sharpe": 1.2322092912943257,
+          "cumulative_return": 0.12491880166199554,
+          "volatility": 0.10710632095784275,
+          "turnover": 19.77873260018398,
+          "cost": 0.013719678069396998
+        },
+        "cash-drop_trade-band1_x1": {
+          "sharpe": 1.32778608183695,
+          "cumulative_return": 0.13792705526878501,
+          "volatility": 0.10882634846638177,
+          "turnover": 2.7893204610903153,
+          "cost": 0.0018955344251346878
+        },
+        "cash-drop_trade-band1_x2": {
+          "sharpe": 1.2858941175427843,
+          "cumulative_return": 0.13267045280433898,
+          "volatility": 0.10847924950026018,
+          "turnover": 9.230421426010624,
+          "cost": 0.006382945816525362
+        },
+        "cash-drop_trade-band1_x4": {
+          "sharpe": 1.1908138057041555,
+          "cumulative_return": 0.12002793159599867,
+          "volatility": 0.1068837748308377,
+          "turnover": 24.754945656702198,
+          "cost": 0.017185520877779886
+        },
+        "cash-drop_trade-daily_x1": {
+          "sharpe": 1.2948249519937916,
+          "cumulative_return": 0.13402115130474312,
+          "volatility": 0.10874040571483633,
+          "turnover": 6.939831749007189,
+          "cost": 0.00480851989976743
+        },
+        "cash-drop_trade-daily_x2": {
+          "sharpe": 1.260828016669587,
+          "cumulative_return": 0.12961099631138828,
+          "volatility": 0.10832071247521051,
+          "turnover": 12.807458030239204,
+          "cost": 0.008903799868986647
+        },
+        "cash-drop_trade-daily_x4": {
+          "sharpe": 1.1911464434989656,
+          "cumulative_return": 0.12006310409963494,
+          "volatility": 0.10688203929148178,
+          "turnover": 25.088859088412242,
+          "cost": 0.017418854801617166
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      }
+    },
+    "w2-derived-return-seed2024-v1": {
+      "reward": "return",
+      "seed": 2024,
+      "metrics": {
+        "cash-keep_trade-monthly_x1": {
+          "sharpe": 1.2949162415121787,
+          "cumulative_return": 0.12285326240712346,
+          "volatility": 0.09981549370106876,
+          "turnover": 1.4878065544655517,
+          "cost": 0.0009901343913072567
+        },
+        "cash-keep_trade-monthly_x2": {
+          "sharpe": 1.2648036118175223,
+          "cumulative_return": 0.11941261274695947,
+          "volatility": 0.09956969521897295,
+          "turnover": 1.9401307091417284,
+          "cost": 0.001301629400525679
+        },
+        "cash-keep_trade-monthly_x4": {
+          "sharpe": 1.1830714617326636,
+          "cumulative_return": 0.11145631704708747,
+          "volatility": 0.1000184908598315,
+          "turnover": 2.826761640057201,
+          "cost": 0.0019146564964757193
+        },
+        "cash-keep_trade-band5_x1": {
+          "sharpe": 1.338405557508197,
+          "cumulative_return": 0.12233888023357631,
+          "volatility": 0.09592162784357915,
+          "turnover": 0.9062970867984841,
+          "cost": 0.0005890931064190146
+        },
+        "cash-keep_trade-band5_x2": {
+          "sharpe": 1.2946527049576637,
+          "cumulative_return": 0.1256952720027138,
+          "volatility": 0.1021103468003276,
+          "turnover": 1.1854178846594217,
+          "cost": 0.000767468761309224
+        },
+        "cash-keep_trade-band5_x4": {
+          "sharpe": 1.208377504694776,
+          "cumulative_return": 0.11499785577715205,
+          "volatility": 0.10081413331375785,
+          "turnover": 5.595055046916959,
+          "cost": 0.0038385765207305305
+        },
+        "cash-keep_trade-band2_x1": {
+          "sharpe": 1.313185309586172,
+          "cumulative_return": 0.1265508579143233,
+          "volatility": 0.1012197181721797,
+          "turnover": 1.5438740731605867,
+          "cost": 0.001030243088824193
+        },
+        "cash-keep_trade-band2_x2": {
+          "sharpe": 1.3435296929257807,
+          "cumulative_return": 0.12871241318852267,
+          "volatility": 0.10040324967458351,
+          "turnover": 4.217413222262866,
+          "cost": 0.0029074507708017508
+        },
+        "cash-keep_trade-band2_x4": {
+          "sharpe": 1.2491093616489821,
+          "cumulative_return": 0.12067654043016218,
+          "volatility": 0.10198441863277476,
+          "turnover": 14.80259769532438,
+          "cost": 0.010240575322903261
+        },
+        "cash-keep_trade-band1_x1": {
+          "sharpe": 1.324715801567978,
+          "cumulative_return": 0.12702780537568437,
+          "volatility": 0.10063741471037264,
+          "turnover": 2.7578463478955326,
+          "cost": 0.001880511735295271
+        },
+        "cash-keep_trade-band1_x2": {
+          "sharpe": 1.2883487987088282,
+          "cumulative_return": 0.12358899126720502,
+          "volatility": 0.10095899949161956,
+          "turnover": 8.235276685129028,
+          "cost": 0.005685963850787493
+        },
+        "cash-keep_trade-band1_x4": {
+          "sharpe": 1.1922603053664602,
+          "cumulative_return": 0.11505531613328279,
+          "volatility": 0.10235412669087668,
+          "turnover": 20.518007004590196,
+          "cost": 0.014221015200432917
+        },
+        "cash-keep_trade-daily_x1": {
+          "sharpe": 1.2935917317591732,
+          "cumulative_return": 0.12398240252692738,
+          "volatility": 0.10082992778006547,
+          "turnover": 6.340290483693139,
+          "cost": 0.004373091615137405
+        },
+        "cash-keep_trade-daily_x2": {
+          "sharpe": 1.263231402909465,
+          "cumulative_return": 0.12113565683272665,
+          "volatility": 0.1011228754046516,
+          "turnover": 11.247808851556858,
+          "cost": 0.007787143431828215
+        },
+        "cash-keep_trade-daily_x4": {
+          "sharpe": 1.1790825408067316,
+          "cumulative_return": 0.11367254716506725,
+          "volatility": 0.10237044634774738,
+          "turnover": 20.96784494747598,
+          "cost": 0.014529564313465543
+        },
+        "cash-drop_trade-monthly_x1": {
+          "sharpe": 1.2828571912677718,
+          "cumulative_return": 0.1312934827540957,
+          "volatility": 0.10764892343841918,
+          "turnover": 1.5798885834980618,
+          "cost": 0.0010515877738011593
+        },
+        "cash-drop_trade-monthly_x2": {
+          "sharpe": 1.2389693061248057,
+          "cumulative_return": 0.12525906953299737,
+          "volatility": 0.10675400615673028,
+          "turnover": 2.0328895061764074,
+          "cost": 0.0013637359063832317
+        },
+        "cash-drop_trade-monthly_x4": {
+          "sharpe": 1.142160595356344,
+          "cumulative_return": 0.11353727407294634,
+          "volatility": 0.10588667927709923,
+          "turnover": 2.9731012310487266,
+          "cost": 0.002013000081057267
+        },
+        "cash-drop_trade-band5_x1": {
+          "sharpe": 1.3323283312334626,
+          "cumulative_return": 0.13353576376118048,
+          "volatility": 0.10503932161658101,
+          "turnover": 1.201401745102527,
+          "cost": 0.0008022876035822231
+        },
+        "cash-drop_trade-band5_x2": {
+          "sharpe": 1.2327942614925385,
+          "cumulative_return": 0.1256372348991961,
+          "volatility": 0.10765891965113786,
+          "turnover": 1.8935104502835562,
+          "cost": 0.0012680435294868328
+        },
+        "cash-drop_trade-band5_x4": {
+          "sharpe": 1.3076151930490956,
+          "cumulative_return": 0.13045578952130943,
+          "volatility": 0.10476845628567036,
+          "turnover": 6.458480691124443,
+          "cost": 0.004482323608625603
+        },
+        "cash-drop_trade-band2_x1": {
+          "sharpe": 1.3020612876914957,
+          "cumulative_return": 0.13244389028692916,
+          "volatility": 0.1068311420473826,
+          "turnover": 1.624910660583649,
+          "cost": 0.0010848651842497153
+        },
+        "cash-drop_trade-band2_x2": {
+          "sharpe": 1.3351718511299449,
+          "cumulative_return": 0.13564313248163984,
+          "volatility": 0.10641482028041885,
+          "turnover": 4.236727952102264,
+          "cost": 0.0029018886524314657
+        },
+        "cash-drop_trade-band2_x4": {
+          "sharpe": 1.218034346634996,
+          "cumulative_return": 0.12224621644100986,
+          "volatility": 0.10617655276327895,
+          "turnover": 15.834542393503536,
+          "cost": 0.010954067883260653
+        },
+        "cash-drop_trade-band1_x1": {
+          "sharpe": 1.332385388412517,
+          "cumulative_return": 0.13666399556200126,
+          "volatility": 0.10744380467384364,
+          "turnover": 2.7419369569160787,
+          "cost": 0.0018665045436501546
+        },
+        "cash-drop_trade-band1_x2": {
+          "sharpe": 1.2612083252752315,
+          "cumulative_return": 0.12842234634367955,
+          "volatility": 0.10730567300771345,
+          "turnover": 8.58575200096653,
+          "cost": 0.0059355111786118415
+        },
+        "cash-drop_trade-band1_x4": {
+          "sharpe": 1.1737863523914636,
+          "cumulative_return": 0.11761835058454229,
+          "volatility": 0.10642458909988185,
+          "turnover": 19.86181225328017,
+          "cost": 0.013760720798685204
+        },
+        "cash-drop_trade-daily_x1": {
+          "sharpe": 1.2866052458728423,
+          "cumulative_return": 0.13233693930831758,
+          "volatility": 0.10814564902569718,
+          "turnover": 6.14052504456207,
+          "cost": 0.00424252663786626
+        },
+        "cash-drop_trade-daily_x2": {
+          "sharpe": 1.2466246678277495,
+          "cumulative_return": 0.12692662114894793,
+          "volatility": 0.10743040175877448,
+          "turnover": 10.823918441159975,
+          "cost": 0.007501517386772087
+        },
+        "cash-drop_trade-daily_x4": {
+          "sharpe": 1.1605918784674158,
+          "cumulative_return": 0.11626464248512991,
+          "volatility": 0.10652337046901278,
+          "turnover": 20.22069942637927,
+          "cost": 0.014009969303551114
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      }
+    },
+    "w2-derived-sharpe-seed42-v1": {
+      "reward": "sharpe",
+      "seed": 42,
+      "metrics": {
+        "cash-keep_trade-monthly_x1": {
+          "sharpe": 1.2948390643933338,
+          "cumulative_return": 0.12202628248286662,
+          "volatility": 0.09916082442421939,
+          "turnover": 1.4357324567929304,
+          "cost": 0.000955770734435509
+        },
+        "cash-keep_trade-monthly_x2": {
+          "sharpe": 1.2735911595973017,
+          "cumulative_return": 0.11837056108265775,
+          "volatility": 0.0979749053051564,
+          "turnover": 1.8922032344316593,
+          "cost": 0.0012718018958005918
+        },
+        "cash-keep_trade-monthly_x4": {
+          "sharpe": 1.2367833811931475,
+          "cumulative_return": 0.11170032535536412,
+          "volatility": 0.09551004038303547,
+          "turnover": 2.856055256211908,
+          "cost": 0.0019398178514254739
+        },
+        "cash-keep_trade-band5_x1": {
+          "sharpe": 1.28819471692823,
+          "cumulative_return": 0.12257426607927879,
+          "volatility": 0.10015632452132897,
+          "turnover": 1.1340881352738168,
+          "cost": 0.0007445154028473028
+        },
+        "cash-keep_trade-band5_x2": {
+          "sharpe": 1.2850237677130245,
+          "cumulative_return": 0.1220170128530591,
+          "volatility": 0.09997510212050481,
+          "turnover": 1.15714085739324,
+          "cost": 0.0007519220805301522
+        },
+        "cash-keep_trade-band5_x4": {
+          "sharpe": 1.2222245906123426,
+          "cumulative_return": 0.11190932648561969,
+          "volatility": 0.0969226598854753,
+          "turnover": 3.7903584812565847,
+          "cost": 0.0025794906143541845
+        },
+        "cash-keep_trade-band2_x1": {
+          "sharpe": 1.2494901419417628,
+          "cumulative_return": 0.11796062950704633,
+          "volatility": 0.09968454550578729,
+          "turnover": 1.3579109093541337,
+          "cost": 0.0009007393219650684
+        },
+        "cash-keep_trade-band2_x2": {
+          "sharpe": 1.2558333088559075,
+          "cumulative_return": 0.11701193285523015,
+          "volatility": 0.09835108990647737,
+          "turnover": 2.0810886641805797,
+          "cost": 0.0013964873633142863
+        },
+        "cash-keep_trade-band2_x4": {
+          "sharpe": 1.171544479320536,
+          "cumulative_return": 0.10627257250754707,
+          "volatility": 0.09642023047972527,
+          "turnover": 8.510899597864762,
+          "cost": 0.005885810069743438
+        },
+        "cash-keep_trade-band1_x1": {
+          "sharpe": 1.2819185662280677,
+          "cumulative_return": 0.12106210121420813,
+          "volatility": 0.09946451418257378,
+          "turnover": 1.7525462360837447,
+          "cost": 0.0011714194749761705
+        },
+        "cash-keep_trade-band1_x2": {
+          "sharpe": 1.2678154911735846,
+          "cumulative_return": 0.11855670022079723,
+          "volatility": 0.09861106194560858,
+          "turnover": 4.852991441426319,
+          "cost": 0.003349328101685484
+        },
+        "cash-keep_trade-band1_x4": {
+          "sharpe": 1.131003854965486,
+          "cumulative_return": 0.10281711309288011,
+          "volatility": 0.09695484598615765,
+          "turnover": 13.546118625686209,
+          "cost": 0.00934533560793879
+        },
+        "cash-keep_trade-daily_x1": {
+          "sharpe": 1.270463614574284,
+          "cumulative_return": 0.120152127574076,
+          "volatility": 0.09969349353624517,
+          "turnover": 5.139219521314993,
+          "cost": 0.0035383787148011068
+        },
+        "cash-keep_trade-daily_x2": {
+          "sharpe": 1.2212994208047587,
+          "cumulative_return": 0.11393088704438248,
+          "volatility": 0.09873688322595219,
+          "turnover": 8.83982914978928,
+          "cost": 0.006105860186615198
+        },
+        "cash-keep_trade-daily_x4": {
+          "sharpe": 1.119861344467682,
+          "cumulative_return": 0.10166522631646413,
+          "volatility": 0.09691491724559403,
+          "turnover": 16.2616055912939,
+          "cost": 0.011222521141052405
+        },
+        "cash-drop_trade-monthly_x1": {
+          "sharpe": 1.2936722480793956,
+          "cumulative_return": 0.13153436259935458,
+          "volatility": 0.10686006485534895,
+          "turnover": 1.5243860103489077,
+          "cost": 0.0010159331897582747
+        },
+        "cash-drop_trade-monthly_x2": {
+          "sharpe": 1.2704469073740072,
+          "cumulative_return": 0.12641189398195363,
+          "volatility": 0.10481193503595729,
+          "turnover": 1.9661489484883756,
+          "cost": 0.0013231023772542474
+        },
+        "cash-drop_trade-monthly_x4": {
+          "sharpe": 1.2375556168006774,
+          "cumulative_return": 0.11746166439871275,
+          "volatility": 0.10030987464273486,
+          "turnover": 2.871635317333252,
+          "cost": 0.001953209316331888
+        },
+        "cash-drop_trade-band5_x1": {
+          "sharpe": 1.2779329010937843,
+          "cumulative_return": 0.1294147340041112,
+          "volatility": 0.10657912856483114,
+          "turnover": 1.187878384164494,
+          "cost": 0.0007786586970333193
+        },
+        "cash-drop_trade-band5_x2": {
+          "sharpe": 1.253914423722995,
+          "cumulative_return": 0.12260268508474237,
+          "volatility": 0.10315864288064996,
+          "turnover": 1.7106323157988559,
+          "cost": 0.0011352859957548323
+        },
+        "cash-drop_trade-band5_x4": {
+          "sharpe": 1.175556634174275,
+          "cumulative_return": 0.11167389280153173,
+          "volatility": 0.10091273280769752,
+          "turnover": 3.2636185267341,
+          "cost": 0.002182656069311545
+        },
+        "cash-drop_trade-band2_x1": {
+          "sharpe": 1.2845587050376552,
+          "cumulative_return": 0.1298260579671524,
+          "volatility": 0.10631098038040142,
+          "turnover": 1.5209288021162168,
+          "cost": 0.001016532507847496
+        },
+        "cash-drop_trade-band2_x2": {
+          "sharpe": 1.2789912160928212,
+          "cumulative_return": 0.12730203351268932,
+          "volatility": 0.10477051599370742,
+          "turnover": 2.588392651555168,
+          "cost": 0.0017462775104593964
+        },
+        "cash-drop_trade-band2_x4": {
+          "sharpe": 1.1629542492934526,
+          "cumulative_return": 0.11177182698367982,
+          "volatility": 0.10219871711187228,
+          "turnover": 8.858494887100553,
+          "cost": 0.006129776519730928
+        },
+        "cash-drop_trade-band1_x1": {
+          "sharpe": 1.2826900517598996,
+          "cumulative_return": 0.1305311294277951,
+          "volatility": 0.10704908507439322,
+          "turnover": 1.9161415022420365,
+          "cost": 0.001288820165575842
+        },
+        "cash-drop_trade-band1_x2": {
+          "sharpe": 1.2546668543724715,
+          "cumulative_return": 0.1255212719828429,
+          "volatility": 0.10551192228078189,
+          "turnover": 5.103092955310682,
+          "cost": 0.0035249833343364103
+        },
+        "cash-drop_trade-band1_x4": {
+          "sharpe": 1.1206561263665076,
+          "cumulative_return": 0.1078445228813536,
+          "volatility": 0.10271595528566826,
+          "turnover": 14.184416206814003,
+          "cost": 0.009815535629556027
+        },
+        "cash-drop_trade-daily_x1": {
+          "sharpe": 1.27082408728022,
+          "cumulative_return": 0.12950624893749652,
+          "volatility": 0.10730421951976524,
+          "turnover": 5.082118914446474,
+          "cost": 0.0035102092031682746
+        },
+        "cash-drop_trade-daily_x2": {
+          "sharpe": 1.2146875444454288,
+          "cumulative_return": 0.12137251889663814,
+          "volatility": 0.10574334498209802,
+          "turnover": 8.771419578023695,
+          "cost": 0.006079219301145529
+        },
+        "cash-drop_trade-daily_x4": {
+          "sharpe": 1.1058612973632698,
+          "cumulative_return": 0.10623772043288304,
+          "volatility": 0.10267866483735374,
+          "turnover": 16.024296500092788,
+          "cost": 0.011091008590967684
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      }
+    },
+    "w2-derived-sharpe-seed123-v1": {
+      "reward": "sharpe",
+      "seed": 123,
+      "metrics": {
+        "cash-keep_trade-monthly_x1": {
+          "sharpe": 1.3574814436429672,
+          "cumulative_return": 0.13313416475528372,
+          "volatility": 0.10262775246138202,
+          "turnover": 1.3781986049121748,
+          "cost": 0.0009166114241595336
+        },
+        "cash-keep_trade-monthly_x2": {
+          "sharpe": 1.3968126321706982,
+          "cumulative_return": 0.14075970582293618,
+          "volatility": 0.10507131170829855,
+          "turnover": 1.6927794035065835,
+          "cost": 0.0011366319642202192
+        },
+        "cash-keep_trade-monthly_x4": {
+          "sharpe": 1.4744707857844956,
+          "cumulative_return": 0.15728693324660137,
+          "volatility": 0.11039288667612585,
+          "turnover": 2.375682908236492,
+          "cost": 0.0016195288327831305
+        },
+        "cash-keep_trade-band5_x1": {
+          "sharpe": 1.3122770176627379,
+          "cumulative_return": 0.12657212026009068,
+          "volatility": 0.10131322443037198,
+          "turnover": 0.921430258079964,
+          "cost": 0.0005989296677519765
+        },
+        "cash-keep_trade-band5_x2": {
+          "sharpe": 1.3646666905845852,
+          "cumulative_return": 0.1411628587221998,
+          "volatility": 0.1080575117640512,
+          "turnover": 1.1521679228308415,
+          "cost": 0.000748674749777245
+        },
+        "cash-keep_trade-band5_x4": {
+          "sharpe": 1.4026885271009928,
+          "cumulative_return": 0.15003009195111883,
+          "volatility": 0.11130241023803542,
+          "turnover": 2.2417311197908973,
+          "cost": 0.0015130377124547892
+        },
+        "cash-keep_trade-band2_x1": {
+          "sharpe": 1.332704873816093,
+          "cumulative_return": 0.13204803701570467,
+          "volatility": 0.1038592353627415,
+          "turnover": 1.1695285690217476,
+          "cost": 0.0007681235221669447
+        },
+        "cash-keep_trade-band2_x2": {
+          "sharpe": 1.4007912281720738,
+          "cumulative_return": 0.14231600416554047,
+          "volatility": 0.1058777025381727,
+          "turnover": 1.863995833861464,
+          "cost": 0.0012468179329938745
+        },
+        "cash-keep_trade-band2_x4": {
+          "sharpe": 1.4358507472008337,
+          "cumulative_return": 0.15398163122656872,
+          "volatility": 0.11129343608503302,
+          "turnover": 5.249659235035484,
+          "cost": 0.003673430603022292
+        },
+        "cash-keep_trade-band1_x1": {
+          "sharpe": 1.334954437897874,
+          "cumulative_return": 0.13127287459766546,
+          "volatility": 0.10307261777468664,
+          "turnover": 1.5361634127041859,
+          "cost": 0.0010230392027664242
+        },
+        "cash-keep_trade-band1_x2": {
+          "sharpe": 1.3850462063115312,
+          "cumulative_return": 0.14018339125614876,
+          "volatility": 0.1056135475433171,
+          "turnover": 3.0729685746948414,
+          "cost": 0.0021145238478974117
+        },
+        "cash-keep_trade-band1_x4": {
+          "sharpe": 1.393358491778487,
+          "cumulative_return": 0.1489294842279083,
+          "volatility": 0.11131039928796063,
+          "turnover": 9.525258868060387,
+          "cost": 0.006665840361753278
+        },
+        "cash-keep_trade-daily_x1": {
+          "sharpe": 1.3206216092717238,
+          "cumulative_return": 0.12974397210036726,
+          "volatility": 0.10309460093498142,
+          "turnover": 4.308847566482081,
+          "cost": 0.002964810306534504
+        },
+        "cash-keep_trade-daily_x2": {
+          "sharpe": 1.3308397399401841,
+          "cumulative_return": 0.1341852434345343,
+          "volatility": 0.10566759316123543,
+          "turnover": 7.067691800621557,
+          "cost": 0.00490153832475188
+        },
+        "cash-keep_trade-daily_x4": {
+          "sharpe": 1.3713267117054657,
+          "cumulative_return": 0.14645769578671897,
+          "volatility": 0.11142303518131405,
+          "turnover": 12.622305859870448,
+          "cost": 0.00884760883101311
+        },
+        "cash-drop_trade-monthly_x1": {
+          "sharpe": 1.3624979580076388,
+          "cumulative_return": 0.14430740739723458,
+          "volatility": 0.11059910069085574,
+          "turnover": 1.4827323848489522,
+          "cost": 0.000987506782935689
+        },
+        "cash-drop_trade-monthly_x2": {
+          "sharpe": 1.4009735560175562,
+          "cumulative_return": 0.1514764461334146,
+          "volatility": 0.11249579567832345,
+          "turnover": 1.8087931929946688,
+          "cost": 0.0012164211918426098
+        },
+        "cash-drop_trade-monthly_x4": {
+          "sharpe": 1.4747716772611188,
+          "cumulative_return": 0.16598834367283533,
+          "volatility": 0.11627126067594844,
+          "turnover": 2.4736328260754212,
+          "cost": 0.0016876676508495094
+        },
+        "cash-drop_trade-band5_x1": {
+          "sharpe": 1.3178024478485082,
+          "cumulative_return": 0.1373840041623513,
+          "volatility": 0.10930178953249882,
+          "turnover": 0.9993504222255534,
+          "cost": 0.0006495777744466095
+        },
+        "cash-drop_trade-band5_x2": {
+          "sharpe": 1.3532168038511305,
+          "cumulative_return": 0.1425970340715399,
+          "volatility": 0.11013458865108838,
+          "turnover": 1.1865749366496734,
+          "cost": 0.0007702833321442553
+        },
+        "cash-drop_trade-band5_x4": {
+          "sharpe": 1.443905717250079,
+          "cumulative_return": 0.16366838678939444,
+          "volatility": 0.11736480846933567,
+          "turnover": 1.4929818085164634,
+          "cost": 0.000967319074746733
+        },
+        "cash-drop_trade-band2_x1": {
+          "sharpe": 1.3387121309895014,
+          "cumulative_return": 0.14123857998180211,
+          "volatility": 0.11039544578665389,
+          "turnover": 1.199739246517602,
+          "cost": 0.00078854495133195
+        },
+        "cash-drop_trade-band2_x2": {
+          "sharpe": 1.3699514599118634,
+          "cumulative_return": 0.14932428471289527,
+          "volatility": 0.11367544199340605,
+          "turnover": 1.8189279693996219,
+          "cost": 0.001220627623483838
+        },
+        "cash-drop_trade-band2_x4": {
+          "sharpe": 1.4524466459247083,
+          "cumulative_return": 0.16516592550808862,
+          "volatility": 0.11764723157124883,
+          "turnover": 5.621979462480105,
+          "cost": 0.003954230864012031
+        },
+        "cash-drop_trade-band1_x1": {
+          "sharpe": 1.3331548066082615,
+          "cumulative_return": 0.1415101113182058,
+          "volatility": 0.1111059212931369,
+          "turnover": 1.5599464910234042,
+          "cost": 0.0010414664824081362
+        },
+        "cash-drop_trade-band1_x2": {
+          "sharpe": 1.3881653765658086,
+          "cumulative_return": 0.15043824857643728,
+          "volatility": 0.1128666168014491,
+          "turnover": 3.2930377977439473,
+          "cost": 0.002266948520680281
+        },
+        "cash-drop_trade-band1_x4": {
+          "sharpe": 1.408551420759481,
+          "cumulative_return": 0.15949079770033991,
+          "volatility": 0.1175892156675859,
+          "turnover": 9.453281205743195,
+          "cost": 0.006650120949736555
+        },
+        "cash-drop_trade-daily_x1": {
+          "sharpe": 1.3336893846567688,
+          "cumulative_return": 0.1412916432104525,
+          "volatility": 0.11088942623080608,
+          "turnover": 4.243605898006533,
+          "cost": 0.0029297104141649995
+        },
+        "cash-drop_trade-daily_x2": {
+          "sharpe": 1.3478675836888552,
+          "cumulative_return": 0.14580293656666865,
+          "volatility": 0.11304185861126544,
+          "turnover": 7.037824969694656,
+          "cost": 0.004903087218613924
+        },
+        "cash-drop_trade-daily_x4": {
+          "sharpe": 1.3943748996638958,
+          "cumulative_return": 0.15784599709126357,
+          "volatility": 0.11770198500716399,
+          "turnover": 12.547743274536781,
+          "cost": 0.008837987953184901
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      }
+    },
+    "w2-derived-sharpe-seed2024-v1": {
+      "reward": "sharpe",
+      "seed": 2024,
+      "metrics": {
+        "cash-keep_trade-monthly_x1": {
+          "sharpe": 1.2821099666118994,
+          "cumulative_return": 0.121914793774335,
+          "volatility": 0.10013834957089846,
+          "turnover": 1.3397948599569873,
+          "cost": 0.0008890730227161803
+        },
+        "cash-keep_trade-monthly_x2": {
+          "sharpe": 1.2472070429187074,
+          "cumulative_return": 0.11769354153980482,
+          "volatility": 0.09966063046257158,
+          "turnover": 1.679730262929199,
+          "cost": 0.001123906123996034
+        },
+        "cash-keep_trade-monthly_x4": {
+          "sharpe": 1.1797581651608475,
+          "cumulative_return": 0.10826644320319811,
+          "volatility": 0.09747533461869677,
+          "turnover": 2.4611297893393873,
+          "cost": 0.0016617401849521487
+        },
+        "cash-keep_trade-band5_x1": {
+          "sharpe": 1.3140381531908882,
+          "cumulative_return": 0.12772624232258645,
+          "volatility": 0.10207219105882356,
+          "turnover": 0.9213075857569595,
+          "cost": 0.0005988499307420237
+        },
+        "cash-keep_trade-band5_x2": {
+          "sharpe": 1.30412546870699,
+          "cumulative_return": 0.12642868189561685,
+          "volatility": 0.10188686879152414,
+          "turnover": 0.9211418785506243,
+          "cost": 0.0005987422210579058
+        },
+        "cash-keep_trade-band5_x4": {
+          "sharpe": 1.2068880411912077,
+          "cumulative_return": 0.11075512046927871,
+          "volatility": 0.09726003987384521,
+          "turnover": 3.6571175970519176,
+          "cost": 0.0024767513023074084
+        },
+        "cash-keep_trade-band2_x1": {
+          "sharpe": 1.306309765030061,
+          "cumulative_return": 0.12565902259419492,
+          "volatility": 0.10109341396618003,
+          "turnover": 1.3427982969832677,
+          "cost": 0.0008954309481285977
+        },
+        "cash-keep_trade-band2_x2": {
+          "sharpe": 1.2794680448970448,
+          "cumulative_return": 0.12112003232569735,
+          "volatility": 0.09971861726899046,
+          "turnover": 2.266456000012954,
+          "cost": 0.0015293265862832085
+        },
+        "cash-keep_trade-band2_x4": {
+          "sharpe": 1.1539834214386075,
+          "cumulative_return": 0.10535791681364381,
+          "volatility": 0.09718602901168792,
+          "turnover": 11.804919764114038,
+          "cost": 0.008085957712885181
+        },
+        "cash-keep_trade-band1_x1": {
+          "sharpe": 1.2993815461291012,
+          "cumulative_return": 0.12406961807432504,
+          "volatility": 0.10041257640352835,
+          "turnover": 1.8836707825261074,
+          "cost": 0.0012617114733245304
+        },
+        "cash-keep_trade-band1_x2": {
+          "sharpe": 1.255183333297829,
+          "cumulative_return": 0.11870368785901553,
+          "volatility": 0.09981168103389057,
+          "turnover": 5.034823882499968,
+          "cost": 0.003438820690469327
+        },
+        "cash-keep_trade-band1_x4": {
+          "sharpe": 1.1221332339012067,
+          "cumulative_return": 0.10224629140409136,
+          "volatility": 0.09725612815007297,
+          "turnover": 13.914323622160582,
+          "cost": 0.009544202882243379
+        },
+        "cash-keep_trade-daily_x1": {
+          "sharpe": 1.268328257424729,
+          "cumulative_return": 0.120931209119991,
+          "volatility": 0.10051482744670288,
+          "turnover": 4.64967420025229,
+          "cost": 0.0031892300882561788
+        },
+        "cash-keep_trade-daily_x2": {
+          "sharpe": 1.217044387068579,
+          "cumulative_return": 0.11489617537213781,
+          "volatility": 0.09994563419211376,
+          "turnover": 8.072982560071729,
+          "cost": 0.0055532162244265465
+        },
+        "cash-keep_trade-daily_x4": {
+          "sharpe": 1.108921996771271,
+          "cumulative_return": 0.10088938659430102,
+          "volatility": 0.09722001645817056,
+          "turnover": 15.684848490078826,
+          "cost": 0.010760999978228858
+        },
+        "cash-drop_trade-monthly_x1": {
+          "sharpe": 1.2842229613597467,
+          "cumulative_return": 0.13216683656385841,
+          "volatility": 0.10822795372885448,
+          "turnover": 1.440804819654482,
+          "cost": 0.0009566437858738162
+        },
+        "cash-drop_trade-monthly_x2": {
+          "sharpe": 1.2487315305160238,
+          "cumulative_return": 0.1271198898687489,
+          "volatility": 0.10739442946781935,
+          "turnover": 1.803632911801958,
+          "cost": 0.0012079653160637178
+        },
+        "cash-drop_trade-monthly_x4": {
+          "sharpe": 1.1908690748766346,
+          "cumulative_return": 0.1167289131432041,
+          "volatility": 0.10396666256513774,
+          "turnover": 2.603534022158527,
+          "cost": 0.0017593972531418953
+        },
+        "cash-drop_trade-band5_x1": {
+          "sharpe": 1.319667239233594,
+          "cumulative_return": 0.13865836777058038,
+          "volatility": 0.11012634950579024,
+          "turnover": 0.9993504222255535,
+          "cost": 0.0006495777744466097
+        },
+        "cash-drop_trade-band5_x2": {
+          "sharpe": 1.3097025217706906,
+          "cumulative_return": 0.13727217295631222,
+          "volatility": 0.10995223609985434,
+          "turnover": 0.9993504222255534,
+          "cost": 0.0006495777744466096
+        },
+        "cash-drop_trade-band5_x4": {
+          "sharpe": 1.2167391187938452,
+          "cumulative_return": 0.11829620471670999,
+          "volatility": 0.1029019034334752,
+          "turnover": 5.372833772132483,
+          "cost": 0.0036570134499963685
+        },
+        "cash-drop_trade-band2_x1": {
+          "sharpe": 1.2885940064472872,
+          "cumulative_return": 0.13295294621362186,
+          "volatility": 0.1084580205621109,
+          "turnover": 1.3681911686819694,
+          "cost": 0.0009027291124421005
+        },
+        "cash-drop_trade-band2_x2": {
+          "sharpe": 1.2798502179617288,
+          "cumulative_return": 0.12982096644982155,
+          "volatility": 0.10673424708610896,
+          "turnover": 2.8371226092564306,
+          "cost": 0.0019080614599748468
+        },
+        "cash-drop_trade-band2_x4": {
+          "sharpe": 1.1502212245417767,
+          "cumulative_return": 0.11126319785787575,
+          "volatility": 0.1029761481598171,
+          "turnover": 10.95684996524607,
+          "cost": 0.007528259112753346
+        },
+        "cash-drop_trade-band1_x1": {
+          "sharpe": 1.3076635228363864,
+          "cumulative_return": 0.1348302435104476,
+          "volatility": 0.10821456131546832,
+          "turnover": 1.7621023857848641,
+          "cost": 0.0011758049768554588
+        },
+        "cash-drop_trade-band1_x2": {
+          "sharpe": 1.2488418819116138,
+          "cumulative_return": 0.12709146709068153,
+          "volatility": 0.10736056293219769,
+          "turnover": 4.866834003496358,
+          "cost": 0.0033286297272920803
+        },
+        "cash-drop_trade-band1_x4": {
+          "sharpe": 1.129109101705559,
+          "cumulative_return": 0.10920396827624157,
+          "volatility": 0.1031561785432123,
+          "turnover": 13.979919618841901,
+          "cost": 0.009615798616013808
+        },
+        "cash-drop_trade-daily_x1": {
+          "sharpe": 1.2789213360852019,
+          "cumulative_return": 0.13175181718405304,
+          "volatility": 0.10838239968792131,
+          "turnover": 4.648998838739054,
+          "cost": 0.0031987970454283752
+        },
+        "cash-drop_trade-daily_x2": {
+          "sharpe": 1.230465629534632,
+          "cumulative_return": 0.1250025387692979,
+          "volatility": 0.107345251466263,
+          "turnover": 8.002104158084114,
+          "cost": 0.005526217458622768
+        },
+        "cash-drop_trade-daily_x4": {
+          "sharpe": 1.133504113292692,
+          "cumulative_return": 0.10959284830160154,
+          "volatility": 0.10308107364011809,
+          "turnover": 15.047450066057422,
+          "cost": 0.010362616705131937
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      }
+    },
+    "w2-derived-mdd_penalty-seed42-v1": {
+      "reward": "mdd_penalty",
+      "seed": 42,
+      "metrics": {
+        "cash-keep_trade-monthly_x1": {
+          "sharpe": 1.2759953922322955,
+          "cumulative_return": 0.12258838439126607,
+          "volatility": 0.10120673749900766,
+          "turnover": 1.458259904005112,
+          "cost": 0.0009725175815548026
+        },
+        "cash-keep_trade-monthly_x2": {
+          "sharpe": 1.2360893878659673,
+          "cumulative_return": 0.11913439688456928,
+          "volatility": 0.1018530252793685,
+          "turnover": 1.8806689758676618,
+          "cost": 0.001263768090516972
+        },
+        "cash-keep_trade-monthly_x4": {
+          "sharpe": 1.1611624943453784,
+          "cumulative_return": 0.11195089135586844,
+          "volatility": 0.10253695891674962,
+          "turnover": 2.748286244974224,
+          "cost": 0.00185964340496597
+        },
+        "cash-keep_trade-band5_x1": {
+          "sharpe": 1.2198372072884145,
+          "cumulative_return": 0.11685879246245134,
+          "volatility": 0.10138013206982499,
+          "turnover": 0.9173183232359376,
+          "cost": 0.0005962569101033594
+        },
+        "cash-keep_trade-band5_x2": {
+          "sharpe": 1.3252074808660315,
+          "cumulative_return": 0.1307690215188153,
+          "volatility": 0.10350427232734326,
+          "turnover": 1.5454897545146586,
+          "cost": 0.0010204411707825716
+        },
+        "cash-keep_trade-band5_x4": {
+          "sharpe": 1.1489271616275247,
+          "cumulative_return": 0.11255791946210736,
+          "volatility": 0.10429454100401987,
+          "turnover": 3.4242977699335655,
+          "cost": 0.0023222343852246467
+        },
+        "cash-keep_trade-band2_x1": {
+          "sharpe": 1.3041183953216993,
+          "cumulative_return": 0.1264328327392148,
+          "volatility": 0.10188929163569821,
+          "turnover": 1.4262523205080568,
+          "cost": 0.0009529321884231016
+        },
+        "cash-keep_trade-band2_x2": {
+          "sharpe": 1.2418018075184067,
+          "cumulative_return": 0.12102148824349745,
+          "volatility": 0.1029280228204344,
+          "turnover": 2.723379132323879,
+          "cost": 0.0018543231550056448
+        },
+        "cash-keep_trade-band2_x4": {
+          "sharpe": 1.1154011447396328,
+          "cumulative_return": 0.1090331655948773,
+          "volatility": 0.10438743703607246,
+          "turnover": 13.60891186604907,
+          "cost": 0.00938084803147065
+        },
+        "cash-keep_trade-band1_x1": {
+          "sharpe": 1.2708484505171938,
+          "cumulative_return": 0.12303938709965045,
+          "volatility": 0.10202092133267147,
+          "turnover": 1.947377957323919,
+          "cost": 0.0013100830974179874
+        },
+        "cash-keep_trade-band1_x2": {
+          "sharpe": 1.196724856152423,
+          "cumulative_return": 0.11678004041837209,
+          "volatility": 0.1034523368762781,
+          "turnover": 6.688831183413658,
+          "cost": 0.004597266463797829
+        },
+        "cash-keep_trade-band1_x4": {
+          "sharpe": 1.056131310662521,
+          "cumulative_return": 0.1030680884253301,
+          "volatility": 0.10480958906992882,
+          "turnover": 19.6320595009514,
+          "cost": 0.013535985849038942
+        },
+        "cash-keep_trade-daily_x1": {
+          "sharpe": 1.242211027295893,
+          "cumulative_return": 0.12014928389797164,
+          "volatility": 0.10215876834177838,
+          "turnover": 5.881698588511789,
+          "cost": 0.0040472413916776105
+        },
+        "cash-keep_trade-daily_x2": {
+          "sharpe": 1.1713690612280425,
+          "cumulative_return": 0.11388674548842492,
+          "volatility": 0.10330276464262317,
+          "turnover": 10.557391784262432,
+          "cost": 0.007283398362234876
+        },
+        "cash-keep_trade-daily_x4": {
+          "sharpe": 1.0472012376980617,
+          "cumulative_return": 0.1020891980080505,
+          "volatility": 0.10479215038653897,
+          "turnover": 20.247250280782694,
+          "cost": 0.013958493957773519
+        },
+        "cash-drop_trade-monthly_x1": {
+          "sharpe": 1.2761326183274444,
+          "cumulative_return": 0.13103871453150706,
+          "volatility": 0.10806173439655246,
+          "turnover": 1.555182118202784,
+          "cost": 0.001037141382553098
+        },
+        "cash-drop_trade-monthly_x2": {
+          "sharpe": 1.2279621956913886,
+          "cumulative_return": 0.12459213877194197,
+          "volatility": 0.1072350382958003,
+          "turnover": 1.9605198774208217,
+          "cost": 0.0013159835804677851
+        },
+        "cash-drop_trade-monthly_x4": {
+          "sharpe": 1.1312739402214942,
+          "cumulative_return": 0.11168897988327675,
+          "volatility": 0.10527398112942017,
+          "turnover": 2.730714775536371,
+          "cost": 0.0018403544162619583
+        },
+        "cash-drop_trade-band5_x1": {
+          "sharpe": 1.2259011398488064,
+          "cumulative_return": 0.12742004945739405,
+          "volatility": 0.10984298436828133,
+          "turnover": 0.9993504222255533,
+          "cost": 0.0006495777744466096
+        },
+        "cash-drop_trade-band5_x2": {
+          "sharpe": 1.2940897907820306,
+          "cumulative_return": 0.1310849496710138,
+          "volatility": 0.10646521348928771,
+          "turnover": 1.5608076098550017,
+          "cost": 0.0010275184432308117
+        },
+        "cash-drop_trade-band5_x4": {
+          "sharpe": 1.2632592084785237,
+          "cumulative_return": 0.1270929771865621,
+          "volatility": 0.10602313328814351,
+          "turnover": 4.112619402003233,
+          "cost": 0.002772321893448896
+        },
+        "cash-drop_trade-band2_x1": {
+          "sharpe": 1.302639802550525,
+          "cumulative_return": 0.13533669359799494,
+          "volatility": 0.1090707498517609,
+          "turnover": 1.3926158315963102,
+          "cost": 0.0009202330298876528
+        },
+        "cash-drop_trade-band2_x2": {
+          "sharpe": 1.2282751275726276,
+          "cumulative_return": 0.1265093360869458,
+          "volatility": 0.10883527423698892,
+          "turnover": 2.899194715383681,
+          "cost": 0.001974351721299388
+        },
+        "cash-drop_trade-band2_x4": {
+          "sharpe": 1.089423604005125,
+          "cumulative_return": 0.10927757522308013,
+          "volatility": 0.10738490339615446,
+          "turnover": 13.87833634783748,
+          "cost": 0.009556844062611645
+        },
+        "cash-drop_trade-band1_x1": {
+          "sharpe": 1.2901015785545953,
+          "cumulative_return": 0.13313244546331848,
+          "volatility": 0.10846304884351379,
+          "turnover": 2.0771775324244124,
+          "cost": 0.0013990406270449523
+        },
+        "cash-drop_trade-band1_x2": {
+          "sharpe": 1.2125276071182542,
+          "cumulative_return": 0.12424457312875847,
+          "volatility": 0.10843268140200094,
+          "turnover": 6.917371336772627,
+          "cost": 0.004771701881600287
+        },
+        "cash-drop_trade-band1_x4": {
+          "sharpe": 1.0704513053560756,
+          "cumulative_return": 0.10744407598736627,
+          "volatility": 0.10765784153008773,
+          "turnover": 18.784029968064992,
+          "cost": 0.01296693854596202
+        },
+        "cash-drop_trade-daily_x1": {
+          "sharpe": 1.2557490323062497,
+          "cumulative_return": 0.12946690106856829,
+          "volatility": 0.10868111073627176,
+          "turnover": 5.779108156198035,
+          "cost": 0.003986728729800134
+        },
+        "cash-drop_trade-daily_x2": {
+          "sharpe": 1.1845022647755126,
+          "cumulative_return": 0.12105484025374258,
+          "volatility": 0.1084241929369913,
+          "turnover": 10.23793469422169,
+          "cost": 0.007079427435073709
+        },
+        "cash-drop_trade-daily_x4": {
+          "sharpe": 1.0616254744407188,
+          "cumulative_return": 0.1064143893688625,
+          "volatility": 0.10760781243581538,
+          "turnover": 19.164106295609777,
+          "cost": 0.013228187511972363
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      }
+    },
+    "w2-derived-mdd_penalty-seed123-v1": {
+      "reward": "mdd_penalty",
+      "seed": 123,
+      "metrics": {
+        "cash-keep_trade-monthly_x1": {
+          "sharpe": 1.2860707593350773,
+          "cumulative_return": 0.12252998043200325,
+          "volatility": 0.10029898490397271,
+          "turnover": 1.5215806157526044,
+          "cost": 0.0010155124534546754
+        },
+        "cash-keep_trade-monthly_x2": {
+          "sharpe": 1.248438660029492,
+          "cumulative_return": 0.11856333593647705,
+          "volatility": 0.10027859946526399,
+          "turnover": 2.017910752514177,
+          "cost": 0.0013576426330046596
+        },
+        "cash-keep_trade-monthly_x4": {
+          "sharpe": 1.1459893278623468,
+          "cumulative_return": 0.10802136526191419,
+          "volatility": 0.10038800429582202,
+          "turnover": 3.0611905221235305,
+          "cost": 0.0020725248504958695
+        },
+        "cash-keep_trade-band5_x1": {
+          "sharpe": 1.3155828291065734,
+          "cumulative_return": 0.13000240882307956,
+          "volatility": 0.10372607633952181,
+          "turnover": 0.9366068738615554,
+          "cost": 0.0006087944680100111
+        },
+        "cash-keep_trade-band5_x2": {
+          "sharpe": 1.3090312140543492,
+          "cumulative_return": 0.13027621162165248,
+          "volatility": 0.10450477076940262,
+          "turnover": 1.3380594269016908,
+          "cost": 0.0008850682743469379
+        },
+        "cash-keep_trade-band5_x4": {
+          "sharpe": 1.150619541821107,
+          "cumulative_return": 0.10844468573188792,
+          "volatility": 0.10033545190562937,
+          "turnover": 3.8075040175726125,
+          "cost": 0.0025978920634756185
+        },
+        "cash-keep_trade-band2_x1": {
+          "sharpe": 1.302350763857949,
+          "cumulative_return": 0.1232442184456819,
+          "volatility": 0.09950935091936905,
+          "turnover": 1.2709185657011395,
+          "cost": 0.0008401931514489089
+        },
+        "cash-keep_trade-band2_x2": {
+          "sharpe": 1.200377748901228,
+          "cumulative_return": 0.11272632285782658,
+          "volatility": 0.09955873943517701,
+          "turnover": 2.6098950568824293,
+          "cost": 0.0017559124816977675
+        },
+        "cash-keep_trade-band2_x4": {
+          "sharpe": 1.0773849508133906,
+          "cumulative_return": 0.09971473577256273,
+          "volatility": 0.09917755570055972,
+          "turnover": 11.21271732867156,
+          "cost": 0.007705274512129814
+        },
+        "cash-keep_trade-band1_x1": {
+          "sharpe": 1.2664701863003596,
+          "cumulative_return": 0.1202992460953598,
+          "volatility": 0.10015508233269568,
+          "turnover": 1.839238853672014,
+          "cost": 0.001230817918194565
+        },
+        "cash-keep_trade-band1_x2": {
+          "sharpe": 1.2103943704475053,
+          "cumulative_return": 0.1140538356742351,
+          "volatility": 0.09981246123724262,
+          "turnover": 5.536877252923205,
+          "cost": 0.003788662473813354
+        },
+        "cash-keep_trade-band1_x4": {
+          "sharpe": 1.0438841757106203,
+          "cumulative_return": 0.09635203682768223,
+          "volatility": 0.09921658797159982,
+          "turnover": 17.043688783053362,
+          "cost": 0.01171942800997671
+        },
+        "cash-keep_trade-daily_x1": {
+          "sharpe": 1.2470797293423355,
+          "cumulative_return": 0.11849492830856123,
+          "volatility": 0.10034107514091421,
+          "turnover": 5.405648777762151,
+          "cost": 0.003716605978449674
+        },
+        "cash-keep_trade-daily_x2": {
+          "sharpe": 1.1774103289285753,
+          "cumulative_return": 0.11078654897916929,
+          "volatility": 0.09994355057593401,
+          "turnover": 9.458982762964204,
+          "cost": 0.0065180228787724125
+        },
+        "cash-keep_trade-daily_x4": {
+          "sharpe": 1.0413881924889046,
+          "cumulative_return": 0.09611707153417015,
+          "volatility": 0.09923534283081394,
+          "turnover": 18.012525570476022,
+          "cost": 0.012388849945102382
+        },
+        "cash-drop_trade-monthly_x1": {
+          "sharpe": 1.2933746791441143,
+          "cumulative_return": 0.13347596682969165,
+          "volatility": 0.1084373946459775,
+          "turnover": 1.6116879837400562,
+          "cost": 0.0010774835633805323
+        },
+        "cash-drop_trade-monthly_x2": {
+          "sharpe": 1.2591672626278605,
+          "cumulative_return": 0.12918176186981833,
+          "volatility": 0.10812188097687464,
+          "turnover": 2.0958998099006267,
+          "cost": 0.0014132252370898724
+        },
+        "cash-drop_trade-monthly_x4": {
+          "sharpe": 1.1540612925114222,
+          "cumulative_return": 0.1166683151852228,
+          "volatility": 0.10755637034566952,
+          "turnover": 3.094090118870858,
+          "cost": 0.0020991899662043643
+        },
+        "cash-drop_trade-band5_x1": {
+          "sharpe": 1.3482690337223773,
+          "cumulative_return": 0.1413701401694849,
+          "volatility": 0.10964393542891761,
+          "turnover": 1.2071102722985465,
+          "cost": 0.0008065375354657204
+        },
+        "cash-drop_trade-band5_x2": {
+          "sharpe": 1.1609856327731312,
+          "cumulative_return": 0.11916346515580578,
+          "volatility": 0.10912549779962925,
+          "turnover": 1.4598522793905826,
+          "cost": 0.000957034104095842
+        },
+        "cash-drop_trade-band5_x4": {
+          "sharpe": 1.0633197249274768,
+          "cumulative_return": 0.10367242472706462,
+          "volatility": 0.1046357419622999,
+          "turnover": 4.705768299185859,
+          "cost": 0.003195731347836689
+        },
+        "cash-drop_trade-band2_x1": {
+          "sharpe": 1.2615090689818285,
+          "cumulative_return": 0.1300578188062811,
+          "volatility": 0.10862487115965982,
+          "turnover": 1.5240341761549387,
+          "cost": 0.0010147302008476874
+        },
+        "cash-drop_trade-band2_x2": {
+          "sharpe": 1.2080476430833496,
+          "cumulative_return": 0.1221246587713114,
+          "volatility": 0.10703381678432372,
+          "turnover": 2.9344081569771925,
+          "cost": 0.001983528048213602
+        },
+        "cash-drop_trade-band2_x4": {
+          "sharpe": 1.021726944804232,
+          "cumulative_return": 0.10095540204166786,
+          "volatility": 0.10649991677583899,
+          "turnover": 11.529584893082589,
+          "cost": 0.007948410082448232
+        },
+        "cash-drop_trade-band1_x1": {
+          "sharpe": 1.2583762942304124,
+          "cumulative_return": 0.12915687169704881,
+          "volatility": 0.10817660304330483,
+          "turnover": 2.057393823641232,
+          "cost": 0.0013858333056949203
+        },
+        "cash-drop_trade-band1_x2": {
+          "sharpe": 1.1860159929567284,
+          "cumulative_return": 0.12039892834056021,
+          "volatility": 0.10768902814929651,
+          "turnover": 5.437446222824187,
+          "cost": 0.0037495259448873802
+        },
+        "cash-drop_trade-band1_x4": {
+          "sharpe": 1.052899453200022,
+          "cumulative_return": 0.10397720816668121,
+          "volatility": 0.10609858094189005,
+          "turnover": 16.611788223010755,
+          "cost": 0.011484038125603103
+        },
+        "cash-drop_trade-daily_x1": {
+          "sharpe": 1.257435411847222,
+          "cumulative_return": 0.12929828160660817,
+          "volatility": 0.10838196926887392,
+          "turnover": 5.359622314778857,
+          "cost": 0.003700836820417652
+        },
+        "cash-drop_trade-daily_x2": {
+          "sharpe": 1.187118546119243,
+          "cumulative_return": 0.12054810131813709,
+          "volatility": 0.1077111871888349,
+          "turnover": 9.413468902885601,
+          "cost": 0.006518428836855366
+        },
+        "cash-drop_trade-daily_x4": {
+          "sharpe": 1.0450675493799333,
+          "cumulative_return": 0.10310875944445907,
+          "volatility": 0.10608424966156656,
+          "turnover": 17.785857978195285,
+          "cost": 0.012290482176957737
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      }
+    },
+    "w2-derived-mdd_penalty-seed2024-v1": {
+      "reward": "mdd_penalty",
+      "seed": 2024,
+      "metrics": {
+        "cash-keep_trade-monthly_x1": {
+          "sharpe": 1.3200993136239818,
+          "cumulative_return": 0.12758712571395647,
+          "volatility": 0.1014558610632515,
+          "turnover": 1.4309712867220492,
+          "cost": 0.0009530698701529029
+        },
+        "cash-keep_trade-monthly_x2": {
+          "sharpe": 1.3200140220649812,
+          "cumulative_return": 0.1288748748130628,
+          "volatility": 0.10246894806233625,
+          "turnover": 1.8498600631148916,
+          "cost": 0.001242685207144391
+        },
+        "cash-keep_trade-monthly_x4": {
+          "sharpe": 1.3125629426254217,
+          "cumulative_return": 0.13015983969924094,
+          "volatility": 0.10411033216209094,
+          "turnover": 2.7303448014222904,
+          "cost": 0.0018490432563956127
+        },
+        "cash-keep_trade-band5_x1": {
+          "sharpe": 1.2526427921922345,
+          "cumulative_return": 0.12219324150276778,
+          "volatility": 0.10293207447637474,
+          "turnover": 0.9298553962637724,
+          "cost": 0.0006044060075714519
+        },
+        "cash-keep_trade-band5_x2": {
+          "sharpe": 1.3203956999754005,
+          "cumulative_return": 0.1358085389948709,
+          "volatility": 0.10784145679019856,
+          "turnover": 1.168618555731733,
+          "cost": 0.0007583855252670822
+        },
+        "cash-keep_trade-band5_x4": {
+          "sharpe": 1.3964840240325085,
+          "cumulative_return": 0.1393409706470734,
+          "volatility": 0.10406523450497651,
+          "turnover": 3.4624999485441097,
+          "cost": 0.0023812226784520104
+        },
+        "cash-keep_trade-band2_x1": {
+          "sharpe": 1.325421794620745,
+          "cumulative_return": 0.12955122629305937,
+          "volatility": 0.10254027146561571,
+          "turnover": 1.4309055404769828,
+          "cost": 0.000952365019281316
+        },
+        "cash-keep_trade-band2_x2": {
+          "sharpe": 1.2996586397038057,
+          "cumulative_return": 0.12784828558098016,
+          "volatility": 0.1033952126844027,
+          "turnover": 2.256468033512517,
+          "cost": 0.0015138810940630047
+        },
+        "cash-keep_trade-band2_x4": {
+          "sharpe": 1.352507830142654,
+          "cumulative_return": 0.1359964413871062,
+          "volatility": 0.10520466035163083,
+          "turnover": 9.297063392755122,
+          "cost": 0.006396606866111598
+        },
+        "cash-keep_trade-band1_x1": {
+          "sharpe": 1.3242464168712362,
+          "cumulative_return": 0.1290109607958394,
+          "volatility": 0.10221851666552298,
+          "turnover": 1.8389542144911926,
+          "cost": 0.0012365069124035245
+        },
+        "cash-keep_trade-band1_x2": {
+          "sharpe": 1.3301493118348788,
+          "cumulative_return": 0.13096440339815096,
+          "volatility": 0.10323843933815567,
+          "turnover": 5.554438654616819,
+          "cost": 0.0038008684201520856
+        },
+        "cash-keep_trade-band1_x4": {
+          "sharpe": 1.2751517420041956,
+          "cumulative_return": 0.12826063123901488,
+          "volatility": 0.10589542041557581,
+          "turnover": 16.751868931137718,
+          "cost": 0.011587663837642696
+        },
+        "cash-keep_trade-daily_x1": {
+          "sharpe": 1.3072601550488245,
+          "cumulative_return": 0.12712212029437664,
+          "volatility": 0.1021693362250895,
+          "turnover": 5.593546057341541,
+          "cost": 0.0038504033090431683
+        },
+        "cash-keep_trade-daily_x2": {
+          "sharpe": 1.294621868050637,
+          "cumulative_return": 0.12748050816064072,
+          "volatility": 0.10353918680829378,
+          "turnover": 9.778207169181467,
+          "cost": 0.006759888892962258
+        },
+        "cash-keep_trade-daily_x4": {
+          "sharpe": 1.26447074531615,
+          "cumulative_return": 0.12711482335680158,
+          "volatility": 0.10593080386361334,
+          "turnover": 18.27307825589288,
+          "cost": 0.012655552385881046
+        },
+        "cash-drop_trade-monthly_x1": {
+          "sharpe": 1.3275688105719659,
+          "cumulative_return": 0.13756984129076022,
+          "volatility": 0.10857008231624332,
+          "turnover": 1.5095476137050508,
+          "cost": 0.001006086230767899
+        },
+        "cash-drop_trade-monthly_x2": {
+          "sharpe": 1.3280421370303264,
+          "cumulative_return": 0.13724712174066944,
+          "volatility": 0.10827926016198063,
+          "turnover": 1.9015523387854496,
+          "cost": 0.001277251496082887
+        },
+        "cash-drop_trade-monthly_x4": {
+          "sharpe": 1.3174328056984175,
+          "cumulative_return": 0.1346065553241942,
+          "volatility": 0.10716825887561401,
+          "turnover": 2.691920479148764,
+          "cost": 0.0018214481734594497
+        },
+        "cash-drop_trade-band5_x1": {
+          "sharpe": 1.2579821678194523,
+          "cumulative_return": 0.13144284298230358,
+          "volatility": 0.11010169288775179,
+          "turnover": 0.9993504222255534,
+          "cost": 0.0006495777744466096
+        },
+        "cash-drop_trade-band5_x2": {
+          "sharpe": 1.3118746808339186,
+          "cumulative_return": 0.13788032844426557,
+          "volatility": 0.11023071975625647,
+          "turnover": 1.2362192276262927,
+          "cost": 0.0008022148693849618
+        },
+        "cash-drop_trade-band5_x4": {
+          "sharpe": 1.3360370370485808,
+          "cumulative_return": 0.139628195135165,
+          "volatility": 0.10940139981382138,
+          "turnover": 3.2205934688930458,
+          "cost": 0.002207210786804893
+        },
+        "cash-drop_trade-band2_x1": {
+          "sharpe": 1.3038892866931877,
+          "cumulative_return": 0.13657824013629627,
+          "volatility": 0.10993822219023779,
+          "turnover": 1.3335548568388638,
+          "cost": 0.0008837120150676375
+        },
+        "cash-drop_trade-band2_x2": {
+          "sharpe": 1.3497268524451913,
+          "cumulative_return": 0.14030774421172376,
+          "volatility": 0.10870950342397466,
+          "turnover": 2.6301089737427676,
+          "cost": 0.0017769255910934445
+        },
+        "cash-drop_trade-band2_x4": {
+          "sharpe": 1.3193654031624034,
+          "cumulative_return": 0.13704411816562434,
+          "volatility": 0.10889690849560617,
+          "turnover": 8.940903432158454,
+          "cost": 0.006151893769348624
+        },
+        "cash-drop_trade-band1_x1": {
+          "sharpe": 1.3411000182283979,
+          "cumulative_return": 0.13963334836511243,
+          "volatility": 0.108955517741293,
+          "turnover": 2.1625140230177724,
+          "cost": 0.0014563094702823944
+        },
+        "cash-drop_trade-band1_x2": {
+          "sharpe": 1.3376733128867364,
+          "cumulative_return": 0.1392783090673566,
+          "volatility": 0.10898770667545941,
+          "turnover": 5.641546252816248,
+          "cost": 0.003868949599584656
+        },
+        "cash-drop_trade-band1_x4": {
+          "sharpe": 1.2845877588394168,
+          "cumulative_return": 0.1329854459548978,
+          "volatility": 0.10885478635954407,
+          "turnover": 15.933550952210776,
+          "cost": 0.011045113516861809
+        },
+        "cash-drop_trade-daily_x1": {
+          "sharpe": 1.3201951902869966,
+          "cumulative_return": 0.13737696144739586,
+          "volatility": 0.10908072467757074,
+          "turnover": 5.407061637529559,
+          "cost": 0.003734621852976002
+        },
+        "cash-drop_trade-daily_x2": {
+          "sharpe": 1.3086637735282527,
+          "cumulative_return": 0.13603413408561726,
+          "volatility": 0.10907323428772364,
+          "turnover": 9.352241202223034,
+          "cost": 0.006487087320480425
+        },
+        "cash-drop_trade-daily_x4": {
+          "sharpe": 1.274078261811138,
+          "cumulative_return": 0.13181297509882994,
+          "volatility": 0.10888334788798491,
+          "turnover": 17.058860220847112,
+          "cost": 0.011834852190890309
+        },
+        "equal_weight_monthly": {
+          "sharpe": 1.321531043682677,
+          "cumulative_return": 0.1369853068734257,
+          "volatility": 0.10865465733783394,
+          "turnover": 1.233754742541277,
+          "cost": 0.000815039909116699
+        }
+      }
+    }
+  }
+}

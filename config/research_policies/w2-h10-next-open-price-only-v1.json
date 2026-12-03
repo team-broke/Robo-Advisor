@@ -1,0 +1,48 @@
+{
+  "assumed_sources": [
+    "DBC.close",
+    "DBC.open",
+    "EEM.close",
+    "EEM.open",
+    "EFA.close",
+    "EFA.open",
+    "FX",
+    "GLD.close",
+    "GLD.open",
+    "IEF.close",
+    "IEF.open",
+    "IWM.close",
+    "IWM.open",
+    "KODEX_200TR.close",
+    "KODEX_200TR.open",
+    "KTB10Y.close",
+    "KTB10Y.open",
+    "LQD.close",
+    "LQD.open",
+    "SPY.close",
+    "SPY.open",
+    "TIP.close",
+    "TIP.open",
+    "VNQ.close",
+    "VNQ.open"
+  ],
+  "assumptions": {
+    "asset_closes": "KRX scheduled close +30 min; US scheduled close +120 min",
+    "asset_open_marks": "scheduled open +15 min for marking; fill is the historical regular open",
+    "fx": "16:15 America/New_York on matching release dates; next midnight ET on conflicting dates",
+    "price_basis": "Provider history reports split-adjusted Close; preserved Open and Close are from the same OHLCV feed. Exclude cash distributions. Match KRX raw prices in the locally corroborated basis with no reported domestic splits. Historical vintages remain unverified."
+  },
+  "calendar_sha256": "fd578f7ee941f37c5ea6ef3b00362573f06cafcdee7e5d8f8c9f18a3741bffa6",
+  "execution_model": "market-next-open-v1",
+  "fx_max_age_days": 14,
+  "limitations": [
+    "Local noncommercial academic use only; ETF source-use permissions not confirmed.",
+    "Do not redistribute price/tape artifacts, and do not serve this run publicly.",
+    "Historical open/close release clocks, FX release time, and reference calendar are assumed.",
+    "Price-only research scenario, excludes cash distributions; historical vintages unverified.",
+    "H.10 14-calendar-day limit and same-period open evaluation require team review."
+  ],
+  "schema_version": 1,
+  "status": "draft",
+  "version": "w2-h10-1530-next-open-price-only-v1"
+}

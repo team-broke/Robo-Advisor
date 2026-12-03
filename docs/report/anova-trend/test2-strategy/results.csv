@@ -1,0 +1,3 @@
+effect_id,effect,df,sum_sq,F,p,eta_squared,eta_squared_label,partial_eta_squared,partial_eta_squared_label,tukey_performed,tukey_reason
+factor_0,strategy,2.0,1.997698081072572,0.08980368922190338,0.91413951423652,0.0007038469111579133,negligible,,,False,effect_not_significant
+residual,Residual,255.0,2836.2588167995805,,,,,,,False,residual_not_tested
