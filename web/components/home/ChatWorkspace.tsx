@@ -10,7 +10,7 @@ import { type DashboardData, loadDashboard } from "@/lib/dashboard";
 import { type Holdings, apiSource } from "@/lib/source";
 
 const views = [
-  { id: "chat", label: "대화" },
+  { id: "chat", label: "채팅" },
   { id: "evidence", label: "포트폴리오 근거" },
 ] as const;
 
@@ -50,12 +50,12 @@ export function ChatWorkspace({ userId, profile, holdings, openHoldings }: {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
-        <h1 className="text-xl font-medium tracking-tight sm:text-2xl">로보어드바이저 대화</h1>
-        <ViewTabs label="대화 보기" views={views} selected={view} select={setView} />
+        <h1 className="text-xl font-medium tracking-tight sm:text-2xl">로보어드바이저 채팅</h1>
+        <ViewTabs label="채팅 보기" views={views} selected={view} select={setView} />
       </header>
       <div hidden={view !== "chat"} className="min-h-0 flex-1">
-        <section aria-label="로보어드바이저 대화" className="glass flex h-full min-h-0 flex-col overflow-hidden rounded-2xl">
-          <Chat key={`${userId}:${openHoldings}`} openHoldings={openHoldings} userId={userId} guide={fromProfile(profile)} enabled loggedIn embedded />
+        <section aria-label="로보어드바이저 채팅" className="glass flex h-full min-h-0 flex-col overflow-hidden rounded-2xl">
+          <Chat key={`${userId}:${openHoldings}`} openHoldings={openHoldings} userId={userId} data={data} guide={fromProfile(profile)} enabled loggedIn embedded />
         </section>
       </div>
       {view === "evidence" && (

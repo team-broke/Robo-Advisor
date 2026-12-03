@@ -173,24 +173,26 @@ function ExpandingHero() {
             />
             <motion.div
               style={{ opacity: heroCardsOpacity, y: heroCardsY }}
-              className="absolute inset-y-0 left-[62%] right-0 flex flex-col items-center justify-center gap-3 px-12"
+              className="absolute inset-y-0 left-[62%] right-0 flex flex-col items-center justify-center gap-4 px-[3%] pb-5 pt-16"
             >
-              <div className="w-full max-w-[300px] space-y-3">
-                <Rise delay={1.1}>
-                  <AllocationCard delay={1.2} />
-                </Rise>
-                <Rise delay={1.3}>
-                  <TrendCard delay={1.4} />
-                </Rise>
+              <div className="w-full max-w-[320px]">
+                <FitToViewport reserve={215}>
+                  <div className="space-y-3">
+                    <Rise delay={1.1}>
+                      <AllocationCard delay={1.2} />
+                    </Rise>
+                    <Rise delay={1.3}>
+                      <TrendCard delay={1.4} />
+                    </Rise>
+                  </div>
+                </FitToViewport>
               </div>
-              <div className="absolute bottom-12 left-0 right-0">
-                <PanelCaption />
-              </div>
+              <PanelCaption />
             </motion.div>
 
             <motion.div
               style={{ opacity: bentoOpacity, scale: bentoScale }}
-              className="absolute inset-0 flex flex-col items-center justify-center gap-10 px-[7%] pb-8 pt-24"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-[clamp(1rem,4dvh,2.5rem)] px-[7%] pb-8 pt-24"
             >
               <FitToViewport reserve={BENTO_RESERVE}>
                 <div className="w-full rounded-[26px] border border-line bg-shade/55 p-3 shadow-2xl backdrop-blur-sm">
