@@ -410,3 +410,57 @@ def test_compact_graph_corrects_under_retrieval_and_rejects_unknown_citation():
     assert [query for query, _, _ in store.calls] == ["SPY 위험", "SPY 대형주"]
     assert "invalid_synthesis_or_citations" in result.reasons
     assert [stage for stage, _ in llm.calls] == ["review_and_draft", "review_and_draft"]
+
+
+def test_compact_guardrail_drops_unverified_citations_and_keeps_valid_claims():
+    def report(payload):
+        body = compact_report(payload)
+        body["evidence"][-1]["relevance"] = 0.1
+        last = payload["sources"][-1]["doc_id"]
+        body["claims"] = [
+            {"text": "확인된 근거만 인용한 주장", "source_ids": ["1", last]},
+            {"text": "관련 없는 출처만 인용한 주장", "source_ids": [last]},
+        ]
+        return body
+
+    store = FakeStore([(hit(), hit("two"), hit("three"))])
+    result = run_research(
+        "매출 변화", AS_OF, llm=FakeLLM({"review_and_draft": report}), store=store, compact=True
+    )
+
+    assert result.status == "completed" and result.result_kind == "agent_report"
+    assert [claim.text for claim in result.claims] == ["확인된 근거만 인용한 주장"]
+    assert [citation.doc_id for citation in result.claims[0].citations] == ["one"]
+
+
+def test_compact_guardrail_returns_excerpt_when_drafting_fails():
+    def report(payload):
+        body = compact_report(payload)
+        body["claims"] = [{"text": "알 수 없는 출처", "source_ids": ["999"]}]
+        return body
+
+    store = FakeStore([(hit(), hit("two"))])
+    result = run_research(
+        "매출 변화", AS_OF, llm=FakeLLM({"review_and_draft": report}), store=store, compact=True
+    )
+
+    assert result.status == "completed" and result.result_kind == "evidence_excerpt"
+    assert [claim.citations[0].doc_id for claim in result.claims] == ["one", "two"]
+    assert all(claim.text.startswith("관련 원문 근거 · ") for claim in result.claims)
+    assert "source_excerpt_only" in result.trace[-1].validation
+
+
+def test_compact_guardrail_never_excerpts_sources_judged_irrelevant():
+    store = FakeStore([(hit(), hit("two"))] * 3)
+    llm = FakeLLM({"review_and_draft": lambda payload: compact_report(payload, relevant=False)})
+    result = run_research(
+        "매출 변화",
+        AS_OF,
+        llm=llm,
+        store=store,
+        compact=True,
+        options=ResearchOptions(max_retries=1),
+    )
+
+    assert result.status == "failed" and result.claims == ()
+    assert "low_relevance" in result.reasons

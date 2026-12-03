@@ -99,10 +99,10 @@
 
 | 포지션 | 팀원 | 담당 |
 | :--- | :--- | :--- |
-| **팀장 · API · 분석** | 남정현 [@NamJungHyeon](https://github.com/NamJungHyeon) | FastAPI 엔드포인트, 월간 MVO 백테스트, ANOVA 표본, PPO 설명 래퍼 |
-| **통합 · 배포** | 정빈 [@b0e2](https://github.com/b0e2) | 서비스 통합·배포, 웹·API·리서치, 상대 추세 PPO 실험과 서빙 교체 |
-| **강화학습** | 동환 [@senakim7](https://github.com/senakim7) | 12자산 PPO 모델, 관측·체결·보상 시점 분리, W2 성과·SHAP 제출 증빙 |
-| **데이터 · 품질** | [@hayohiyo666-collab](https://github.com/hayohiyo666-collab) | 도메인 스키마, 수집 검증·회귀 테스트, 요구사항 추적표, 제출 PDF 초안 |
+| **팀장 · API · 분석** | 남정현 [@NamJungHyeon](https://github.com/NamJungHyeon) | FastAPI 엔드포인트, MVO 백테스트, ANOVA 표본, PPO 설명 래퍼 |
+| **ML · 백엔드 · 통합** | 정빈 [@b0e2](https://github.com/b0e2) | RL 환경·PPO·백테스트, SHAP·ANOVA, 리서치 에이전트, 웹·배포, 서비스 모델 |
+| **데이터 · 강화학습** | 동환 [@senakim7](https://github.com/senakim7) | 데이터 수집·전처리·감사, 12자산 PPO, 통합 백테스트 |
+| **데이터 품질 · 문서** | [@hayohiyo666-collab](https://github.com/hayohiyo666-collab) | 도메인 스키마, 검증·회귀 테스트, 요구사항 추적표, PDF 초안 |
 
 ## 과제 요구사항 충족 현황
 
