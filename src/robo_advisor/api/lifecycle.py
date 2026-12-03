@@ -504,6 +504,22 @@ def _load_research(settings):
     compact_options = ResearchOptions(max_retries=1, n_results=5)
 
     def run_agent(question, as_of):
+        """빠른 compact 경로를 먼저 돌리고, 실패하거나 원문 발췌로만 끝나면 정밀 경로로 한 번 더 돌린다."""
+        from robo_advisor.api.cache import report_research_stage
+
+        quick = run_compact(question, as_of)
+        if quick.status == "completed" and quick.result_kind == "agent_report":
+            return quick
+        report_research_stage("refining")
+        try:
+            careful = run_research(question, as_of, store=store, llm=llm)
+        except Exception:
+            return quick
+        if careful.status == "completed" and careful.result_kind == "agent_report":
+            return careful
+        return quick if quick.status == "completed" else careful
+
+    def run_compact(question, as_of):
         tickers = re.findall(r"(?<![A-Z0-9_])[A-Z][A-Z0-9_]{1,15}(?![A-Z0-9_])", question.upper())
         matches = tagged_assets.intersection(tickers)
         return run_research(
@@ -537,7 +553,7 @@ def _load_research(settings):
     )
     routing = settings.research_issuer_routing
     artifact_version = hashlib.sha256(
-        f"{settings.research_manifest_sha256}:compact-v2:issuer-{routing}".encode()
+        f"{settings.research_manifest_sha256}:compact-v3-retry:issuer-{routing}".encode()
     ).hexdigest()
     return ResearchJobs(
         run,

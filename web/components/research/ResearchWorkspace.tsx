@@ -2,6 +2,8 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
+import { waitingMessage } from "@/lib/research";
+
 import { ViewTabs } from "@/components/ViewTabs";
 import { call } from "@/lib/source";
 
@@ -29,7 +31,13 @@ type Report = {
   claims: { text: string; citations: Citation[] }[];
   trace: { step: keyof typeof steps; query: string; elapsed_ms: number }[];
 };
-type Job = { job_id: string; status: "queued" | "running" | "completed" | "failed"; result?: Report | null };
+type Job = {
+  job_id: string;
+  status: "queued" | "running" | "completed" | "failed";
+  stage?: "searching" | "refining" | null;
+  result?: Report | null;
+};
+
 const views = [
   { id: "documents", label: "문서 탐색" },
   { id: "agent", label: "에이전트에게 묻기" },
@@ -137,7 +145,7 @@ function ResearchQuestion({ openCitation }: { openCitation: (citation: Citation)
           setMessage(job.value.result ? "" : "검증된 근거를 모으지 못했어요. 질문의 범위를 좁혀 다시 시도해 주세요.");
           return;
         }
-        setMessage(job.value.status === "queued" ? "리서치가 대기 중이에요." : "문서를 검색하고 출처를 검증하는 중이에요.");
+        setMessage(waitingMessage(job.value));
       }
       if (!signal.aborted) setMessage("응답 대기 시간이 지났어요. 다시 질문해 주세요.");
     } finally {

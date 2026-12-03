@@ -322,7 +322,7 @@ def test_research_polling_trace_citations_and_no_resubmit(client):
     app = submit_research()
     assert not app.exception and "대기 중" in [item.value for item in app.info]
     app.run()
-    assert "리서치 실행 중" in [item.value for item in app.info]
+    assert "관련 뉴스와 공시에서 근거를 찾고 있어요." in [item.value for item in app.info]
     app.run()
     assert not app.exception and client.submissions == 1 and client.polls == 3
     assert len(app.dataframe) == 1 and app.dataframe[0].value.iloc[0]["step"] == "verify"
