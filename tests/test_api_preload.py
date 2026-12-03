@@ -494,3 +494,71 @@ def test_research_model_id_comes_from_derived_decisions_without_weights(tmp_path
     assert _serving_model_id(settings) == model
     with pytest.raises(ValueError, match="serving checkpoint or derived"):
         _serving_model_id(PreloadSettings(_env_file=None))
+
+
+def test_research_job_reports_refining_stage_while_retrying():
+    from robo_advisor.api.cache import ResearchCache, ResearchJobs, report_research_stage
+
+    entered, release = Event(), Event()
+
+    def slow_runner(question, as_of):
+        report_research_stage("refining")
+        entered.set()
+        release.wait(5)
+        return runner(question, as_of)
+
+    jobs = ResearchJobs(slow_runner, ResearchCache(), model_id=MODEL, artifact_version=VERSION)
+    try:
+        job_id = jobs.submit("실적 매출 감소", STAMP)
+        assert entered.wait(5)
+        assert jobs.job(job_id).stage == "refining"
+        release.set()
+        finished = wait_job(jobs, job_id)
+        assert finished.status == "completed"
+    finally:
+        release.set()
+        jobs.close()
+    report_research_stage("refining")  # job 밖에서는 아무 일도 하지 않는다
+
+
+def test_research_retries_careful_path_when_quick_answer_fails(
+    policy_artifacts, tmp_path, monkeypatch
+):
+    from robo_advisor.research import llm
+    from robo_advisor.research.ingestion import normalize, save_documents
+    from tests.test_research_graph import compact_report
+    from tests.test_research_vector_store import raw
+
+    documents = [
+        normalize(
+            raw(
+                f"https://example.com/{i}",
+                "실적 매출 감소",
+                "매출 감소 위험",
+                STAMP - timedelta(days=1),
+            )
+        )
+        for i in range(2)
+    ]
+    save_documents(documents, tmp_path / "documents.jsonl")
+    digest = sha256((tmp_path / "documents.jsonl").read_bytes()).hexdigest()
+    pin = write_json(
+        tmp_path / "research.json", {"documents": {"path": "documents.jsonl", "sha256": digest}}
+    )
+    settings = policy_artifacts.model_copy(
+        update={"research_manifest": tmp_path / "research.json", "research_manifest_sha256": pin}
+    )
+    fake = FakeLLM({"review_and_draft": lambda payload: compact_report(payload, relevant=False)})
+    monkeypatch.setattr(
+        lifecycle, "get_settings", lambda: Settings(_env_file=None, llm_api_key="fake-config-key")
+    )
+    monkeypatch.setattr(llm, "HttpResearchLLM", lambda _: fake)
+    jobs = preload_services(settings).services.research
+    try:
+        result = wait_job(jobs, jobs.submit("실적 매출 감소", STAMP))
+        assert result.status == "completed", result.failure_reason
+        assert result.result.result_kind == "agent_report"
+        stages = [stage for stage, _ in fake.calls]
+        assert stages[0] == "review_and_draft" and "synthesize" in stages
+    finally:
+        jobs.close()

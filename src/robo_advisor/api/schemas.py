@@ -217,6 +217,10 @@ class ResearchJobStatus(BaseModel):
     status: Literal["queued", "running", "completed", "failed"]
     result: ResearchResult | None = None
     failure_reason: str | None = None
+    stage: Literal["searching", "refining"] | None = Field(
+        default=None,
+        description="실행 중 단계: searching(빠른 답변) · refining(실패해 정밀 경로로 다시 실행)",
+    )
     correlation_id: str | None = Field(default=None, description="최초 제출 요청의 correlation ID")
 
 

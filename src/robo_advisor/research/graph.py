@@ -84,7 +84,15 @@ def _review_hits(expected, review):
     return review.evidence
 
 
-def _cited_claims(hits, drafts, *, secrets, aliases=None):
+COMPACT_TIME_BUDGET_S = 4.0  # 이 시간을 넘기면 재검색하지 않고 확인된 근거로 마친다.
+EXCERPT_LIMIT = 2
+
+
+def _cited_claims(hits, drafts, *, secrets, aliases=None, lenient=False):
+    """주장마다 확인된 출처만 인용한다.
+
+    lenient이면 확인되지 않은 출처 ID는 빼고, 남는 출처가 없는 주장만 버린다(compact 가드레일).
+    """
     sources = {
         hit.doc_id: Citation(
             doc_id=hit.doc_id,
@@ -98,6 +106,14 @@ def _cited_claims(hits, drafts, *, secrets, aliases=None):
         sources = {
             alias: sources[hit.doc_id] for alias, hit in aliases.items() if hit.doc_id in sources
         }
+    if lenient:
+        drafts = [
+            draft.model_copy(
+                update={"source_ids": [sid for sid in draft.source_ids if sid in sources]}
+            )
+            for draft in drafts
+        ]
+        drafts = [draft for draft in drafts if draft.source_ids]
     if not drafts or any(
         source_id not in sources for draft in drafts for source_id in draft.source_ids
     ):
@@ -108,6 +124,58 @@ def _cited_claims(hits, drafts, *, secrets, aliases=None):
             citations=tuple(sources[source_id] for source_id in dict.fromkeys(draft.source_ids)),
         )
         for draft in drafts
+    )
+
+
+def _excerpt_result(final, request, question, trace_id, secrets):
+    """주장을 만들지 못했지만 관련이 확인된 출처가 있으면 원문 발췌로 답한다.
+
+    관련도 평가 자체가 실패한 경우(모델 오류·시간 초과)에만 검색 상위 문서를 쓴다.
+    관련 없다고 판정된 문서는 발췌하지 않는다.
+    """
+    problems = set(final["problems"])
+    sources = final["verified"]
+    if not sources and problems & {"invalid_review_or_draft"}:
+        sources = final["hits"]
+    sources = tuple(sources)[:EXCERPT_LIMIT]
+    if not sources or problems & {"conflicting_evidence"}:
+        return None
+    claims = tuple(
+        ResearchClaim(
+            text=redact(
+                f"관련 원문 근거 · {(hit.summary or hit.title)[:240].strip()}", secrets=secrets
+            ),
+            citations=(
+                Citation(
+                    doc_id=hit.doc_id,
+                    url=hit.url,
+                    published_at=hit.published_at,
+                    available_at=hit.available_at,
+                ),
+            ),
+        )
+        for hit in sources
+    )
+    return ResearchResult(
+        trace_id=trace_id,
+        question=question,
+        as_of=request.as_of,
+        status="completed",
+        result_kind="evidence_excerpt",
+        claims=claims,
+        retries=final["retries"],
+        trace=(
+            *final["trace"],
+            TraceStep(
+                step="synthesize",
+                tool="rules",
+                query=final["query"],
+                source_ids=tuple(hit.doc_id for hit in sources),
+                validation=(*dict.fromkeys(final["problems"]), "source_excerpt_only"),
+                retries=final["retries"],
+                elapsed_ms=0.0,
+            ),
+        ),
     )
 
 
@@ -128,6 +196,7 @@ def run_research(
     검색·모델 오류도 같은 예산을 쓰며, 원문 오류 메시지는 기록하지 않는다.
     """
     request = ResearchRequest(question=question_or_ticker, as_of=as_of)
+    run_started = time.monotonic()
     options = options or ResearchOptions()
     settings = get_settings()
     secrets = (settings.llm_api_key.get_secret_value(),) if settings.llm_api_key else ()
@@ -415,7 +484,9 @@ def run_research(
         if not problems:
             started = time.monotonic()
             try:
-                claims = _cited_claims(verified, report.claims, secrets=secrets, aliases=aliases)
+                claims = _cited_claims(
+                    verified, report.claims, secrets=secrets, aliases=aliases, lenient=True
+                )
                 if issuer_documents:
                     used = {cite.doc_id for claim in claims for cite in claim.citations}
                     kinds = {hit.source for hit in verified if hit.doc_id in used}
@@ -444,6 +515,8 @@ def run_research(
         if compact and not set(state["problems"]).intersection(
             {"missing_citations", "insufficient_evidence", "low_relevance", "conflicting_evidence"}
         ):
+            return END
+        if compact and time.monotonic() - run_started > COMPACT_TIME_BUDGET_S:
             return END
         return "rewrite" if state["retries"] < options.max_retries else END
 
@@ -486,6 +559,10 @@ def run_research(
     )
     final = graph.compile().invoke(initial, {"recursion_limit": 8 + options.max_retries * 5})
     failed = bool(final["problems"])
+    if compact and failed:
+        excerpt = _excerpt_result(final, request, question, initial["trace_id"], secrets)
+        if excerpt is not None:
+            return excerpt
     return ResearchResult(
         trace_id=initial["trace_id"],
         question=question,
