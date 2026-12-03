@@ -42,11 +42,7 @@ import { type Holdings, apiSource } from "@/lib/source";
 const ENGINE = "PPO 자산배분 엔진";
 const STALE_DAYS = 45; // 월말 리밸런싱 기준으로 한 달 반이 지나면 오래된 자료로 본다.
 
-const views = [
-  { id: "portfolio", label: "포트폴리오" },
-  { id: "analysis", label: "성과·위험" },
-] as const;
-type View = (typeof views)[number]["id"];
+type View = "portfolio" | "analysis";
 const performanceViews = [
   { id: "returns", label: "수익 곡선" },
   { id: "strategies", label: "전략 비교" },
@@ -54,9 +50,8 @@ const performanceViews = [
 
 type Profile = { answers?: Record<string, number>; risk_type?: string } | null;
 
-export function Home({ profile, holdings, userId }: { profile: Profile; holdings: Holdings | null; userId: string }) {
+export function Home({ profile, holdings, userId, view = "portfolio" }: { profile: Profile; holdings: Holdings | null; userId: string; view?: View }) {
   const source = apiSource;
-  const [view, setView] = useState<View>("portfolio");
   const [performanceView, setPerformanceView] = useState<"returns" | "strategies">("returns");
   const [data, setData] = useState<DashboardData | null>(null);
   const storageKey = "ra-guide:api";
@@ -106,7 +101,6 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
     : null;
 
   const openCompare = useCallback(() => {
-    setView("portfolio");
     setShowCompare(true);
     setKept(false);
   }, []);
@@ -142,10 +136,9 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
   const tag = (asOf: string | null) => (asOf ? <Tag>기준 {asOf.slice(0, 10)}</Tag> : null);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
-      <header className="flex shrink-0 flex-col items-start gap-2.5">
-        <h1 className="text-xl font-medium tracking-tight sm:text-2xl">개요</h1>
-        <ViewTabs label="개요 보기" views={views} selected={view} select={setView} />
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-3">
+      <header className="shrink-0">
+        <h1 className="text-xl font-medium tracking-tight sm:text-2xl">{view === "portfolio" ? "개요" : "성과·위험"}</h1>
       </header>
       <AnimatePresence initial={false} mode="wait">
       <motion.div
@@ -154,7 +147,7 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.16 }}
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-0.5"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-0.5"
       >
       {comparisonRows ? (
         <Comparison
@@ -178,7 +171,7 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
       ) : (
         <>
           {view === "portfolio" && <>
-          <div className="grid gap-4">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
             <VerdictCard
               data={data}
               rows={rows}
@@ -230,7 +223,7 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
             <EngineEmpty />
           ) : (
             <>
-              {view === "portfolio" && <DashboardGroup id="overview-proposal" title="비중 제안" note="내 보유 비중과 엔진 제안 비교" className="md:grid-cols-2 xl:grid-cols-3">
+              {view === "portfolio" && <DashboardGroup id="overview-proposal" title="비중 제안" note="내 보유 비중과 엔진 제안 비교" className="md:grid-cols-3 md:[&>div>section]:p-4">
               <Expandable
                 id="allocation"
                 onOpen={detail.show}
@@ -276,9 +269,9 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
                 />
               </Expandable>
               </DashboardGroup>}
-              {view === "analysis" && <DashboardGroup id="overview-performance" title="성과" note="같은 기간 다른 전략과 견준 결과" className="lg:grid-cols-[minmax(0,1.7fr)_minmax(240px,1fr)] lg:[&>div>div]:h-full">
-              <ViewTabs label="성과 보기" views={performanceViews} selected={performanceView} select={setPerformanceView} className="lg:hidden" />
-              <div className={performanceView === "returns" ? "min-w-0" : "hidden min-w-0 lg:block"}>
+              {view === "analysis" && <DashboardGroup id="overview-performance" title="성과" note="같은 기간 다른 전략과 견준 결과" className="md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] md:[&>div>div]:h-full">
+              <ViewTabs label="성과 보기" views={performanceViews} selected={performanceView} select={setPerformanceView} className="md:hidden" />
+              <div className={performanceView === "returns" ? "min-w-0" : "hidden min-w-0 md:block"}>
               <Expandable
                 id="trend"
                 onOpen={detail.show}
@@ -290,7 +283,7 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
                 />
               </Expandable>
               </div>
-              <div className={performanceView === "strategies" ? "min-w-0" : "hidden min-w-0 lg:block"}>
+              <div className={performanceView === "strategies" ? "min-w-0" : "hidden min-w-0 md:block"}>
               <Expandable
                 id="strategy"
                 onOpen={detail.show}
@@ -300,7 +293,7 @@ export function Home({ profile, holdings, userId }: { profile: Profile; holdings
               </Expandable>
               </div>
               </DashboardGroup>}
-              {view === "analysis" && <DashboardGroup id="overview-risk" title="근거와 위험" note="왜 이렇게 제안했는지, 얼마나 흔들릴 수 있는지" className="md:grid-cols-2 xl:grid-cols-3">
+              {view === "analysis" && <DashboardGroup id="overview-risk" title="근거와 위험" note="왜 이렇게 제안했는지, 얼마나 흔들릴 수 있는지" className="md:grid-cols-3 md:[&>div>section]:p-4">
               <Expandable
                 id="signals"
                 onOpen={detail.show}
@@ -472,11 +465,11 @@ function VerdictCard({
     tags.push(`제안 기준 ${data.proposalAsOf.slice(0, 10)}`);
 
   return (
-    <section className="glass flex flex-col justify-between gap-6 rounded-2xl p-6 sm:p-7">
+    <section className="glass flex flex-col justify-between gap-3 rounded-2xl p-4 sm:p-5">
       <div>
         <BlurIn
           as="h1"
-          className="text-[clamp(24px,2.4vw,32px)] font-medium leading-tight tracking-tight"
+          className="text-[clamp(22px,2.1vw,29px)] font-medium leading-tight tracking-tight"
         >
           {title}
         </BlurIn>
@@ -507,7 +500,7 @@ function VerdictCard({
           </p>
         )}
       </div>
-      <div className="space-y-4">
+      <div className="space-y-2.5">
         {cta}
         {tags.length > 0 && (
           <ul className="flex flex-wrap gap-1.5" aria-label="기준">
@@ -716,7 +709,7 @@ function DashboardGroup({
 }) {
   return (
     <section id={id} aria-label={title} className="scroll-mt-20 lg:scroll-mt-6">
-      <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1">
+      <header className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1">
         <h2 className="text-[15px] font-medium">{title}</h2>
         <p className="text-[12px] text-ink-3">{note}</p>
       </header>
@@ -731,8 +724,8 @@ function AnovaCard({ anova }: { anova: NonNullable<DashboardData["anova"]> }) {
       <header className="flex items-center justify-between">
         <h3 className="label">통계적으로 의미 있는 차이인가요</h3>
       </header>
-      <ul className="mt-4 space-y-3 text-[13px]">
-        {anova.rows.map((r) => {
+      <ul className="mt-3 space-y-2 text-[13px]">
+        {anova.rows.slice(0, 4).map((r) => {
           const significant = r.p !== null && r.p < anova.alpha;
           return (
             <li

@@ -164,15 +164,16 @@ export function PortfolioCard({
   return (
     <Card title={title} tag={tag} action={action}>
       {weights ? (
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-center gap-3 min-[360px]:flex-row">
           <Donut
             weights={weights}
+            size={122}
             label={total !== null ? readableWon(total).replace(" 원", "원") : `${Object.keys(weights).length}개`}
             sub={total !== null ? "평가금액" : "자산"}
           />
           <div className="min-w-0 flex-1">
             <ClassLegend weights={weights} />
-            <p className="mt-4 text-[12px] text-ink-3">
+            <p className="mt-2 text-[12px] text-ink-3">
               가장 큰 자산 ·{" "}
               {Object.entries(weights)
                 .sort((a, b) => b[1] - a[1])
@@ -293,8 +294,8 @@ export function TrendCard({ points, tag, delay = 0, compact = false }: { points:
           {points[0].timestamp.slice(0, 10)} – {points[points.length - 1].timestamp.slice(0, 10)}
         </span>
       </p>
-      <div className={compact ? "mt-3" : "mt-5 pb-5"}>
-        <Sparkline values={points.map((p) => p.value)} stretch className={compact ? "block h-20 w-full" : "block h-[clamp(9rem,33dvh,18rem)] w-full lg:h-[clamp(16rem,48dvh,30rem)]"} delay={delay} />
+      <div className={compact ? "mt-3" : "mt-3 pb-4"}>
+        <Sparkline values={points.map((p) => p.value)} stretch className={compact ? "block h-20 w-full" : "block h-[clamp(9rem,32dvh,17rem)] w-full md:h-[clamp(8rem,25dvh,18rem)]"} delay={delay} />
       </div>
     </Card>
   );
@@ -407,7 +408,7 @@ export function StrategyCard({ strategies, tag, compact = false }: { strategies:
         <div className="flex gap-2 sm:gap-3">
           {rows.map(({ name, value }) => (
             <div key={name} className="min-w-0 flex-1 text-center">
-              <div className={`relative mx-auto w-4/5 max-w-[84px] ${compact ? "h-24" : "h-[clamp(9rem,27dvh,16rem)] lg:h-[clamp(12rem,38dvh,25rem)]"}`}>
+              <div className={`relative mx-auto w-4/5 max-w-[84px] ${compact ? "h-24" : "h-[clamp(9rem,27dvh,16rem)] md:h-[clamp(7rem,23dvh,16rem)]"}`}>
                 <span
                   aria-hidden
                   className={`absolute inset-x-0 min-h-0.5 rounded-md ${name.toUpperCase() === "PPO" ? "bg-ink/85" : "hatch"}`}
@@ -428,7 +429,7 @@ export function StrategyCard({ strategies, tag, compact = false }: { strategies:
 }
 
 /** 왜 이렇게 제안했나요: SHAP 기여도 상위 */
-export function SignalsCard({ signals, output, tag }: { signals: Signal[] | null; output: string | null; tag?: ReactNode }) {
+export function SignalsCard({ signals, output, tag, limit }: { signals: Signal[] | null; output: string | null; tag?: ReactNode; limit?: number }) {
   if (!signals?.length) {
     return (
       <Card title="왜 이렇게 제안했나요" tag={tag}>
@@ -440,7 +441,7 @@ export function SignalsCard({ signals, output, tag }: { signals: Signal[] | null
   return (
     <Card title="왜 이렇게 제안했나요" tag={tag}>
       <ul className="space-y-3">
-        {signals.map((s) => (
+        {(limit ? signals.slice(0, limit) : signals).map((s) => (
           <li key={s.feature}>
             <div className="flex justify-between gap-3 text-[12px] text-ink-2">
               <span>{featureLabel(s.feature, displayName)}</span>
