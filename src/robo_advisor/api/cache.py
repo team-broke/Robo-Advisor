@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
-from contextvars import copy_context
+from contextvars import ContextVar, copy_context
 from dataclasses import dataclass
 from datetime import datetime
 import hashlib
@@ -28,6 +28,15 @@ from robo_advisor.api.observability import (
 )
 from robo_advisor.research.contracts import ResearchResult
 from robo_advisor.research.trace import redact
+
+_stage_reporter: ContextVar = ContextVar("research_stage_reporter", default=None)
+
+
+def report_research_stage(stage):
+    """실행 중인 리서치 job의 단계를 알린다. job 밖에서 부르면 아무 일도 하지 않는다."""
+    reporter = _stage_reporter.get()
+    if reporter is not None:
+        reporter(stage)
 from robo_advisor.schemas.common import UTCDateTime
 
 _DIGEST = re.compile(r"[a-f0-9]{64}\Z")
@@ -262,9 +271,18 @@ class ResearchJobs:
                 return
             origin = self._jobs[job_id].correlation_id
             self._jobs[job_id] = ResearchJobStatus(
-                job_id=job_id, status="running", correlation_id=origin
+                job_id=job_id, status="running", stage="searching", correlation_id=origin
             )
         log_event("research_job_running", job_id=job_id, model_id=self.model_id)
+
+        def set_stage(stage):
+            with self._lock:
+                job = self._jobs.get(job_id)
+                if job is not None and job.status == "running":
+                    self._jobs[job_id] = job.model_copy(update={"stage": stage})
+            log_event("research_job_stage", job_id=job_id, stage=stage)
+
+        token = _stage_reporter.set(set_stage)
         try:
             result = self.cache.get(key)
             if result is None:
@@ -285,6 +303,8 @@ class ResearchJobs:
                 status="failed",
                 failure_reason=f"research_error:{type(error).__name__}",
             )
+        finally:
+            _stage_reporter.reset(token)
         with self._lock:
             self._jobs[job_id] = final.model_copy(update={"correlation_id": origin})
         log_event(
