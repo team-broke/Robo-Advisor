@@ -36,6 +36,11 @@ jobs:
   test:
     name: 테스트
     runs-on: ubuntu-latest
+    env:
+      # xdist 워커마다 수치 연산 라이브러리가 CPU 코어 전체를 다시 점유하지 않게 한다.
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -65,15 +70,19 @@ jobs:
       - name: 고정 버전 정합성 확인
         run: pip check
 
-      # 기존 필수 체크 "테스트" 안에서 실행하므로 누수 실패도 병합을 차단한다.
-      # pytest는 선택된 테스트가 없어도 종료 코드 5로 실패한다.
-      # 러너 코어 수만큼 병렬로 실행한다(pytest-xdist).
+      # 필수 PR 체크는 누수 마커를 포함한 전체 테스트를 한 번의 수집으로 실행한다.
+      - name: PR 전체 pytest
+        if: github.event_name == 'pull_request'
+        run: pytest -q -n auto --strict-markers --durations=12
+
+      # 브랜치 반영과 수동 실행에서는 누수 테스트의 별도 결과 및 기존 커버리지를 남긴다.
       - name: 누수 검증
+        if: github.event_name != 'pull_request'
         run: pytest -q -n auto -m leakage --strict-markers
 
-      # 누수 테스트는 위 단계에서 이미 실행했으므로 중복 실행하지 않는다.
-      - name: pytest
-        run: pytest -q -n auto -m "not leakage" --strict-markers --cov=robo_advisor --cov-report=term-missing
+      - name: pytest 및 커버리지
+        if: github.event_name != 'pull_request'
+        run: pytest -q -n auto -m "not leakage" --strict-markers --cov=robo_advisor --cov-report=term-missing --durations=12
 
   web:
     name: 웹
