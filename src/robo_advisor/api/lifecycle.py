@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import hashlib
 import io
 import json
+import re
 from pathlib import Path
 from threading import Lock
 from typing import Protocol
@@ -476,6 +477,7 @@ def _load_research(settings):
         raise ValueError("research manifest and SHA256 are required")
     import chromadb
     from chromadb.config import Settings as ChromaSettings
+    from robo_advisor.research.contracts import ResearchOptions
     from robo_advisor.research.graph import run_research
     from robo_advisor.research.ingestion import load_documents
     from robo_advisor.research.issuer_evidence import IssuerEvidence, synthesize_issuer
@@ -496,13 +498,27 @@ def _load_research(settings):
     )
     documents = load_documents(path)
     store.index(documents)
-    issuer_index = IssuerEvidence(documents) if settings.research_issuer_routing else None
+    issuer_index = IssuerEvidence(documents)
+    tagged_assets = {asset for document in documents for asset in document.related_assets}
+
+    compact_options = ResearchOptions(max_retries=1, n_results=5)
 
     def run_agent(question, as_of):
-        return run_research(question, as_of, store=store, llm=llm)
+        tickers = re.findall(r"(?<![A-Z0-9_])[A-Z][A-Z0-9_]{1,15}(?![A-Z0-9_])", question.upper())
+        matches = tagged_assets.intersection(tickers)
+        return run_research(
+            question,
+            as_of,
+            store=store,
+            llm=llm,
+            options=compact_options,
+            compact=True,
+            asset=next(iter(matches)) if len(matches) == 1 else None,
+            issuer_documents=issuer_index.find(question, as_of),
+        )
 
     def run(question, as_of, *, detailed=False):
-        if issuer_index is None:
+        if not settings.research_issuer_routing:
             return run_agent(question, as_of)
         return synthesize_issuer(
             question,
@@ -519,11 +535,10 @@ def _load_research(settings):
         max_entries=settings.research_cache_entries,
         secrets=(llm_settings.llm_api_key.get_secret_value(),),
     )
-    artifact_version = settings.research_manifest_sha256
-    if issuer_index is not None:
-        artifact_version = hashlib.sha256(
-            f"{artifact_version}:issuer-preview-v1".encode()
-        ).hexdigest()
+    routing = settings.research_issuer_routing
+    artifact_version = hashlib.sha256(
+        f"{settings.research_manifest_sha256}:compact-v2:issuer-{routing}".encode()
+    ).hexdigest()
     return ResearchJobs(
         run,
         cache,

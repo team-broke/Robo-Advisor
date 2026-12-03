@@ -14,6 +14,7 @@ from langgraph.graph import END, StateGraph
 from robo_advisor.config import get_settings
 from robo_advisor.research.contracts import (
     Citation,
+    CompactResearch,
     EvidenceReview,
     QueryPlan,
     ResearchClaim,
@@ -23,7 +24,7 @@ from robo_advisor.research.contracts import (
     Synthesis,
 )
 from robo_advisor.research.documents import SUMMARY_MAX_LENGTH
-from robo_advisor.research.ingestion import canonical_url
+from robo_advisor.research.ingestion import ResearchDocument, canonical_url
 from robo_advisor.research.llm import HttpResearchLLM, ResearchLLM
 from robo_advisor.research.trace import TraceStep, public_url, redact
 from robo_advisor.research.vector_store import ResearchVectorStore, SearchHit
@@ -34,6 +35,7 @@ class ResearchState(TypedDict):
 
     trace_id: str
     query: str
+    rewrite_query: str | None
     hits: tuple[SearchHit, ...]
     verified: tuple[SearchHit, ...]
     claims: tuple[ResearchClaim, ...]
@@ -67,6 +69,48 @@ def _json_response(text, schema):
     return schema.model_validate(data)
 
 
+ISSUER_REQUIREMENT = "Cite both a DART filing and financial news."
+
+
+def _review_hits(expected, review):
+    ids = [item.doc_id for item in review.evidence]
+    if len(ids) != len(set(ids)) or set(ids) != expected:
+        raise ValueError("review must assess every retrieved source exactly once")
+    if any(
+        pair.left not in expected or pair.right not in expected or pair.left == pair.right
+        for pair in review.conflicts
+    ):
+        raise ValueError("conflicts must reference distinct retrieved sources")
+    return review.evidence
+
+
+def _cited_claims(hits, drafts, *, secrets, aliases=None):
+    sources = {
+        hit.doc_id: Citation(
+            doc_id=hit.doc_id,
+            url=hit.url,
+            published_at=hit.published_at,
+            available_at=hit.available_at,
+        )
+        for hit in hits
+    }
+    if aliases is not None:
+        sources = {
+            alias: sources[hit.doc_id] for alias, hit in aliases.items() if hit.doc_id in sources
+        }
+    if not drafts or any(
+        source_id not in sources for draft in drafts for source_id in draft.source_ids
+    ):
+        raise ValueError("missing or unknown citation")
+    return tuple(
+        ResearchClaim(
+            text=redact(draft.text, secrets=secrets),
+            citations=tuple(sources[source_id] for source_id in dict.fromkeys(draft.source_ids)),
+        )
+        for draft in drafts
+    )
+
+
 def run_research(
     question_or_ticker: str,
     as_of,
@@ -74,6 +118,9 @@ def run_research(
     store=None,
     llm: ResearchLLM | None = None,
     options: ResearchOptions | None = None,
+    compact: bool = False,
+    asset: str | None = None,
+    issuer_documents: tuple[ResearchDocument, ...] = (),
 ) -> ResearchResult:
     """관측 시점까지의 근거만 사용하고 실패를 명시한 인용 결과를 반환한다.
 
@@ -88,14 +135,14 @@ def run_research(
     store = store if store is not None else ResearchVectorStore()
     question = redact(request.question, secrets=secrets)
 
-    def record(state, step, started, problems, *, query=None, hits=()):
+    def record(state, step, started, problems, *, query=None, hits=(), tool=None):
         return (
             *state["trace"],
             TraceStep.model_validate(
                 redact(
                     {
                         "step": step,
-                        "tool": "vector_store" if step == "retrieve" else "llm",
+                        "tool": tool or ("vector_store" if step == "retrieve" else "llm"),
                         "query": state["query"] if query is None else query,
                         "source_ids": [hit.doc_id for hit in hits],
                         "validation": list(problems) or ["passed"],
@@ -131,6 +178,12 @@ def run_research(
 
     def plan(state):
         started = time.monotonic()
+        if compact:
+            query = " ".join(question.split())
+            return {
+                "query": query,
+                "trace": record(state, "plan", started, (), query=query, tool="rules"),
+            }
         try:
             query = redact(generate("plan", state, QueryPlan).query.strip(), secrets=secrets)
             problems = ()
@@ -146,7 +199,25 @@ def run_research(
         started, hits, rejected = time.monotonic(), {}, []
         urls = set()
         try:
-            found = store.search(state["query"], as_of=request.as_of, n_results=options.n_results)
+            if issuer_documents:
+                found = tuple(
+                    SearchHit(
+                        doc.doc_id,
+                        0.0,
+                        str(doc.url),
+                        doc.title,
+                        doc.summary,
+                        doc.source.value,
+                        doc.published_at.isoformat(),
+                        doc.available_at.isoformat(),
+                    )
+                    for doc in issuer_documents
+                )
+            else:
+                filters = {"asset": asset} if asset and not state["retries"] else {}
+                found = store.search(
+                    state["query"], as_of=request.as_of, n_results=options.n_results, **filters
+                )
             for hit in found:
                 try:
                     if redact(hit.doc_id, secrets=secrets) != hit.doc_id:
@@ -191,9 +262,15 @@ def run_research(
             "hits": hits,
             "verified": (),
             "claims": (),
+            "rewrite_query": None,
             "problems": problems,
             "trace": record(
-                state, "retrieve", started, (*problems, *dict.fromkeys(rejected)), hits=hits
+                state,
+                "retrieve",
+                started,
+                (*problems, *dict.fromkeys(rejected)),
+                hits=hits,
+                tool="issuer_index" if issuer_documents else "vector_store",
             ),
         }
 
@@ -207,20 +284,9 @@ def run_research(
         else:
             try:
                 review = generate("verify", state, EvidenceReview, hits)
-                ids = [item.doc_id for item in review.evidence]
-                expected = {hit.doc_id for hit in hits}
-                if len(ids) != len(set(ids)) or set(ids) != expected:
-                    raise ValueError("review must assess every retrieved source exactly once")
-                if any(
-                    pair.left not in expected
-                    or pair.right not in expected
-                    or pair.left == pair.right
-                    for pair in review.conflicts
-                ):
-                    raise ValueError("conflicts must reference distinct retrieved sources")
                 selected = {
                     item.doc_id
-                    for item in review.evidence
+                    for item in _review_hits({hit.doc_id for hit in hits}, review)
                     if item.relevance >= options.min_relevance
                 }
                 verified = tuple(hit for hit in hits if hit.doc_id in selected)
@@ -239,6 +305,22 @@ def run_research(
     def rewrite(state):
         started = time.monotonic()
         next_state = {**state, "retries": state["retries"] + 1}
+        if compact:
+            proposed = state["rewrite_query"]
+            # Keep the original question if retrieval failed before the model had a chance
+            # to suggest a targeted query.
+            keywords = re.sub(
+                r"최근|최신|뉴스에서|뉴스를|바탕으로|알려\s*주세요|설명해\s*주세요|무엇인가요",
+                " ",
+                question,
+            )
+            query = redact(" ".join((proposed or keywords).split()) or question, secrets=secrets)
+            return {
+                "retries": next_state["retries"],
+                "query": query,
+                "problems": (),
+                "trace": record(next_state, "rewrite", started, (), query=query, tool="rules"),
+            }
         try:
             query = redact(generate("rewrite", state, QueryPlan).query.strip(), secrets=secrets)
             problems = ()
@@ -255,30 +337,7 @@ def run_research(
         started, claims = time.monotonic(), ()
         try:
             synthesis = generate("synthesize", state, Synthesis, state["verified"])
-            sources = {
-                hit.doc_id: Citation(
-                    doc_id=hit.doc_id,
-                    url=hit.url,
-                    published_at=hit.published_at,
-                    available_at=hit.available_at,
-                )
-                for hit in state["verified"]
-            }
-            if any(
-                source_id not in sources
-                for claim in synthesis.claims
-                for source_id in claim.source_ids
-            ):
-                raise ValueError("unknown citation")
-            claims = tuple(
-                ResearchClaim(
-                    text=redact(claim.text, secrets=secrets),
-                    citations=tuple(
-                        sources[source_id] for source_id in dict.fromkeys(claim.source_ids)
-                    ),
-                )
-                for claim in synthesis.claims
-            )
+            claims = _cited_claims(state["verified"], synthesis.claims, secrets=secrets)
             problems = ()
         except Exception:
             problems = ("invalid_synthesis_or_citations",)
@@ -288,14 +347,111 @@ def run_research(
             "trace": record(state, "synthesize", started, problems, hits=state["verified"]),
         }
 
+    def review_and_draft(state):
+        started, hits = time.monotonic(), state["hits"]
+        problems = state["problems"]
+        verified, claims, correction = (), (), None
+        if not hits:
+            problems = (*problems, "missing_citations")
+        elif len(hits) < options.min_evidence:
+            problems = (*problems, "insufficient_evidence")
+        else:
+            aliases = {str(i): hit for i, hit in enumerate(hits, 1)}
+            try:
+                report = _json_response(
+                    llm.generate(
+                        "review_and_draft",
+                        {
+                            "question": question,
+                            "query": state["query"],
+                            "as_of": request.as_of.isoformat(),
+                            "asset": asset,
+                            "schema": CompactResearch.model_json_schema(),
+                            "requirements": (
+                                "Assess every source exactly once. If fewer than two are relevant "
+                                "or evidence conflicts, return no claims and suggest "
+                                "rewrite_query. "
+                                "Otherwise give two short claims in the question's language, each "
+                                "at most 90 characters, supported by relevant source IDs. "
+                                "Related-asset articles can describe its underlying market "
+                                "without naming the ticker. Don't imply that they directly "
+                                "discuss the ETF. "
+                                + (ISSUER_REQUIREMENT if issuer_documents else "")
+                            ),
+                            "sources": [
+                                {
+                                    "doc_id": alias,
+                                    "title": hit.title[:150],
+                                    "summary": hit.summary[:210],
+                                    "published_at": hit.published_at,
+                                    "source": hit.source,
+                                }
+                                for alias, hit in aliases.items()
+                            ],
+                        },
+                    ),
+                    CompactResearch,
+                )
+                assessed = _review_hits(aliases.keys(), report)
+                selected = {
+                    item.doc_id for item in assessed if item.relevance >= options.min_relevance
+                }
+                verified = tuple(hit for alias, hit in aliases.items() if alias in selected)
+                correction = report.rewrite_query
+                if report.conflicts:
+                    problems = ("conflicting_evidence",)
+                elif len(verified) < options.min_evidence:
+                    problems = ("low_relevance",)
+            except Exception:
+                problems = ("invalid_review_or_draft",)
+        trace = record(
+            state,
+            "verify",
+            started,
+            problems,
+            hits=verified or hits,
+            tool="llm" if len(hits) >= options.min_evidence else "rules",
+        )
+        if not problems:
+            started = time.monotonic()
+            try:
+                claims = _cited_claims(verified, report.claims, secrets=secrets, aliases=aliases)
+                if issuer_documents:
+                    used = {cite.doc_id for claim in claims for cite in claim.citations}
+                    kinds = {hit.source for hit in verified if hit.doc_id in used}
+                    if "dart" not in kinds or not kinds.intersection({"rss", "naver_news"}):
+                        claims = ()
+                        raise ValueError("issuer claims require filing and news evidence")
+            except ValueError:
+                problems = ("invalid_synthesis_or_citations",)
+            trace = record(
+                {**state, "trace": trace},
+                "synthesize",
+                started,
+                problems,
+                hits=verified,
+                tool="rules",
+            )
+        return {
+            "verified": verified,
+            "claims": claims,
+            "problems": problems,
+            "rewrite_query": correction,
+            "trace": trace,
+        }
+
     def retry_or_end(state):
+        if compact and not set(state["problems"]).intersection(
+            {"missing_citations", "insufficient_evidence", "low_relevance", "conflicting_evidence"}
+        ):
+            return END
         return "rewrite" if state["retries"] < options.max_retries else END
 
     graph = StateGraph(ResearchState)
     for name, node in (
         ("plan", plan),
         ("retrieve", retrieve),
-        ("verify", verify),
+        ("verify", review_and_draft if compact else verify),
         ("rewrite", rewrite),
         ("synthesize", synthesize),
     ):
@@ -306,7 +462,10 @@ def run_research(
     )
     graph.add_edge("retrieve", "verify")
     graph.add_conditional_edges(
-        "verify", lambda state: retry_or_end(state) if state["problems"] else "synthesize"
+        "verify",
+        lambda state: (
+            retry_or_end(state) if state["problems"] else END if compact else "synthesize"
+        ),
     )
     graph.add_conditional_edges(
         "rewrite", lambda state: retry_or_end(state) if state["problems"] else "retrieve"
@@ -317,6 +476,7 @@ def run_research(
     initial = ResearchState(
         trace_id=str(uuid4()),
         query=question,
+        rewrite_query=None,
         hits=(),
         verified=(),
         claims=(),
@@ -332,7 +492,11 @@ def run_research(
         as_of=request.as_of,
         status="failed" if failed else "completed",
         claims=() if failed else final["claims"],
-        reasons=(*final["problems"], "retry_limit_exceeded") if failed else (),
+        reasons=(
+            (*final["problems"], "retry_limit_exceeded")
+            if failed and (not compact or final["retries"] >= options.max_retries)
+            else final["problems"]
+        ),
         retries=final["retries"],
         trace=final["trace"],
     )

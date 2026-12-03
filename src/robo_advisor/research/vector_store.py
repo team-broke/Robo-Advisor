@@ -81,9 +81,9 @@ def _timestamp(value: datetime) -> int:
     return int(value.timestamp() * 1_000_000)
 
 
-def document_metadata(document: ResearchDocument) -> dict[str, str | int]:
+def document_metadata(document: ResearchDocument) -> dict[str, str | int | bool]:
     """출처 추적과 시점 필터에 필요한 메타데이터. None 값은 넣지 않는다."""
-    metadata: dict[str, str | int] = {
+    metadata: dict[str, str | int | bool] = {
         "url": str(document.url),
         "canonical_url": document.canonical_url,
         "title": document.title,
@@ -98,6 +98,7 @@ def document_metadata(document: ResearchDocument) -> dict[str, str | int]:
         "content_hash": document.content_hash,
         "related_assets": ",".join(document.related_assets),
     }
+    metadata.update({f"asset_{asset}": True for asset in document.related_assets})
     if document.source_id is not None:
         metadata["source_id"] = document.source_id
     return metadata
@@ -203,16 +204,20 @@ class ResearchVectorStore:
             if any(not (metadata or {}).get(key) for key in REQUIRED_METADATA)
         )
 
-    def search(self, query: str, as_of: datetime, n_results: int = 5) -> tuple[SearchHit, ...]:
+    def search(
+        self, query: str, as_of: datetime, n_results: int = 5, *, asset: str | None = None
+    ) -> tuple[SearchHit, ...]:
         """as_of 시점에 사용 가능했던 문서에서만 검색한다."""
         if as_of.tzinfo is None or as_of.utcoffset() is None:
             raise ValueError("as_of must include timezone information")
         if n_results < 1:
             raise ValueError("n_results must be positive")
+        cutoff = {"available_at_us": {"$lte": _timestamp(as_of)}}
+        where = cutoff if asset is None else {"$and": [cutoff, {f"asset_{asset}": True}]}
         result = self.collection.query(
             query_texts=[query],
             n_results=n_results,
-            where={"available_at_us": {"$lte": _timestamp(as_of)}},
+            where=where,
             include=["metadatas", "documents", "distances"],
         )
         hits = []

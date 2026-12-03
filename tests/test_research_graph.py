@@ -68,6 +68,8 @@ class FakeLLM:
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, str) else json.dumps(answer)
+        if stage == "review_and_draft":
+            return json.dumps(compact_report(payload))
         if stage in {"plan", "rewrite"}:
             return json.dumps(
                 {"query": "실적 공시" if stage == "plan" else "실적 매출 감소 재확인"}
@@ -350,3 +352,61 @@ def test_json_response_accepts_a_single_fenced_object_only():
     assert _json_response('{"query": "q"}', QueryPlan).query == "q"
     with pytest.raises(ValueError):
         _json_response('설명입니다\n```json\n{"query": "q"}\n```', QueryPlan)
+
+
+def compact_report(payload, *, relevant=True, cites=("1", "2"), rewrite_query=None):
+    return {
+        "evidence": [
+            {"doc_id": source["doc_id"], "relevance": 0.9 if relevant else 0.1}
+            for source in payload["sources"]
+        ],
+        "conflicts": [],
+        "claims": (
+            [{"text": "공시와 뉴스에서 매출 감소를 확인했어요.", "source_ids": list(cites)}]
+            if relevant
+            else []
+        ),
+        "rewrite_query": rewrite_query,
+    }
+
+
+def test_compact_graph_checks_sources_and_publishes_four_steps_with_one_call():
+    future = hit("future", available_at="2026-01-09T00:00:00Z")
+    store = FakeStore([(hit(), hit("two"), future)])
+    llm = FakeLLM({"review_and_draft": compact_report})
+    result = run_research("  매출   변화 ", AS_OF, llm=llm, store=store, compact=True)
+
+    assert result.status == "completed"
+    assert [stage for stage, _ in llm.calls] == ["review_and_draft"]
+    assert all("url" not in source for source in llm.calls[0][1]["sources"])
+    assert store.calls[0][0] == "매출 변화"
+    assert [step.step for step in result.trace] == ["plan", "retrieve", "verify", "synthesize"]
+    assert [step.tool for step in result.trace] == ["rules", "vector_store", "llm", "rules"]
+    assert [citation.doc_id for citation in result.claims[0].citations] == ["one", "two"]
+    assert "future_source_excluded" in result.trace[1].validation
+
+
+def test_compact_graph_corrects_under_retrieval_and_rejects_unknown_citation():
+    answers = iter((False, True))
+    llm = FakeLLM(
+        {
+            "review_and_draft": lambda payload: compact_report(
+                payload, relevant=next(answers), rewrite_query="SPY 대형주", cites=("999",)
+            ),
+        }
+    )
+    store = FakeStore()
+    result = run_research(
+        "SPY 위험",
+        AS_OF,
+        llm=llm,
+        store=store,
+        compact=True,
+        options=ResearchOptions(max_retries=1),
+    )
+
+    assert result.status == "failed" and result.claims == ()
+    assert result.retries == 1
+    assert [query for query, _, _ in store.calls] == ["SPY 위험", "SPY 대형주"]
+    assert "invalid_synthesis_or_citations" in result.reasons
+    assert [stage for stage, _ in llm.calls] == ["review_and_draft", "review_and_draft"]

@@ -74,20 +74,19 @@ class HttpResearchLLM:
         content = json.dumps({"stage": stage, **payload}, ensure_ascii=False, allow_nan=False)
         messages = [{"role": "user", "content": content}]
         body = {"model": self.model, "messages": messages}
+        token_cap = {"issuer_synthesize": 512, "review_and_draft": 512}.get(stage)
         if self.provider == "openai":
             endpoint = "/chat/completions"
             headers = {"Authorization": f"Bearer {self._key.get_secret_value()}"}
             body["messages"] = [{"role": "system", "content": instructions}, *messages]
             body["response_format"] = {"type": "json_object"}
-            if stage == "issuer_synthesize":
-                body["max_tokens"] = 512
+            if token_cap is not None:
+                body["max_tokens"] = token_cap
         else:
             endpoint = "/messages"
             headers = {"x-api-key": self._key.get_secret_value(), "anthropic-version": "2023-06-01"}
-            body.update(
-                system=instructions, max_tokens=512 if stage == "issuer_synthesize" else 2048
-            )
-        timeout = 3.5 if stage == "issuer_synthesize" else 30
+            body.update(system=instructions, max_tokens=token_cap or 2048)
+        timeout = {"issuer_synthesize": 3.5, "review_and_draft": 6.0}.get(stage, 30)
         try:
             if self._client is None:
                 with httpx.Client(

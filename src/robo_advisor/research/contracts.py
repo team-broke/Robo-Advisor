@@ -87,6 +87,11 @@ class Synthesis(ResearchModel):
     claims: tuple[DraftClaim, ...] = Field(min_length=1, max_length=20)
 
 
+class CompactResearch(EvidenceReview):
+    claims: tuple[DraftClaim, ...] = Field(default=(), max_length=3)
+    rewrite_query: str | None = Field(default=None, min_length=1, max_length=240)
+
+
 class ResearchClaim(ResearchModel):
     text: NonEmptyString
     citations: tuple[Citation, ...] = Field(min_length=1)
