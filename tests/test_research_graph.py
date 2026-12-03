@@ -405,10 +405,11 @@ def test_compact_graph_corrects_under_retrieval_and_rejects_unknown_citation():
         options=ResearchOptions(max_retries=1),
     )
 
-    assert result.status == "failed" and result.claims == ()
+    # 재검색 후에도 인용이 틀리면 실패 대신 관련이 확인된 출처의 원문 발췌로 답한다.
+    assert result.status == "completed" and result.result_kind == "evidence_excerpt"
     assert result.retries == 1
     assert [query for query, _, _ in store.calls] == ["SPY 위험", "SPY 대형주"]
-    assert "invalid_synthesis_or_citations" in result.reasons
+    assert "invalid_synthesis_or_citations" in result.trace[-1].validation
     assert [stage for stage, _ in llm.calls] == ["review_and_draft", "review_and_draft"]
 
 
